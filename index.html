@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<meta name="theme-color" content="#101c2a"/>
+<meta name="description" content="BLOKORIA: odkrywaj krainę, buduj i zbieraj kryształy. Darmowa gra 3D na telefon i komputer."/>
+<meta name="application-name" content="BLOKORIA"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="BLOKORIA"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="format-detection" content="telephone=no"/>
+<link rel="manifest" href="./manifest.webmanifest"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"/>
+<title>BLOKORIA • Odkrywcy Krain</title>
+<style>
+:root {--gold:#ffdf80;--mint:#83f0d7;--glass:rgba(13,25,40,.75);--line:rgba(219,245,255,.19);--fg:#f7fdff;--muted:#aac3d0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#223c57;color:var(--fg);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;touch-action:none;user-select:none}button{font:inherit;color:inherit;cursor:pointer}#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#tint{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,20,.21) 100%)}.hud{position:fixed;inset:0;pointer-events:none}.hud button,.hud .joystick,.hud .hotbar,.hud .tool{pointer-events:auto}.top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{border:1px solid var(--line);border-radius:16px;background:var(--glass);padding:9px 13px;box-shadow:0 12px 30px #0005;backdrop-filter:blur(12px)}.brand strong{display:block;font-size:15px;letter-spacing:1.9px;color:var(--gold);line-height:1}.brand small{display:block;color:#b8d5db;font-size:10px;letter-spacing:1px;margin-top:5px}.stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:45vw}.pill{border:1px solid var(--line);background:var(--glass);border-radius:30px;padding:8px 10px;font-size:12px;font-weight:750;white-space:nowrap;backdrop-filter:blur(10px)}.menuBtn{border:1px solid var(--line);background:var(--glass);border-radius:13px;width:42px;height:42px;font-size:21px;backdrop-filter:blur(8px)}.quest{position:absolute;top:calc(env(safe-area-inset-top) + 74px);left:12px;max-width:min(300px,78vw);padding:9px 12px;background:var(--glass);border:1px solid var(--line);border-radius:12px;font-size:12px;color:#dcf6e8}.quest b{color:var(--gold)}.quest small{color:#b4cad2;display:block;margin-top:3px}.cross{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:22px;height:22px;filter:drop-shadow(0 1px 3px #000)}.cross:before,.cross:after{content:'';position:absolute;background:rgba(255,255,255,.9);border-radius:3px}.cross:before{width:2px;height:22px;left:10px}.cross:after{width:22px;height:2px;top:10px}.target{position:absolute;top:calc(48% + 24px);left:50%;transform:translateX(-50%);padding:5px 9px;border-radius:20px;white-space:nowrap;font-size:11px;background:#10223499;color:#e5fff7;text-shadow:0 1px #000}.toast{position:absolute;top:25%;left:50%;transform:translate(-50%,-15px);max-width:85vw;border:1px solid #ffe4a180;border-radius:13px;background:#142b36eb;color:#fff4d1;padding:10px 15px;text-align:center;opacity:0;transition:.24s;pointer-events:none;box-shadow:0 10px 30px #0007;font-size:14px}.toast.visible{opacity:1;transform:translate(-50%,0)}.controls{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;height:164px}.joystick{position:absolute;left:19px;bottom:33px;width:112px;height:112px;background:radial-gradient(circle,#6a879d40,#172d4499);border:2px solid #d5faff63;border-radius:100%;box-shadow:inset 0 0 16px #0006;touch-action:none}.joydot{position:absolute;left:34px;top:34px;width:40px;height:40px;background:linear-gradient(145deg,#c8fff7,#6ecdb8);border:2px solid #e8ffffa8;border-radius:100%;box-shadow:0 4px 14px #0006;pointer-events:none}.controlText{position:absolute;left:37px;bottom:16px;font-size:10px;color:#ebfcffb5;letter-spacing:1px}.actions{position:absolute;right:16px;bottom:15px;display:flex;gap:9px;align-items:end}.actionButton{border:1px solid #ffffff75;background:linear-gradient(160deg,#31546dda,#102a42ef);box-shadow:0 5px 15px #0008,inset 0 2px #ffffff25;border-radius:18px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;width:72px;height:70px;font-size:11px;font-weight:850;touch-action:none}.actionButton span{font-size:23px}.actionButton.gold{background:linear-gradient(160deg,#a8783be8,#5a3915ed);border-color:#ffe0a18a}.actionButton.jump{width:56px;height:55px;align-self:start;margin-top:-30px}.hotbar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 185px);transform:translateX(-50%);display:flex;gap:5px;background:#102236cf;border:1px solid var(--line);padding:6px;border-radius:15px;box-shadow:0 9px 22px #0006;backdrop-filter:blur(10px);max-width:calc(100vw - 20px)}.slot{border:1px solid #b8d7e439;background:#38536799;border-radius:10px;position:relative;width:45px;height:48px;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:0;flex-shrink:0}.slot.active{background:#bd874c90;border-color:#ffe4a1;box-shadow:0 0 0 2px #ffecab75}.slot .ico{font-size:21px;line-height:25px}.slot .num{font-size:10px;color:#e7f2ff;font-weight:800}.slot .count{position:absolute;right:3px;top:0;font-size:9px;color:#fff0c7}.tool{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 85px);display:flex;flex-direction:column;gap:6px}.tool button{background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:9px 10px;font-size:12px;font-weight:700;backdrop-filter:blur(10px)}.tool button b{color:var(--gold)}.overlay{position:fixed;inset:0;background:#06121bc9;display:flex;justify-content:center;align-items:center;z-index:20;padding:16px;overflow:auto;backdrop-filter:blur(8px)}.overlay[hidden]{display:none}.panel{width:min(470px,100%);max-height:min(700px,91vh);overflow-y:auto;border-radius:23px;background:linear-gradient(155deg,#1d3c4b 0%,#101d2d 80%);box-shadow:0 28px 90px #000b;border:1px solid #d5faef3b;padding:25px 22px;text-align:center}.panel h1{font-size:clamp(34px,10vw,56px);letter-spacing:4px;color:#ffe5a7;margin:12px 0 0;text-shadow:0 4px 16px #0008}.panel h2{color:#ffe5a7;margin:5px 0 14px;font-size:25px}.panel p{font-size:14px;line-height:1.55;color:#cbe1e6}.tag{display:inline-block;border:1px solid #7edbc48b;border-radius:30px;padding:6px 12px;font-size:11px;letter-spacing:2px;color:#a6f0dc;background:#1655463d}.primary{border:0;border-radius:14px;background:linear-gradient(145deg,#fbd98a,#d9a64c);font-weight:900;color:#213744;padding:14px 19px;margin:12px auto;font-size:16px;box-shadow:0 6px 20px #0006}.secondary{border:1px solid #abcbd07a;border-radius:12px;background:#e8ffef14;padding:11px 15px;font-weight:700;font-size:14px}.guide{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;text-align:left;margin:16px 0}.guide div,.product{padding:10px;background:#8fcfd016;border:1px solid #c8efed26;border-radius:12px;font-size:12px;color:#d9eff1}.guide strong{color:#ffe7a7}.products{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.product{display:flex;gap:6px;flex-direction:column;align-items:center;justify-content:space-between;min-height:110px}.product span{font-size:26px}.product strong{font-size:13px;color:#fff5cb}.product small{font-size:11px;color:#c9e6e5}.product button{border:1px solid #ffdfa8a0;background:#bc8d4a36;border-radius:9px;padding:7px 10px;font-weight:700;font-size:12px}.product button:disabled{opacity:.55}.buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.note{font-size:11px!important;color:#a5bcc7!important}.divider{height:1px;background:#def9ff24;margin:14px 0}.hidden{display:none!important}.footnote{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;font-size:10px;white-space:nowrap;color:#c8e5e3a9}@media(max-width:390px){.brand{padding:8px}.brand strong{font-size:13px}.brand small{font-size:9px}.stats .pill{padding:7px;font-size:11px}.slot{width:39px;height:44px}.slot .ico{font-size:19px}.hotbar{gap:3px;padding:4px}.actionButton{width:67px;height:65px}.joystick{left:10px;width:99px;height:99px}.joydot{left:29px;top:29px;width:38px;height:38px}}@media(orientation:landscape) and (max-height:550px){.top{top:5px}.brand{padding:6px 10px}.brand small{margin-top:2px}.quest{top:57px}.tool{top:60px}.tool button{padding:6px;font-size:11px}.controls{height:120px}.joystick{bottom:15px;width:90px;height:90px}.joydot{left:25px;top:25px;width:36px;height:36px}.actions{bottom:9px}.actionButton{width:62px;height:57px}.actionButton.jump{width:48px;height:44px}.hotbar{bottom:11px;left:51%}.slot{width:36px;height:38px}.slot .ico{font-size:17px}.slot .num{font-size:9px}.controlText,.footnote{display:none}.target{top:calc(47% + 25px)}}
+
+/* BLOKORIA 1.2 – gra przygotowana jako PWA na Androida i iPhone. */
+html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-callout:none;overscroll-behavior:none}.overlay{overscroll-behavior:contain}.panel{-webkit-overflow-scrolling:touch}.hud{padding-bottom:env(safe-area-inset-bottom)}
+.hp{color:#ffd2d4}.tool button{white-space:nowrap}.actionButton.combat{background:linear-gradient(145deg,#b14c62,#5d2435);border-color:#ffb4be;box-shadow:0 0 15px #f25c7080}.mapcanvas{display:block;width:min(100%,300px);height:auto;max-height:46vh;object-fit:contain;image-rendering:pixelated;margin:12px auto;border:2px solid #b5e3d777;border-radius:12px;background:#1a3b4b}.realmprogress{width:100%;height:12px;background:#001923;border-radius:10px;overflow:hidden;border:1px solid #ffffff22}.realmprogress i{display:block;height:100%;background:linear-gradient(90deg,#54bd9e,#f9d783);transition:.3s}.statusBadge{display:inline-block;background:#d7f0e115;border:1px solid #c1e9d53b;border-radius:10px;padding:8px;margin:2px;color:#ffdf80;font-size:12px}
+@media (max-width:390px){.top{gap:4px;left:8px;right:8px}.pill{padding:7px 6px;font-size:10px}.stats{gap:3px;max-width:54vw}.brand{padding:7px 6px}.brand strong{font-size:12px}.brand small{font-size:7px;letter-spacing:0}.tool button{padding:7px;font-size:11px}.quest{max-width:67vw;font-size:10px}.quest small{font-size:10px}}
+@media(orientation:landscape) and (max-height:550px){.tool{right:7px;top:50px;gap:3px}.tool button{font-size:10px;padding:5px}.quest{max-width:49vw}.stats{max-width:60vw}.panel{padding:15px 20px}.guide{margin:8px 0}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Trójwymiarowy świat gry BLOKORIA"></canvas><div id="tint"></div>
+<div class="hud">
+ <div class="top"><div class="brand"><strong>◆ BLOKORIA</strong><small>KRYSZTAŁOWA PRZYGODA · 1.4</small></div><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
+ <div id="onlineIndicator" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></div><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
+ <div class="tool"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button></div>
+ <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
+ <div class="hotbar" id="hotbar" aria-label="Ekwipunek"></div>
+ <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
+ <div class="footnote" id="footnote">Przesuń palcem po prawej stronie, aby się rozglądać</div>
+</div>
+<input type="file" id="saveFileInput" accept=".json,application/json" style="display:none" aria-label="Wczytaj zapis gry"/>
+<div class="overlay" id="overlay">
+  <div class="panel" id="panel"></div>
+</div>
+<script>
+'use strict';
+(() => {
+const $=s=>document.querySelector(s), canvas=$('#game'), panel=$('#panel'), overlay=$('#overlay');
+const N=40,Y=19,SAVE_KEY='blokoria_save_v1', STARTSEED=46211;
+const NAME={1:'Trawa',2:'Ziemia',3:'Kamień',4:'Drewno',5:'Liście',6:'Kryształ',7:'Piasek',8:'Deski',9:'Świetlny blok',10:'Skrzynia skarbów'};
+const ICON={1:'🌱',2:'🟫',3:'🪨',4:'🪵',5:'🍃',6:'💎',7:'🏖️',8:'🟧',9:'✨',10:'🎁'};
+const COLORS={1:[.30,.61,.34],2:[.51,.33,.23],3:[.48,.55,.63],4:[.58,.36,.19],5:[.20,.52,.33],6:[.25,.84,.93],7:[.87,.76,.53],8:[.77,.50,.29],9:[1,.79,.28],10:[.92,.56,.20]};
+let blocks=new Uint8Array(N*Y*N), player={x:20.5,y:7,z:20.5,yaw:.45,pitch:-.25,vy:0,ground:true};
+let inv={2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0},selected=4, coins=25,xp=0, stats={mined:0,placed:0,crystals:0,crafted:0,treasures:0,defeated:0}, questStep=0, boostUntil=0, skin='emerald';
+let running=false, lastTime=0, lastSave=0, pressed={},joy={x:0,y:0}, lookPointer=null,joyPointer=null, target=null,gameTime=0, dirty=true;
+let msgTimeout=0;
+// Test multiplayer: własny pokój 2-4 osób. Zapis jednoosobowy jest zawsze zachowany.
+const online={socket:null,active:false,pending:false,wasOnline:false,code:'',id:'',peers:new Map(),lastSend:0,endpoint:null,nick:'Odkrywca'};
+function encodeWorld(){let raw='';const lim=4096;for(let i=0;i<blocks.length;i+=lim)raw+=String.fromCharCode(...blocks.subarray(i,i+lim));return btoa(raw)}
+function decodeWorld(raw){if(typeof raw!=='string'||raw.length>44000)return false;try{const bytes=atob(raw);if(bytes.length!==blocks.length)return false;for(let i=0;i<bytes.length;i++)blocks[i]=bytes.charCodeAt(i);dirty=true;return true}catch{return false}}
+function emitOnline(data){if(online.socket?.readyState===WebSocket.OPEN){try{online.socket.send(JSON.stringify(data));return true}catch{}}return false}
+function sendBlockOnline(x,y,z,id){if(online.active){sendPlayerOnline(true);emitOnline({type:'block',x,y,z,id})}}
+function sendPlayerOnline(force=false){if(!online.active)return;const now=performance.now();if(!force&&now-online.lastSend<160)return;online.lastSend=now;emitOnline({type:'player',x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(2)})}
+function onlineLabel(){const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}}
+function onlineMenu(){open(`<div class="tag">BLOKORIA 1.4 • TEST ONLINE</div><h2>🌍 Wspólna kraina</h2><p>Załóż pokój i podaj kod drugiej osobie. W tym teście gracze widzą się oraz wspólnie kopią i budują. Nie ma jeszcze PvP ani płatności.</p><div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>${online.active?`<h3>Twój pokój: <code>${online.code}</code></h3><p>${1+online.peers.size} / 4 graczy. Po wyjściu do gry pozostaniesz w pokoju.</p><button class="primary" id="onlineBack">GRAJ ONLINE ▶</button><button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`<label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button>`}<button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Pokoje są testowe: serwer może je zresetować, a postępy online nie są jeszcze trwale zapisywane. Twojego zapisu jednoosobowego nie nadpisujemy.</p>`);
+ const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);
+ if(online.active){$('#onlineBack').onclick=close;$('#onlineLeave').onclick=()=>{try{online.socket?.close()}catch{}online.active=false;online.pending=false;location.reload()}}
+ else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join')}
+}
+function connectOnline(mode){if(online.pending||online.active)return;
+ const nick=($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
+ const code=($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(mode==='join'&&!/^[A-Z0-9]{6}$/.test(code)){toast('Wpisz poprawny kod pokoju (6 znaków)');return}
+ // GitHub Pages jest stroną statyczną; server Node.js uruchamiamy osobno.
+ if(location.hostname.endsWith('github.io')){toast('Tryb online uruchomimy na adresie serwera Render');return}
+ // Stan solo jest zapisywany przed rozpoczęciem sesji online.
+ persist();online.pending=true;online.wasOnline=true;online.nick=nick;
+ $('#onlineStatus').textContent='Łączenie z serwerem online...';
+ const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';online.endpoint=url;
+ let ws;try{ws=new WebSocket(url)}catch(e){online.pending=false;$('#onlineStatus').textContent='Nie można połączyć z serwerem.';return}
+ online.socket=ws;
+ const timeout=setTimeout(()=>{if(!online.active&&online.pending){online.pending=false;ws.close();$('#onlineStatus').textContent='Serwer nie odpowiada. Sprawdź dostępność usługi.'}},15000);
+ ws.onopen=()=>{
+  if(mode==='create'){openedChests=[];generate();}
+  emitOnline(mode==='create'?{type:'create',nick,world:encodeWorld()}:{type:'join',nick,code});
+ };
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}switch(m.type){
+  case 'welcome':{
+   if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
+   clearTimeout(timeout);online.active=true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();
+   if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
+   player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
+   seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
+  case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,m.player);onlineLabel();toast('👋 Dołączył gracz: '+m.player.nick)}break;
+  case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id))online.peers.set(m.player.id,m.player);break;
+  case 'left':if(online.peers.delete(m.id)){onlineLabel();toast('Gracz opuścił pokój')}break;
+  case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){put(m.x,m.y,m.z,m.id)}break;
+  case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
+  case 'error':online.pending=false;clearTimeout(timeout);$('#onlineStatus')?$('#onlineStatus').textContent='Błąd: '+(m.message||'Połączenie odrzucone'):toast(m.message||'Błąd pokoju');ws.close();break;
+ }};
+ ws.onclose=()=>{clearTimeout(timeout);const wasActive=online.active;online.pending=false;online.active=false;online.peers.clear();onlineLabel();if(wasActive){open('<div class="tag">BLOKORIA ONLINE</div><h2>🌐 Połączenie przerwane</h2><p>Serwer zakończył sesję. Twój postęp jednoosobowy nadal jest zachowany.</p><button class="primary" id="onlineReload">WRÓĆ DO MOJEJ GRY</button>');$('#onlineReload').onclick=()=>location.reload()}
+ else if($('#onlineStatus'))$('#onlineStatus').textContent='Nie udało się połączyć. Sprawdź usługę online.'};
+ ws.onerror=()=>{if($('#onlineStatus'))$('#onlineStatus').textContent='Błąd połączenia z serwerem.'};
+}
+
+// Nowe w 1.1: strażnicy krainy, skarby, rozwój wioski i walka. Stan zostaje w zapisie v1.
+const TREASURE_SPOTS=[[23,23],[9,12],[32,30],[10,32],[30,11]];
+const ENEMY_SPOTS=[[27,17],[12,21],[32,30],[8,32]];
+let enemies=[],critters=[],hp=5,maxHp=5,sword=1,travelSpeed=1,killTime=-100,damageTime=-100,attackTime=-100,openedChests=[];
+// Ochrona startu: obóz jest wolny od ataków, a po odrodzeniu gracz ma czas na reakcję.
+const CAMP_X=20.5, CAMP_Z=20.5, CAMP_RADIUS=6.25, ENEMY_NOTICE_RADIUS=4.4;
+let shieldUntil=0, lastEnemyAlert=-100, lastCombatDisplay=false, uiTime=0;
+function inSafeCamp(x=player.x,z=player.z){return Math.hypot(x-CAMP_X,z-CAMP_Z)<CAMP_RADIUS}
+function visibleEnemy(e){
+  // Brak ataku przez ziemię, drzewa ani ściany. Postacie muszą stać na podobnej wysokości.
+  const ey=surface(e.x,e.z)+.48, py=player.y-.65;
+  if(Math.abs(ey-py)>1.5)return false;
+  const dx=e.x-player.x, dz=e.z-player.z, dy=ey-py;
+  const dist=Math.hypot(dx,dz);if(dist<.01)return true;
+  const steps=Math.max(2,Math.ceil(dist/.16));
+  for(let i=2;i<steps-1;i++){
+    const t=i/steps;
+    const x=Math.floor(player.x+dx*t),y=Math.floor(py+dy*t),z=Math.floor(player.z+dz*t);
+    const b=at(x,y,z);
+    if(b)return false;
+  }
+  return true;
+}
+function canEnemyHit(e){
+  if(!running||e.dead||inSafeCamp()||gameTime<shieldUntil)return false;
+  const dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);
+  if(d>=1.02||d<.01)return false;
+  const front=(dx*Math.sin(player.yaw)-dz*Math.cos(player.y))/d;
+  return front>.15&&visibleEnemy(e);
+}
+function updateSafetyUI(){
+  const shield=$('#shield');
+  if(!shield)return;
+  const safe=inSafeCamp();
+  const left=Math.max(0,Math.ceil(shieldUntil-gameTime));
+  shield.hidden=!safe&&left===0;
+  const label=safe?'🛡️ Bezpieczny obóz':`🛡️ Ochrona ${left} s`;
+  if(!shield.hidden&&shield.textContent!==label)shield.textContent=label;
+}
+function townState(){let v=stats.placed||0, tiers=[['Wędrowiec',0],['Obozowisko',10],['Osada',30],['Wioska',65],['Miasto',125]];let i=0;for(let j=0;j<tiers.length;j++)if(v>=tiers[j][1])i=j;return {name:tiers[i][0],current:v,next:tiers[i+1]?.[1]||125,prev:tiers[i][1],max:i===tiers.length-1}}
+function seedCreatures(){enemies=ENEMY_SPOTS.map(([x,z],i)=>({x:x+.5,z:z+.5,homeX:x+.5,homeZ:z+.5,hp:3,dead:false,phase:i*2.7,cooldown:0}));critters=[[17,30],[6,17],[34,8]].map(([x,z],i)=>({x:x+.5,z:z+.5,homeX:x+.5,homeZ:z+.5,phase:i*2.8}))}
+function addTreasures(){TREASURE_SPOTS.forEach(([x,z],i)=>{if(openedChests.includes(i))return;let y=surface(x,z);if(y>=Y-2)return; if(at(x,y,z)===0||at(x,y,z)===5)put(x,y,z,10)})}
+function treasureIdAt(x,z){return TREASURE_SPOTS.findIndex(p=>p[0]===x&&p[1]===z)}
+function damage(v){
+  if(inSafeCamp()||gameTime<shieldUntil||gameTime-damageTime<3)return;
+  damageTime=gameTime;hp=Math.max(0,hp-v);updateUI();
+  if(hp<=0){
+    running=false;hp=maxHp;coins=Math.max(0,coins-15);
+    player.x=CAMP_X;player.z=CAMP_Z;player.y=surface(20,20)+1.62;
+    player.vy=0;player.ground=true;
+    // Strażnicy wracają na swoje pozycje, aby nie atakowali od razu po odrodzeniu.
+    for(const e of enemies){if(!e.dead){e.x=e.homeX;e.z=e.homeZ}}
+    shieldUntil=gameTime+25;
+    persist();open('<div class="tag">ODRODZENIE</div><h2>❤️ Powrót do obozu</h2><p>Wracasz do bezpiecznego obozu. Masz czas, aby odzyskać siły. Twoje budowle i skarby zostają!</p><button class="primary" id="revive">GRAJ DALEJ ▶</button>');
+    $('#revive').onclick=close;
+  }else toast('💔 Strażnik zaatakował! -1 serce');
+}
+function nearestEnemy(){let fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw),best=null,dist=3.45;for(const e of enemies){if(e.dead||!visibleEnemy(e))continue;let dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);if(d>=dist||d<.01)continue;let dot=(dx*fX+dz*fZ)/d;if(dot>.42){best=e;dist=d}}return best}
+function attack(e){if(gameTime-attackTime<.5)return;attackTime=gameTime;if(!e){toast('Podejdź do strażnika i celuj w niego');return}e.hp-=sword;toast('⚔️ Trafienie! '+(e.hp>0?'Jeszcze '+e.hp+' życia.':'Strażnik pokonany!'));if(e.hp<=0){e.dead=true;stats.defeated++;coins+=14;inv[6]=(inv[6]||0)+1;earn(12);persist();toast('🏆 Strażnik pokonany! +14 monet i kryształ 💎')}updateUI()}
+function animateCreatures(dt){
+  for(const e of enemies){
+    if(e.dead)continue;
+    const dx=player.x-e.x,dz=player.z-e.z,dist=Math.hypot(dx,dz);
+    // Strażnik atakuje tylko gracza, którego rzeczywiście widzi. Nie wkracza do obozu.
+    const seesPlayer=!inSafeCamp()&&dist<5.8&&visibleEnemy(e);
+    if(seesPlayer&&dist>1.05){
+      const step=Math.min(.51*dt,dist-1.05);
+      const nx=clamp(e.x+dx/dist*step,1,N-2),nz=clamp(e.z+dz/dist*step,1,N-2);
+      if(!inSafeCamp(nx,nz)&&surface(nx,nz)<Y-3){e.x=nx;e.z=nz}
+    }else if(!seesPlayer){
+      const xx=e.homeX,zz=e.homeZ;
+      e.x+=(xx-e.x)*Math.min(1,dt*.28);
+      e.z+=(zz-e.z)*Math.min(1,dt*.28);
+    }
+    const currentDist=Math.hypot(player.x-e.x,player.z-e.z);
+    if(!inSafeCamp()&&gameTime>=shieldUntil&&currentDist<ENEMY_NOTICE_RADIUS&&visibleEnemy(e)&&gameTime-lastEnemyAlert>8){
+      lastEnemyAlert=gameTime;toast('⚠️ Strażnik w pobliżu! Użyj ATAK lub odejdź do obozu.');
+    }
+    if(canEnemyHit(e))damage(1);
+  }
+}
+function drawCube(arr,x,y,z,w,h,d,col){const base=[x-w/2,y,z-d/2],size=[w,h,d];for(const face of FACES){const sh=face.shade*.87;for(let k of [0,1,2,0,2,3]){const v=face.c[k];arr.push(base[0]+v[0]*size[0],base[1]+v[1]*size[1],base[2]+v[2]*size[2],Math.min(1,col[0]*sh),Math.min(1,col[1]*sh),Math.min(1,col[2]*sh))}}}
+function dynamicGeometry(){const v=[];for(const e of enemies){if(e.dead)continue;let y=surface(e.x,e.z);let bob=Math.sin(gameTime*3+e.phase)*.08;drawCube(v,e.x,y+bob,e.z,.65,.58,.65,[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28])}
+for(const a of critters){let x=a.x+Math.sin(gameTime*.19+a.phase)*1.3,z=a.z+Math.cos(gameTime*.19+a.phase)*1.3,y=surface(x,z);drawCube(v,x,y,z,.42,.3,.53,[.86,.82,.72]);drawCube(v,x-.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);drawCube(v,x+.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76])}
+for(const p of online.peers.values()){
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z))continue;
+ const y=p.y-1.62;
+ drawCube(v,p.x,y+.28,p.z,.55,.72,.42,[.21,.52,.94]);
+ drawCube(v,p.x,y+.99,p.z,.47,.46,.45,[.98,.83,.57]);
+ drawCube(v,p.x-.15,y+1.22,p.z-.235,.07,.07,.02,[.11,.16,.28]);
+ drawCube(v,p.x+.15,y+1.22,p.z-.235,.07,.07,.02,[.11,.16,.28]);
+}
+return new Float32Array(v)}
+function drawEntities(){const dat=dynamicGeometry();gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer);gl.bufferData(gl.ARRAY_BUFFER,dat,gl.DYNAMIC_DRAW);attach(entityBuffer);gl.drawArrays(gl.TRIANGLES,0,dat.length/6)}
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function rnd(x,z){let a=(Math.imul(x+971,374761393)+Math.imul(z+131,668265263)+STARTSEED)|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
+function idx(x,y,z){return (x*Y+y)*N+z}
+function inside(x,y,z){return x>=0&&z>=0&&x<N&&z<N&&y>=0&&y<Y}
+function at(x,y,z){return inside(x,y,z)?blocks[idx(x,y,z)]:0}
+function put(x,y,z,id){if(inside(x,y,z)){blocks[idx(x,y,z)]=id;dirty=true}}
+function surface(x,z){x=Math.floor(x);z=Math.floor(z);if(x<0||z<0||x>=N||z>=N)return 999;for(let y=Y-1;y>=0;y--){let b=at(x,y,z);if(b&&b!==5)return y+1}return 0}
+function groundHeight(x,z){let h=Math.floor(4.5+Math.sin(x*.31)*1.35+Math.cos(z*.27)*1.1+(rnd(x,z)-.5)*2.1);if(Math.abs(x-20)<4&&Math.abs(z-20)<4)h=4;return clamp(h,2,8)}
+function generate(){blocks.fill(0);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=groundHeight(x,z),sandy=(x<3||z<3||x>N-4||z>N-4)&&rnd(z,x)>.43;for(let y=0;y<h;y++)put(x,y,z,y===h-1?(sandy?7:1):y>=h-3?2:3)}
+ for(let x=3;x<N-3;x++)for(let z=3;z<N-3;z++){
+  let h=groundHeight(x,z),v=rnd(x*3,z*7);if(Math.hypot(x-20,z-20)>6&&v>.958&&h>2&&h<8){let th=2+Math.floor(rnd(x+3,z+1)*2);for(let j=0;j<th;j++)put(x,h+j,z,4);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=th-1;dy<=th+1;dy++){if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-th)<4.2&&rnd(x+dx+dy,z+dz)>.18&&at(x+dx,h+dy,z+dz)===0)put(x+dx,h+dy,z+dz,5)}}
+  else if(v>.925&&v<.945&&Math.hypot(x-20,z-20)>4&&at(x,h,z)===0)put(x,h,z,6);
+ }
+ // Oryginalna niewielka ruina do odkrycia
+ const rx=29,rz=16,rh=groundHeight(rx,rz);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)put(rx+dx,groundHeight(rx+dx,rz+dz),rz+dz,8);
+ for(let dy=1;dy<4;dy++)for(let [dx,dz] of [[-2,-2],[-2,2],[2,-2],[2,2]])put(rx+dx,rh+dy,rz+dz,3);
+ put(rx,rh+1,rz,6);addTreasures();seedCreatures();player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.yaw=1.05;player.pitch=-.34;dirty=true;
+}
+function persist(){if(online.wasOnline||online.active||online.pending)return;try{const bytes=blocks;let raw='';const lim=0x2000;for(let i=0;i<bytes.length;i+=lim)raw+=String.fromCharCode.apply(null,bytes.subarray(i,i+lim));const data={version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,contentVersion:2};localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('Nie udało się zapisać:',e)}}
+function recover(){try{let d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d||d.version!==1)return false;const raw=atob(d.w);if(raw.length!==blocks.length)return false;for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;inv={...inv,...d.inv};selected=Number(d.selected)||4;coins=Number(d.coins)||0;xp=Number(d.xp)||0;stats={...stats,...d.stats};questStep=d.questStep||0;boostUntil=d.boostUntil||0;skin=d.skin||'emerald';gameTime=d.gameTime||0;hp=Number.isFinite(d.hp)?d.hp:5;maxHp=Number.isFinite(d.maxHp)?d.maxHp:5;sword=Number(d.sword)||1;travelSpeed=Number(d.travelSpeed)||1;openedChests=Array.isArray(d.openedChests)?d.openedChests:[];seedCreatures();if(Array.isArray(d.enemies)){for(let i=0;i<enemies.length;i++){if(d.enemies[i]){enemies[i].dead=!!d.enemies[i].dead;enemies[i].hp=Number(d.enemies[i].hp)||3}}}if(!d.contentVersion)addTreasures();dirty=true;return true}catch(e){console.warn(e);return false}}
+function open(html){running=false;panel.innerHTML=html;overlay.hidden=false}
+function close(){overlay.hidden=true;running=true;lastTime=performance.now();updateUI();updateSafetyUI()}
+function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 1.4</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button></div><div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div><p class="note" id="installHelp">Gra działa na Androidzie, iPhonie i komputerze. Po opublikowaniu jej pod adresem HTTPS będzie można dodać ikonę do ekranu głównego. Zapisy są lokalne — między urządzeniami przeniesiesz je plikiem.</p>${isNew?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+ $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#exportSave').onclick=exportSave;$('#importSave').onclick=()=>$('#saveFileInput').click();if($('#resetWorld'))$('#resetWorld').onclick=()=>{if(confirm('Usunąć zapis i stworzyć nowy świat?')){localStorage.removeItem(SAVE_KEY);location.reload()}}}
+
+function exportSave(){
+  persist();
+  let data;try{data=localStorage.getItem(SAVE_KEY)}catch(e){toast('Przeglądarka zablokowała dostęp do zapisu.');return}
+  if(!data){toast('Najpierw rozpocznij grę.');return}
+  const blob=new Blob([data],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='BLOKORIA_zapis_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast('💾 Zapis przygotowany do pobrania.');
+}
+$('#saveFileInput').addEventListener('change',async e=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  if(f.size>150000){alert('Plik zapisu jest zbyt duży.');return}
+  try{
+    const raw=await f.text();const data=JSON.parse(raw);
+    if(data.version!==1||typeof data.w!=='string'||data.w.length>100000||atob(data.w).length!==N*Y*N||typeof data.player!=='object'||!data.player){throw new Error('Zły format zapisu')}
+    if(!confirm('Wczytać zapis z pliku? Aktualny zapis tego urządzenia zostanie zastąpiony.'))return;
+    localStorage.setItem(SAVE_KEY,raw);location.reload();
+  }catch(err){alert('Nie udało się odczytać tego pliku jako zapisu BLOKORII.')}
+});
+
+function craftMenu(){open(`<div class="tag">WYTWARZANIE PRZEDMIOTÓW</div><h2>🔨 Warsztat</h2><p>Łącz surowce, aby przygotować nowe materiały do budowy.</p><div class="products"><div class="product"><span>🟧</span><strong>4 deski</strong><small>Potrzeba: 2 drewna 🪵</small><button id="makePlank">Wytwórz</button></div><div class="product"><span>✨</span><strong>1 świetlny blok</strong><small>Potrzeba: 2 kryształy 💎 i 2 deski 🟧</small><button id="makeLight">Wytwórz</button></div></div><p class="note" id="matCount"></p><button class="primary" id="back">WRÓĆ DO GRY</button>`);$('#makePlank').onclick=()=>{if((inv[4]||0)<2){toast('Potrzebujesz 2 drewna');return}inv[4]-=2;inv[8]=(inv[8]||0)+4;stats.crafted+=4;earn(4);updateUI();craftMenu();toast('Wytworzono 4 deski!')};$('#makeLight').onclick=()=>{if((inv[6]||0)<2||(inv[8]||0)<2){toast('Potrzebujesz 2 kryształów i 2 desek');return}inv[6]-=2;inv[8]-=2;inv[9]=(inv[9]||0)+1;stats.crafted++;earn(6);updateUI();craftMenu();toast('Masz świetlny blok!')};$('#back').onclick=close;$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`}
+function shopMenu(){const skinChoices=[['emerald','🌿','Leśny styl','Darmowy'],['amber','🟠','Złoty styl','40 monet'],['purple','🟣','Kosmiczny styl','100 monet']];open(`<div class="tag">SKLEP TESTOWY</div><h2>🛍️ Sklep w grze</h2><p>Monety zdobywasz za misje. Prawdziwe płatności i reklamy nie są jeszcze podłączone.</p><div class="pill" style="display:inline-block">🪙 ${coins} monet</div><div class="products">${skinChoices.map(([id,emoji,label,cost])=>`<div class="product"><span>${emoji}</span><strong>${label}</strong><small>${cost}</small><button data-skin="${id}">${skin===id?'Wybrany':'Wybierz / kup'}</button></div>`).join('')}<div class="product"><span>⚡</span><strong>Bonus 2× surowce</strong><small>50 monet • 3 min gry</small><button id="getBoost">Kup za monety</button></div><div class="product"><span>❤️</span><strong>Eliksir życia</strong><small>20 monet • +3 serca</small><button id="healPotion">Kup za monety</button></div><div class="product"><span>⚔️</span><strong>Wzmocnij miecz</strong><small>100 monet • stały bonus do ataku</small><button id="getSword">Ulepsz</button></div><div class="product"><span>👟</span><strong>Szybszy bieg</strong><small>80 monet • stałe przyspieszenie</small><button id="getSpeed">Ulepsz</button></div></div><div class="divider"></div><p class="note">💳 PAKIETY ZA EURO: w przygotowaniu • 📺 REKLAMY Z NAGRODĄ: w przygotowaniu.<br>W tej wersji nie pobieramy żadnych pieniędzy ani nie wyświetlamy reklam.</p><button class="primary" id="back">WRÓĆ DO GRY</button>`);document.querySelectorAll('[data-skin]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.skin;let cost=id==='amber'?40:id==='purple'?100:0;let unlocked=JSON.parse(localStorage.getItem('blokoria_skins')||'["emerald"]');if(!unlocked.includes(id)){if(coins<cost){toast('Za mało monet!');return}coins-=cost;unlocked.push(id);localStorage.setItem('blokoria_skins',JSON.stringify(unlocked))}skin=id;updateUI();shopMenu();toast('Nowy wygląd aktywny!')});$('#getBoost').onclick=()=>{if(coins<50){toast('Zbierz jeszcze trochę monet');return}coins-=50;boostUntil=gameTime+180;updateUI();shopMenu();toast('⚡ Bonus aktywny przez 3 minuty!')};$('#healPotion').onclick=()=>{if(coins<20){toast('Za mało monet');return}if(hp>=maxHp){toast('Masz komplet serc');return}coins-=20;hp=Math.min(maxHp,hp+3);updateUI();shopMenu();persist();toast('❤️ Odnowiono zdrowie!')};$('#getSword').onclick=()=>{if(sword>=3){toast('Miecz jest już maksymalnie ulepszony');return}if(coins<100){toast('Za mało monet');return}coins-=100;sword++;updateUI();shopMenu();persist();toast('⚔️ Miecz poziom '+sword)};$('#getSpeed').onclick=()=>{if(travelSpeed>=1.55){toast('Bieg już ulepszony');return}if(coins<80){toast('Za mało monet');return}coins-=80;travelSpeed=1.55;updateUI();shopMenu();persist();toast('👟 Teraz poruszasz się szybciej!')};$('#back').onclick=close}
+function mapMenu(){const t=townState();const progress=t.max?100:Math.max(0,Math.min(100,(t.current-t.prev)/(t.next-t.prev)*100));open(`<div class="tag">ODKRYWAJ I BUDUJ</div><h2>🧭 Mapa świata</h2><p style="margin-bottom:3px">🟡 Ty · 🎁 Nieodkryte skarby · 🔴 Strażnicy</p><canvas id="mapCanvas" class="mapcanvas" width="320" height="320" aria-label="Mapa świata"></canvas><h2 style="font-size:19px;margin-top:8px">🏰 ${t.name}</h2><p>Postawione bloki: <strong>${t.current}</strong>${t.max?' · Maksymalny poziom':` · Następna osada przy ${t.next} blokach`}</p><div class="realmprogress"><i style="width:${progress}%"></i></div><div class="buttons" style="margin-top:14px"><button class="secondary" id="goTasks">🎯 Misje</button><button class="primary" id="mapBack">WRÓĆ DO GRY</button></div>`);
+const c=$('#mapCanvas'),cx=c.getContext('2d');cx.fillStyle='#132b35';cx.fillRect(0,0,320,320);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=surface(x,z),id=at(x,Math.max(0,h-1),z);cx.fillStyle=id===5?'#356f46':id===7?'#c5ad70':id===3?'#7c8793':id===4?'#746044':'#47764b';cx.fillRect(x*8,z*8,8,8)}
+for(let i=0;i<TREASURE_SPOTS.length;i++){if(openedChests.includes(i))continue;const [x,z]=TREASURE_SPOTS[i];cx.fillStyle='#ffe39c';cx.fillRect(x*8-2,z*8-2,12,12);cx.fillStyle='#4b2c10';cx.fillRect(x*8+2,z*8+1,4,4)}for(const e of enemies){if(e.dead)continue;cx.fillStyle='#ff5364';cx.beginPath();cx.arc(e.x*8,e.z*8,4,0,Math.PI*2);cx.fill()}cx.fillStyle='#ffef85';cx.beginPath();cx.arc(player.x*8,player.z*8,5,0,Math.PI*2);cx.fill();cx.strokeStyle='#25343b';cx.lineWidth=2;cx.stroke();$('#mapBack').onclick=close;$('#goTasks').onclick=()=>{let completed=TASKS.map((a,i)=>`<p style="text-align:left;margin:7px 0;color:${i<questStep?'#a2edbe':'#e9f4f3'}">${i<questStep?'✅':'🎯'} ${a.name} · ${Math.min(stats[a.key]||0,a.goal)}/${a.goal}</p>`).join('');open(`<div class="tag">TWOJE WYZWANIA</div><h2>🎯 Misje</h2>${completed}<button id="tasksBack" class="primary">WRÓĆ DO GRY</button>`);$('#tasksBack').onclick=close}}
+function earn(n){xp+=n;coins+=Math.max(1,Math.floor(n/3));checkQuest()}
+const TASKS=[{name:'Zbierz 8 surowców',goal:8,key:'mined'},{name:'Postaw 6 bloków',goal:6,key:'placed'},{name:'Odkryj 3 kryształy',goal:3,key:'crystals'},{name:'Wytwórz 8 desek w warsztacie',goal:8,key:'crafted'},{name:'Otwórz 2 skrzynie skarbów',goal:2,key:'treasures'},{name:'Pokonaj 2 strażników',goal:2,key:'defeated'},{name:'Zbuduj osadę – 30 bloków',goal:30,key:'placed'}];
+function checkQuest(){let prev=questStep;while(questStep<TASKS.length&&(stats[TASKS[questStep].key]||0)>=TASKS[questStep].goal){questStep++;coins+=30;xp+=20}if(prev!==questStep){toast('🏆 Misja ukończona! +30 monet');persist()}updateUI()}
+const hotKeys=[4,2,3,5,7,8,9];
+function updateUI(){if(!gl)return;$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+(Math.floor(xp/45)+1);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('');document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
+function raycast(distance=6){let cx=player.x,cy=player.y,cz=player.z,cp=Math.cos(player.pitch);let dx=Math.sin(player.yaw)*cp,dy=Math.sin(player.pitch),dz=-Math.cos(player.yaw)*cp;let prev=null,lastBlock=null;for(let t=0;t<=distance;t+=.045){let x=Math.floor(cx+dx*t),y=Math.floor(cy+dy*t),z=Math.floor(cz+dz*t);if(!inside(x,y,z)){prev=null;continue}if(lastBlock&&lastBlock.x===x&&lastBlock.y===y&&lastBlock.z===z)continue;if(at(x,y,z)){return{x,y,z,prev,t,id:at(x,y,z)}}prev={x,y,z};lastBlock=prev}return null}
+function nearbyTreasure(){let best=null,dMin=2.9,fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw);for(const [x,z] of TREASURE_SPOTS){let y=surface(x,z)-1;if(at(x,y,z)!==10)continue;let dx=x+.5-player.x,dz=z+.5-player.z,d=Math.hypot(dx,dz);if(d>=dMin||d<.01)continue;if((dx*fX+dz*fZ)/d>.25){best={x,y,z};dMin=d}}return best}
+function openTreasureBlock(x,y,z){let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;checkQuest();persist();toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
+function mine(){if(!running)return;let enemy=nearestEnemy();if(enemy){attack(enemy);return}let chest=nearbyTreasure();if(chest){openTreasureBlock(chest.x,chest.y,chest.z);return}let h=raycast();if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
+function place(){if(!running)return;let h=raycast();if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
+function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
+const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,`attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uMatrix;uniform vec3 uCamera;varying vec3 vColor;varying float vDistance;void main(){gl_Position=uMatrix*vec4(aPos,1.0);vColor=aColor;vDistance=distance(aPos,uCamera);}`));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vColor;varying float vDistance;uniform vec3 uFog;void main(){float fog=clamp((vDistance-11.0)/52.0,0.0,0.91);gl_FragColor=vec4(mix(vColor,uFog,fog),1.0);}`));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+const aPos=gl.getAttribLocation(pr,'aPos'),aColor=gl.getAttribLocation(pr,'aColor'),uMatrix=gl.getUniformLocation(pr,'uMatrix'),uCamera=gl.getUniformLocation(pr,'uCamera'),uFog=gl.getUniformLocation(pr,'uFog');
+const buffer=gl.createBuffer(),lineBuffer=gl.createBuffer(),entityBuffer=gl.createBuffer();let vertexCount=0;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
+// Boki sześcianu: współrzędne w obrębie jednej komórki.
+const FACES=[{d:[0,1,0],c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],shade:1.22},{d:[0,0,1],c:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],shade:.77},{d:[0,0,-1],c:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],shade:.91},{d:[1,0,0],c:[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],shade:.88},{d:[-1,0,0],c:[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],shade:.68},{d:[0,-1,0],c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],shade:.53}];
+function rebuild(){let arr=[];for(let x=0;x<N;x++)for(let y=0;y<Y;y++)for(let z=0;z<N;z++){let id=at(x,y,z);if(!id)continue;let base=COLORS[id],variation=.94+rnd(x*17+y,z*13)*.11;for(let face of FACES){const [dx,dy,dz]=face.d;if(at(x+dx,y+dy,z+dz))continue;if(dy===-1&&y===0)continue;let bright=face.shade*variation;let col=(id===1&&dy===1)?[.39,.76,.40]:id===1&&dy===0?[.39,.48,.26]:base;for(let k of [0,1,2,0,2,3]){let v=face.c[k];arr.push(x+v[0],y+v[1],z+v[2],Math.min(1,col[0]*bright),Math.min(1,col[1]*bright),Math.min(1,col[2]*bright))}}}let verts=new Float32Array(arr);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);vertexCount=verts.length/6;dirty=false}
+function perspective(fov,aspect,near,far){let f=1/Math.tan(fov/2),nf=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0])}
+function matmul(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o}
+function view(){let y=player.yaw,p=player.pitch,cp=Math.cos(p),sp=Math.sin(p),sy=Math.sin(y),cy=Math.cos(y);let f=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],eye=[player.x,player.y,player.z],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];return new Float32Array([right[0],up[0],-f[0],0,right[1],up[1],-f[1],0,right[2],up[2],-f[2],0,-dot(right,eye),-dot(up,eye),dot(f,eye),1])}
+function makeHighlight(h){const {x,y,z}=h,lo=.003,hi=.997;let pts=[[lo,lo,lo],[hi,lo,lo],[hi,hi,lo],[lo,hi,lo],[lo,lo,hi],[hi,lo,hi],[hi,hi,hi],[lo,hi,hi]],edge=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],v=[];for(let e of edge)for(let vi of e){let p=pts[vi];v.push(x+p[0],y+p[1],z+p[2],1,.95,.62)}return new Float32Array(v)}
+function attach(dataBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,dataBuffer);gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,24,12)}
+function resize(){let dpr=Math.min(devicePixelRatio||1,1.7),w=Math.max(1,Math.floor(innerWidth*dpr)),h=Math.max(1,Math.floor(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
+function render(){resize();if(dirty)rebuild();let daylight=.78+.15*Math.sin(gameTime*.025);let fog=[.38*daylight,.65*daylight,.83*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);gl.uniformMatrix4fv(uMatrix,false,matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view()));gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount);drawEntities();target=raycast();
+const canAttack=!!nearestEnemy();if(canAttack!==lastCombatDisplay){const btn=$('#mine');btn.innerHTML=canAttack?'<span>⚔️</span>ATAK':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastCombatDisplay=canAttack}
+if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(canAttack)$('#target').textContent='⚔️ STRAŻNIK · użyj ATAK'}
+function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*travelSpeed,dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
+ function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;return true}
+ if(canGo(player.x+dx,player.z))player.x+=dx;if(canGo(player.x,player.z+dz))player.z+=dz;
+ let floor=surface(player.x,player.z),feet=player.y-1.62;if(player.ground){if(floor>feet-.45&&floor<=feet+1.12)player.y=floor+1.62;else player.ground=false}
+ if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
+ if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
+ gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
+function frame(t){let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running){physics(dt);sendPlayerOnline();render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
+function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;let max=r.width*.31,len=Math.max(1,Math.hypot(dx,dy)),factor=Math.min(1,max/len);joy.x=dx*factor/max;joy.y=dy*factor/max;$('#joydot').style.transform=`translate(${joy.x*max}px,${joy.y*max}px)`}
+$('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);
+canvas.addEventListener('pointerdown',e=>{if(!running)return;if(e.pointerType==='mouse'){if(e.button!==0)return;mine()}lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!running||!lookPointer||lookPointer.id!==e.pointerId)return;let dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer.x=e.clientX;lookPointer.y=e.clientY;player.yaw+=dx*.005;player.pitch=clamp(player.pitch-dy*.004,-1.34,1.34)});canvas.addEventListener('pointerup',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
+$('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;
+window.addEventListener('keydown',e=>{pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => console.info('BLOKORIA: tryb offline niedostępny',err));
+  });
+}
+</script>
+</body>
+</html>

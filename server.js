@@ -1,0 +1,97 @@
+'use strict';
+// BLOKORIA Online 1.4 — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
+// Zero reklam, czatu, profili i transakcji. Pokoje żyją w pamięci RAM do rozłączenia.
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const { WebSocketServer, WebSocket } = require('ws');
+
+const PORT = Number(process.env.PORT || 10000);
+const HOST = '0.0.0.0';
+const ROOMS = new Map();
+const N = 40, Y = 19, SIZE = N * Y * N, LIMIT = 4;
+const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
+const staticRoot = path.resolve(__dirname);
+const allowed = new Set(['/','/index.html','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const server = http.createServer((req,res)=>{
+ const pathname = new URL(req.url,'http://127.0.0.1').pathname;
+ if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:ROOMS.size,version:'1.4'})); }
+ if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
+ const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
+ if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
+ res.writeHead(200,{'Content-Type':MIME[path.extname(filename)]||'application/octet-stream','Cache-Control':pathname==='/service-worker.js'?'no-cache':'public, max-age=60','X-Content-Type-Options':'nosniff'});
+ fs.createReadStream(filename).on('error',()=>{try{res.destroy()}catch{}}).pipe(res);
+});
+const wss = new WebSocketServer({noServer:true, maxPayload:60000, perMessageDeflate:false, clientTracking:true});
+server.on('upgrade',(req,socket,head)=>{
+ const pathname = new URL(req.url,'http://127.0.0.1').pathname;
+ if(pathname!=='/ws'){socket.write('HTTP/1.1 404 Not Found\r\n\r\n');return socket.destroy();}
+ wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
+});
+function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
+function broadcast(room,data,skip){for(const member of room.members)if(member!==skip)send(member,data)}
+function fail(ws,message){send(ws,{type:'error',message})}
+function code(){let c;do{c=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(ROOMS.has(c));return c}
+function cleanNick(s){return String(s||'Odkrywca').replace(/[<>\\\x00-\x1f]/g,'').trim().slice(0,16)||'Odkrywca'}
+function positionOkay(p){return p&&['x','y','z','yaw'].every(k=>typeof p[k]==='number'&&Number.isFinite(p[k]))&&p.x>=.5&&p.x<=39.5&&p.z>=.5&&p.z<=39.5&&p.y>=0&&p.y<=25&&Math.abs(p.yaw)<=20}
+function snapshot(room){return Buffer.from(room.world).toString('base64')}
+function leave(ws){const room=ws.room;if(!room)return;room.members.delete(ws);ws.room=null;
+ broadcast(room,{type:'left',id:ws.pid});
+ if(room.members.size===0)ROOMS.delete(room.code);
+}
+function enter(ws,room,nick){
+ ws.pid=randomBytes(5).toString('hex');ws.nick=cleanNick(nick);ws.room=room;
+ ws.state={id:ws.pid,nick:ws.nick,x:20.5,y:7,z:20.5,yaw:0};
+ const prev=Array.from(room.members,p=>p.state);
+ room.members.add(ws);
+ send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev});
+ broadcast(room,{type:'joined',player:ws.state},ws);
+}
+function index(x,y,z){return (x*Y+y)*N+z}
+wss.on('connection',ws=>{
+ ws.room=null;ws.pid=null;ws.rate={t:Date.now(),n:0};ws.isAlive=true;
+ ws.on('pong',()=>{ws.isAlive=true});
+ ws.on('message',buffer=>{
+  const now=Date.now();if(now-ws.rate.t>1000){ws.rate={t:now,n:0}}if(++ws.rate.n>45){ws.close(1008,'Zbyt dużo wiadomości');return}
+  let m;try{m=JSON.parse(buffer.toString())}catch{return}
+  if(!m||typeof m!=='object'||typeof m.type!=='string')return;
+  if(m.type==='create'&&!ws.room){
+   if(typeof m.world!=='string'||m.world.length>43000)return fail(ws,'Nieprawidłowy świat');
+   let b;try{b=Buffer.from(m.world,'base64')}catch{return fail(ws,'Nieprawidłowy świat')}
+   if(b.length!==SIZE)return fail(ws,'Nieprawidłowy rozmiar świata');
+   const room={code:code(),world:Uint8Array.from(b),members:new Set()};ROOMS.set(room.code,room);enter(ws,room,m.nick);return;
+  }
+  if(m.type==='join'&&!ws.room){
+   const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
+   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
+   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
+   enter(ws,room,m.nick);return;
+  }
+  if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='player'){
+   const p={id:ws.pid,nick:ws.nick,x:Number(m.x),y:Number(m.y),z:Number(m.z),yaw:Number(m.yaw)};
+   if(!positionOkay(p))return;
+   // Prosta ochrona przed skokiem po mapie. To nie jest jeszcze pełny system anti-cheat.
+   const old=ws.state, dt=Math.max(.08,Math.min(3,(now-(ws.lastPlayerAt||now-250))/1000));
+   if(Math.hypot(p.x-old.x,p.z-old.z)>Math.max(4,dt*11))return;
+   ws.lastPlayerAt=now;ws.state=p;
+   broadcast(ws.room,{type:'player',player:p},ws);return;
+  }
+  if(m.type==='block'){
+   const {x,y,z,id}=m;
+   if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
+   const k=index(x,y,z), old=ws.room.world[k];
+   if(Math.hypot(x+.5-ws.state.x,z+.5-ws.state.z)>7 || Math.abs(y+.5-(ws.state.y-1))>7){send(ws,{type:'block_reject',x,y,z,id:old});return}
+   if(old===id)return;
+   // Nie dopuszczamy dowolnego wytwarzania materiałów: można usunąć blok lub postawić na pustym polu.
+   if(!((id===0&&old!==0)||(id!==0&&old===0))){send(ws,{type:'block_reject',x,y,z,id:old});return}
+   ws.room.world[k]=id;
+   broadcast(ws.room,{type:'block',x,y,z,id});return;
+  }
+ });
+ ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
+});
+const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
+wss.on('close',()=>clearInterval(interval));
+server.listen(PORT,HOST,()=>console.log(`BLOKORIA 1.4: http://localhost:${PORT}`));

@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "BLOKORIA – Kryształowa Przygoda",
+  "short_name": "BLOKORIA",
+  "description": "Odkrywaj krainę 3D, buduj własną osadę, zbieraj kryształy i walcz ze strażnikami.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101c2a",
+  "theme_color": "#101c2a",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
