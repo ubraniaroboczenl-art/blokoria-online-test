@@ -18,6 +18,11 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 - Monetyzacja docelowa: dobrowolne reklamy z nagrodami; 5 pierwszych dziennie jako podstawowy próg, następne tylko po świadomym włączeniu możliwości ich oglądania przez gracza; każda reklama odpalana osobno, bez przerywania rozgrywki, bez przewagi w PvP. Polityki reklam dla dzieci uwzględnić przed aktywacją. Żadnych realnych reklam w LAB.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
+
+**Postęp – serwerowo kontrolowane postępy (26.12.2026):** dodano `online-economy.js`, który na serwerze nalicza monety, XP, poziomy oraz surowce za faktycznie zaakceptowane kopanie, budowanie i walki z potworami; sprawdza dostępność składników przed budowaniem i wytwarzaniem przedmiotów. Stan `progress` jest zapisywany wraz z prywatnym profilem gościa w PostgreSQL. Klient online otrzymuje `adv_progress` i nie nalicza już samodzielnie nagród za bloki lub potwory; codzienne nagrody i płatne skórki są na razie zablokowane online, dopóki serwer nie kontroluje tych transakcji. Solo nadal używa dotychczasowego osobnego zapisu.
+
+Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwipunku po restarcie, kontrolę receptur, odmowę budowania bez materiałów oraz brak możliwości dopisania monet przez fałszywą wiadomość protokołu. Publiczny test pamięci świata po wdrożeniu nadal przeszedł pomyślnie. To **pierwszy etap**, nie ostateczny system kont i anty-cheat.
+
 **Potwierdzone 26.12.2026:** Płatna baza Render PostgreSQL `blokoria-2-0-lab-db` (Frankfurt, Basic 256 MB, 1 GB) została uruchomiona i podłączona przez tajną zmienną `BLOKORIA_DATABASE_URL` do testowego serwera. Logi Render potwierdzają pomyślne połączenie z PostgreSQL, a automatyczny test przez publiczny WebSocket utworzył testowy pokój, zmienił blok i profil, po czym odzyskał świat i profil po **rzeczywistym ponownym wdrożeniu serwera**. Sprawdzenie zewnętrzne: `live-persistence-test.mjs verify 72DE0A` (testowy kod, bez danych prawdziwych graczy). Kontrola składni, testy 4 graczy, PvE/PvP i testy restartu działają w GitHub Actions.
 
 Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyna, pupil, zdrowie i statystyki). **Nie ma jeszcze** trwałego serwerowego zapisu ekwipunku, monet ani poziomów — część tych danych pozostaje po stronie przeglądarki. Użytkownik nie powinien uznawać tej wersji za produkt gotowy dla klientów.
@@ -28,7 +33,8 @@ Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyn
 - [x] Utworzenie i podłączenie prawdziwej bazy Render PostgreSQL w regionie Frankfurt.
 - [x] Automatyczny test publicznej gry po ponownym wdrożeniu: budowle i profil gościa wracają.
 - [ ] Pełna identyfikacja właściciela świata, uprawnienia do edycji i bezpieczne ponowne łączenie sesji.
-- [ ] Serwerowy zapis ekwipunku, monet, poziomów i postępów misji. Nagrody liczone i walidowane na serwerze; nigdy nie ufać dowolnym kwotom przesłanym przez gracza.
+- [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji w obrębie pokoju; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
+- [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów, a także ochrona przed farmieniem surowców przez wielokrotne stawianie i kopanie tych samych bloków.
 - [ ] Kopie zapasowe, test odtworzenia z kopii i polityka retencji danych. Sam zapis PostgreSQL NIE zastępuje backupu.
 - [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
 
@@ -63,4 +69,4 @@ Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyn
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Rozdzielić zapis solo od online i zaprojektować serwerowo kontrolowane monety, ekwipunek oraz poziom postaci. Następnie wdrażać po jednej części z automatycznymi testami bilansu i restartu (najpierw walidacja nagród i zmian bloków), zabezpieczyć własność budowli, sprawdzić politykę kopii zapasowych PostgreSQL. Nie scalać na stabilną 1.5 bez testów.
+Wprowadzić zapisy kont niezależne od pokoju, uprawnienia właścicieli budowli, anty-farming i kontrolę poprawności położeń gracza. Następnie zabezpieczyć serwerowo dzienne nagrody i sklep kosmetyczny; wdrożyć kopie zapasowe i test przywracania. Zrealizować testy na słabszych telefonach, utrzymać izolację stabilnej 1.5.
