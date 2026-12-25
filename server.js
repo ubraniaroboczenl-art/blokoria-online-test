@@ -7,10 +7,17 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
+const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = '0.0.0.0';
 const ROOMS = new Map();
+const roomStore=createRoomStore();
+for(const room of roomStore.load()){
+ room.adventure=adventure.createAdventure();
+ ROOMS.set(room.code,room);
+}
+console.log('[room-storage] '+(roomStore.enabled?'Local LAB snapshots enabled; NOT durable on Render Free':'Disabled; rooms live in memory only')+'; restored '+ROOMS.size+' rooms');
 const N = 40, Y = 19, SIZE = N * Y * N, LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
@@ -33,22 +40,30 @@ server.on('upgrade',(req,socket,head)=>{
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
 function broadcast(room,data,skip){for(const member of room.members)if(member!==skip)send(member,data)}
 function fail(ws,message){send(ws,{type:'error',message})}
-function code(){let c;do{c=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(ROOMS.has(c));return c}
+function code(){let c;do{c=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(ROOMS.has(c)||roomStore.hasCode(c));return c}
 function cleanNick(s){return String(s||'Odkrywca').replace(/[<>\\\x00-\x1f]/g,'').trim().slice(0,16)||'Odkrywca'}
 function positionOkay(p){return p&&['x','y','z','yaw'].every(k=>typeof p[k]==='number'&&Number.isFinite(p[k]))&&p.x>=.5&&p.x<=39.5&&p.z>=.5&&p.z<=39.5&&p.y>=0&&p.y<=25&&Math.abs(p.yaw)<=20}
 function snapshot(room){return Buffer.from(room.world).toString('base64')}
-function leave(ws){const room=ws.room;if(!room)return;room.members.delete(ws);ws.room=null;
+function leave(ws){const room=ws.room;if(!room)return;
+ if(ws.guestKey&&ws.profile){room.guestProfiles??=new Map();room.guestProfiles.set(ws.guestKey,sanitizeProfile(ws.profile))}
+ room.members.delete(ws);ws.room=null;
  broadcast(room,{type:'left',id:ws.pid});
  adventure.onLeave(ws,room,send);
- if(room.members.size===0)ROOMS.delete(room.code);
+ roomStore.schedule(room);
+ if(room.members.size===0&&!roomStore.enabled)ROOMS.delete(room.code);
 }
-function enter(ws,room,nick){
+function enter(ws,room,nick,token){
  ws.pid=randomBytes(5).toString('hex');ws.nick=cleanNick(nick);ws.room=room;
+ ws.guestKey=validToken(token)?guestKey(token):null;
+ // A returning guest can recover the same server-side profile in a saved room.
+ // No account or authentication system exists yet; guest keys are local secrets.
+ if(ws.guestKey&&room.guestProfiles?.has(ws.guestKey))ws.profile=sanitizeProfile(room.guestProfiles.get(ws.guestKey));
  ws.state={id:ws.pid,nick:ws.nick,x:20.5,y:7,z:20.5,yaw:0};
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
  send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev});
  adventure.onEnter(ws,room,send);
+ roomStore.schedule(room);
  broadcast(room,{type:'joined',player:ws.state},ws);
 }
 function index(x,y,z){return (x*Y+y)*N+z}
@@ -64,13 +79,13 @@ wss.on('connection',ws=>{
    if(typeof m.world!=='string'||m.world.length>43000)return fail(ws,'Nieprawidłowy świat');
    let b;try{b=Buffer.from(m.world,'base64')}catch{return fail(ws,'Nieprawidłowy świat')}
    if(b.length!==SIZE)return fail(ws,'Nieprawidłowy rozmiar świata');
-   const room={code:code(),world:Uint8Array.from(b),members:new Set(),adventure:adventure.createAdventure()};ROOMS.set(room.code,room);enter(ws,room,m.nick);return;
+   const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure()};ROOMS.set(room.code,room);roomStore.schedule(room);enter(ws,room,m.nick,m.guestToken);return;
   }
   if(m.type==='join'&&!ws.room){
    const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
    if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
    if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
-   enter(ws,room,m.nick);return;
+   enter(ws,room,m.nick,m.guestToken);return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
   if(m.type==='player'){
@@ -101,7 +116,7 @@ wss.on('connection',ws=>{
    broadcast(ws.room,{type:'player',player:ws.state},ws);
    return;
   }
-  if(adventure.handle(ws,m,send,broadcast))return;
+  if(adventure.handle(ws,m,send,broadcast)){roomStore.schedule(ws.room);return;}
   if(m.type==='block'){
    const {x,y,z,id}=m;
    if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
@@ -111,12 +126,19 @@ wss.on('connection',ws=>{
    // Nie dopuszczamy dowolnego wytwarzania materiałów: można usunąć blok lub postawić na pustym polu.
    if(!((id===0&&old!==0)||(id!==0&&old===0))){send(ws,{type:'block_reject',x,y,z,id:old});return}
    ws.room.world[k]=id;
+   roomStore.schedule(ws.room);
    broadcast(ws.room,{type:'block',x,y,z,id});return;
   }
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
 let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const now=Date.now(),dt=now-lastAdventureTick;lastAdventureTick=now;for(const room of ROOMS.values())adventure.tick(room,dt,send)},500);
+const storageInterval=setInterval(()=>{if(roomStore.enabled)for(const room of ROOMS.values())if(room.members.size)roomStore.schedule(room)},5000);
+storageInterval.unref?.();
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
-wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval)});
+wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval);clearInterval(storageInterval)});
+function stop(signal){console.log('[server] '+signal+' – flushing LAB snapshots');roomStore.flush(ROOMS.values());server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref()}
+process.once('SIGTERM',()=>stop('SIGTERM'));
+process.once('SIGINT',()=>stop('SIGINT'));
+
 server.listen(PORT,HOST,()=>console.log(`BLOKORIA 2.0 LAB: http://localhost:${PORT}`));
