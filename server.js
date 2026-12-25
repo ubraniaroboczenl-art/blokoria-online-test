@@ -1,11 +1,12 @@
 'use strict';
-// BLOKORIA Online 1.5 — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
+// BLOKORIA Online 2.0 LAB — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
 // Zero reklam, czatu, profili i transakcji. Pokoje żyją w pamięci RAM do rozłączenia.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
+const adventure = require('./adventure.js');
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = '0.0.0.0';
@@ -16,7 +17,7 @@ const staticRoot = path.resolve(__dirname);
 const allowed = new Set(['/','/index.html','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
- if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:ROOMS.size,version:'1.5'})); }
+ if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:ROOMS.size,version:'2.0-test'})); }
  if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
  const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
  if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
@@ -38,6 +39,7 @@ function positionOkay(p){return p&&['x','y','z','yaw'].every(k=>typeof p[k]==='n
 function snapshot(room){return Buffer.from(room.world).toString('base64')}
 function leave(ws){const room=ws.room;if(!room)return;room.members.delete(ws);ws.room=null;
  broadcast(room,{type:'left',id:ws.pid});
+ adventure.onLeave(ws,room,send);
  if(room.members.size===0)ROOMS.delete(room.code);
 }
 function enter(ws,room,nick){
@@ -46,6 +48,7 @@ function enter(ws,room,nick){
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
  send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev});
+ adventure.onEnter(ws,room,send);
  broadcast(room,{type:'joined',player:ws.state},ws);
 }
 function index(x,y,z){return (x*Y+y)*N+z}
@@ -57,10 +60,11 @@ wss.on('connection',ws=>{
   let m;try{m=JSON.parse(buffer.toString())}catch{return}
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
   if(m.type==='create'&&!ws.room){
+   if(ROOMS.size>=40)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
    if(typeof m.world!=='string'||m.world.length>43000)return fail(ws,'Nieprawidłowy świat');
    let b;try{b=Buffer.from(m.world,'base64')}catch{return fail(ws,'Nieprawidłowy świat')}
    if(b.length!==SIZE)return fail(ws,'Nieprawidłowy rozmiar świata');
-   const room={code:code(),world:Uint8Array.from(b),members:new Set()};ROOMS.set(room.code,room);enter(ws,room,m.nick);return;
+   const room={code:code(),world:Uint8Array.from(b),members:new Set(),adventure:adventure.createAdventure()};ROOMS.set(room.code,room);enter(ws,room,m.nick);return;
   }
   if(m.type==='join'&&!ws.room){
    const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
@@ -75,8 +79,8 @@ wss.on('connection',ws=>{
    // Prosta ochrona przed skokiem po mapie. To nie jest jeszcze pełny system anti-cheat.
    const old=ws.state, dt=Math.max(.08,Math.min(3,(now-(ws.lastPlayerAt||now-250))/1000));
    if(Math.hypot(p.x-old.x,p.z-old.z)>Math.max(4,dt*11))return;
-   ws.lastPlayerAt=now;ws.state=p;
-   broadcast(ws.room,{type:'player',player:p},ws);return;
+   ws.lastPlayerAt=now;ws.state={...ws.state,...p};
+   broadcast(ws.room,{type:'player',player:ws.state},ws);return;
   }
   // Teleportacja działa wyłącznie do postaci w tym samym pokoju; cel wybiera serwer.
   if(m.type==='teleport_to'||m.type==='teleport_camp'){
@@ -97,6 +101,7 @@ wss.on('connection',ws=>{
    broadcast(ws.room,{type:'player',player:ws.state},ws);
    return;
   }
+  if(adventure.handle(ws,m,send,broadcast))return;
   if(m.type==='block'){
    const {x,y,z,id}=m;
    if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
@@ -111,6 +116,7 @@ wss.on('connection',ws=>{
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
+let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const now=Date.now(),dt=now-lastAdventureTick;lastAdventureTick=now;for(const room of ROOMS.values())adventure.tick(room,dt,send)},500);
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
-wss.on('close',()=>clearInterval(interval));
-server.listen(PORT,HOST,()=>console.log(`BLOKORIA 1.5: http://localhost:${PORT}`));
+wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval)});
+server.listen(PORT,HOST,()=>console.log(`BLOKORIA 2.0 LAB: http://localhost:${PORT}`));
