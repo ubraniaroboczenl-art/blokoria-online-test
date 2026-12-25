@@ -46,7 +46,7 @@ function snapshot(room){
 }
 function update(room,send){const s=snapshot(room);for(const ws of room.members)send(ws,s)}
 function onEnter(ws,room,send){
-  ws.profile=defaultProfile();
+  if(!ws.profile)ws.profile=defaultProfile();
   ensure(room);
   // welcome jest wysyłany przez server.js; stan przygody trafia tuż po nim.
   send(ws,snapshot(room));
