@@ -18,13 +18,16 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 - Monetyzacja docelowa: dobrowolne reklamy z nagrodami; 5 pierwszych dziennie jako podstawowy próg, następne tylko po świadomym włączeniu możliwości ich oglądania przez gracza; każda reklama odpalana osobno, bez przerywania rozgrywki, bez przewagi w PvP. Polityki reklam dla dzieci uwzględnić przed aktywacją. Żadnych realnych reklam w LAB.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
+**Postęp – Render Postgres (26.12.2026):** za zgodą właściciela utworzona płatna baza `blokoria-2-0-lab-db` (PostgreSQL 18, region Frankfurt, `basic_256mb`, 1 GB dysku), ID `dpg-dcnfsvss728c73e7jvgg-a`. Status Render: `available`. Dostęp zewnętrzny ma pustą listę dozwolonych IP (nie otwierać jej tylko dla diagnostyki). **Brakuje jeszcze podłączenia** w ustawieniach usługi `blokoria-2-0-lab`: ustawić tajną zmienną `BLOKORIA_DATABASE_URL` na *Internal Database URL* skopiowany w Render Database → Connect. Nie wpisywać adresu zawierającego hasło do GitHub, czatu ani logów. Po zapisaniu zmiennej sprawdzić wdrożenie i odtworzenie pokoju. Działa tylko przy uruchomieniu aktualnej gałęzi `feature/blokoria-2.0-lab`. Koszt planu plus dysk naliczany zgodnie z Render.
+
 **Postęp – PostgreSQL (26.12.2026):** nowy adapter `postgres-room-storage.js` zapisuje pokoje, bloki i serwerowy profil gościa do PostgreSQL, pozwala odzyskać pokój po restarcie i chroni przed nadpisaniem pokoju podczas konfliktu kodów. Uruchamia się wyłącznie po ustawieniu tajnej zmiennej `BLOKORIA_DATABASE_URL`. Dodano niezależny automatyczny test `postgres-persistence-test.mjs`, który korzysta z jednorazowej bazy PostgreSQL w GitHub Actions. Test restartu, odtwarzania świata i rozdzielenia profili zakończył się sukcesem. **Na publicznym Renderze zmienna nie została ustawiona: trwały zapis w chmurze NIE jest jeszcze aktywny.** Nie utworzono ani nie opłacono żadnej bazy produkcyjnej.
 
 **Postęp 26.12.2026:** wdrożony pierwszy, opcjonalny adapter zapisu na dysk do testów lokalnych. `room-storage.js` zapisuje atomowo świat i serwerowy profil gościa (drużyna, pupil, zdrowie, statystyki i gwiazdki); `persistence-test.mjs` automatycznie sprawdza odzyskanie pokoju i profilu po restarcie procesu. Działa tylko przy `BLOKORIA_DATA_DIR=/ścieżka/do/katalogu`. W publicznym Render Free jest **wyłączony**, ponieważ jego lokalny dysk jest nietrwały. Nie jest to jeszcze docelowy trwały zapis w chmurze. Dane ekwipunku i waluty pozostają w obecnej logice klienta, więc **nie są jeszcze trwale zapisywane online**.
 
 - [ ] Projekt identyfikacji gracza (konto / bezpieczny identyfikator gościa), zarządzanie sesją, odtworzenie po rozłączeniu.
 - [x] Kod adaptera i automatyczny test z prawdziwym PostgreSQL (tymczasowa baza CI).
-- [ ] Wybór dostawcy i podłączenie **trwałej, utrzymywanej zewnętrznej bazy** z kopią zapasową (nieukończone).
+- [x] Utworzenie płatnej utrzymywanej bazy Render PostgreSQL w regionie Frankfurt.
+- [ ] Podłączenie tej bazy jako `BLOKORIA_DATABASE_URL`, test publicznej gry po deployu i ustalenie zasad kopii zapasowych.
 - [ ] Trwałe pokoje i budowle z kontrolą uprawnień; identyfikacja właściciela, dostęp za kodem.
 - [ ] Trwały zapis: świat, inwentarz, waluta, poziom, progres misji i statystyki. Rozstrzygnąć politykę zdrowia i jednorazowych nagród.
 - [ ] Walidacja danych wejściowych, uprawnienia, ograniczanie wielkości zapisu i ochrona przed duplikacją nagród.
