@@ -464,6 +464,7 @@ const foe=nearestPvpOpponent(),canAttack=!allyHit&&(!!nearestEnemy()||!!foe);
 const actionMode=allyHit?'ally':canAttack?'attack':'mine';
 if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
 if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':'⚔️ POTWÓR · użyj ATAK'
+}
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*travelSpeed,dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
  function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;return true}
  if(canGo(player.x+dx,player.z))player.x+=dx;if(canGo(player.x,player.z+dz))player.z+=dz;
