@@ -18,6 +18,8 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 - Monetyzacja docelowa: dobrowolne reklamy z nagrodami; 5 pierwszych dziennie jako podstawowy próg, następne tylko po świadomym włączeniu możliwości ich oglądania przez gracza; każda reklama odpalana osobno, bez przerywania rozgrywki, bez przewagi w PvP. Polityki reklam dla dzieci uwzględnić przed aktywacją. Żadnych realnych reklam w LAB.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
+**Postęp 26.12.2026:** wdrożony pierwszy, opcjonalny adapter zapisu na dysk do testów lokalnych. `room-storage.js` zapisuje atomowo świat i serwerowy profil gościa (drużyna, pupil, zdrowie, statystyki i gwiazdki); `persistence-test.mjs` automatycznie sprawdza odzyskanie pokoju i profilu po restarcie procesu. Działa tylko przy `BLOKORIA_DATA_DIR=/ścieżka/do/katalogu`. W publicznym Render Free jest **wyłączony**, ponieważ jego lokalny dysk jest nietrwały. Nie jest to jeszcze docelowy trwały zapis w chmurze. Dane ekwipunku i waluty pozostają w obecnej logice klienta, więc **nie są jeszcze trwale zapisywane online**.
+
 - [ ] Projekt identyfikacji gracza (konto / bezpieczny identyfikator gościa), zarządzanie sesją, odtworzenie po rozłączeniu.
 - [ ] Zewnętrzny trwały magazyn (Postgres lub inna utrzymywana DB), a nie plik lokalny na darmowym Renderze.
 - [ ] Trwałe pokoje i budowle z kontrolą uprawnień; identyfikacja właściciela, dostęp za kodem.
