@@ -8,23 +8,21 @@ const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
+const {createPostgresRoomStore} = require('./postgres-room-storage.js');
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = '0.0.0.0';
 const ROOMS = new Map();
-const roomStore=createRoomStore();
-for(const room of roomStore.load()){
- room.adventure=adventure.createAdventure();
- ROOMS.set(room.code,room);
-}
-console.log('[room-storage] '+(roomStore.enabled?'Local LAB snapshots enabled; NOT durable on Render Free':'Disabled; rooms live in memory only')+'; restored '+ROOMS.size+' rooms');
+const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore():createRoomStore();
+const loadingRooms=new Map();
+const activeRoomCount=()=>[...ROOMS.values()].filter(room=>room.members.size>0).length;
 const N = 40, Y = 19, SIZE = N * Y * N, LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
 const allowed = new Set(['/','/index.html','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
- if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:ROOMS.size,version:'2.0-test'})); }
+ if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test'})); }
  if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
  const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
  if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
@@ -67,6 +65,55 @@ function enter(ws,room,nick,token){
  broadcast(room,{type:'joined',player:ws.state},ws);
 }
 function index(x,y,z){return (x*Y+y)*N+z}
+
+async function createSavedRoom(ws,m,world){
+ try{
+  for(let attempt=0;attempt<8;attempt++){
+   if(ws.readyState!==WebSocket.OPEN||ws.room)return;
+   const room={code:code(),world:Uint8Array.from(world),members:new Set(),
+    guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure()};
+   if(!await roomStore.reserveRoom(room))continue; // collision; do not overwrite
+   if(ws.readyState!==WebSocket.OPEN)return;
+   ROOMS.set(room.code,room);
+   enter(ws,room,m.nick,m.guestToken);
+   return;
+  }
+  fail(ws,'Nie udało się utworzyć unikalnego pokoju');
+ }catch(err){
+  console.error('[postgres-room-storage] create failed: '+err.message);
+  fail(ws,'Nie można zapisać pokoju w bazie danych');
+ }
+}
+async function joinSavedRoom(ws,m){
+ const code=String(m.code||'').trim().toUpperCase();
+ try{
+  let room=ROOMS.get(code);
+  if(!room&&roomStore.findRoom){
+   let loading=loadingRooms.get(code);
+   if(!loading){
+    loading=roomStore.findRoom(code).then(saved=>{
+     if(!saved)return null;
+     if(!ROOMS.has(code)){
+      saved.adventure=adventure.createAdventure();
+      ROOMS.set(code,saved);
+     }
+     return ROOMS.get(code);
+    }).finally(()=>loadingRooms.delete(code));
+    loadingRooms.set(code,loading);
+   }
+   room=await loading;
+  }
+  if(ws.room||ws.readyState!==WebSocket.OPEN)return;
+  if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
+  if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
+  if(activeRoomCount()>=40&&room.members.size===0)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
+  enter(ws,room,m.nick,m.guestToken);
+ }catch(err){
+  console.error('[postgres-room-storage] join failed: '+err.message);
+  fail(ws,'Nie można odczytać pokoju z bazy danych');
+ }
+}
+
 wss.on('connection',ws=>{
  ws.room=null;ws.pid=null;ws.rate={t:Date.now(),n:0};ws.isAlive=true;
  ws.on('pong',()=>{ws.isAlive=true});
@@ -74,14 +121,25 @@ wss.on('connection',ws=>{
   const now=Date.now();if(now-ws.rate.t>1000){ws.rate={t:now,n:0}}if(++ws.rate.n>45){ws.close(1008,'Zbyt dużo wiadomości');return}
   let m;try{m=JSON.parse(buffer.toString())}catch{return}
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
+  if(ws.connecting&&(m.type==='create'||m.type==='join'))return;
   if(m.type==='create'&&!ws.room){
-   if(ROOMS.size>=40)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
+   if(activeRoomCount()>=40)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
    if(typeof m.world!=='string'||m.world.length>43000)return fail(ws,'Nieprawidłowy świat');
    let b;try{b=Buffer.from(m.world,'base64')}catch{return fail(ws,'Nieprawidłowy świat')}
    if(b.length!==SIZE)return fail(ws,'Nieprawidłowy rozmiar świata');
+   if(roomStore.reserveRoom){
+    ws.connecting=true;
+    void createSavedRoom(ws,m,b).finally(()=>{ws.connecting=false});
+    return;
+   }
    const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure()};ROOMS.set(room.code,room);roomStore.schedule(room);enter(ws,room,m.nick,m.guestToken);return;
   }
   if(m.type==='join'&&!ws.room){
+   if(roomStore.findRoom){
+    ws.connecting=true;
+    void joinSavedRoom(ws,m).finally(()=>{ws.connecting=false});
+    return;
+   }
    const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
    if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
    if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
@@ -137,8 +195,30 @@ const storageInterval=setInterval(()=>{if(roomStore.enabled)for(const room of RO
 storageInterval.unref?.();
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval);clearInterval(storageInterval)});
-function stop(signal){console.log('[server] '+signal+' – flushing LAB snapshots');roomStore.flush(ROOMS.values());server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref()}
+let stopping=false;
+async function stop(signal){
+ if(stopping)return;stopping=true;
+ console.log('[server] '+signal+' – flushing LAB snapshots');
+ setTimeout(()=>process.exit(1),10000).unref();
+ try{await roomStore.flush(ROOMS.values())}
+ catch(err){console.error('[room-storage] final flush failed: '+err.message)}
+ for(const client of wss.clients)client.terminate();
+ server.close(()=>process.exit(0));
+}
 process.once('SIGTERM',()=>stop('SIGTERM'));
 process.once('SIGINT',()=>stop('SIGINT'));
 
-server.listen(PORT,HOST,()=>console.log(`BLOKORIA 2.0 LAB: http://localhost:${PORT}`));
+async function start(){
+ const restored=await roomStore.load();
+ for(const room of restored){
+  room.adventure=adventure.createAdventure();
+  ROOMS.set(room.code,room);
+ }
+ console.log('[room-storage] mode: '+(roomStore.mode||(!roomStore.enabled?'memory':'local LAB snapshots'))+
+  '; restored on startup: '+restored.length);
+ server.listen(PORT,HOST,()=>console.log('BLOKORIA 2.0 LAB: http://localhost:'+PORT));
+}
+start().catch(err=>{
+ console.error('[room-storage] startup failed: '+err.message);
+ process.exit(1);
+});
