@@ -9,10 +9,11 @@
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check adventure.js",
+    "check": "node --check server.js && node --check adventure.js && node --check room-storage.js && node --check postgres-room-storage.js",
     "test": "node smoke-test.mjs"
   },
   "dependencies": {
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "pg": "^8.16.0"
   }
 }
