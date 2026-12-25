@@ -6,19 +6,21 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const economy=require('./online-economy.js');
 const WORLD_BYTES=40*19*40;
 const ROOM_LIMIT=40, PROFILE_LIMIT=100;
 const VALID_CODE=/^[A-F0-9]{6}$/;
 const VALID_GUEST_KEY=/^[a-f0-9]{64}$/;
 function safeCount(v,max=1000000){return Number.isSafeInteger(v)&&v>=0?Math.min(v,max):0}
 function sanitizeProfile(p){
- const base={team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:0};
+ const base={team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:0,progress:economy.freshProgress()};
  if(!p||typeof p!=='object')return base;
  base.team=['none','red','blue'].includes(p.team)?p.team:'none';
  base.pet=['none','fox','dragon','wolf'].includes(p.pet)?p.pet:'none';
  base.maxHp=Number.isInteger(p.maxHp)?Math.max(1,Math.min(p.maxHp,20)):5;
  base.hp=Number.isInteger(p.hp)?Math.max(0,Math.min(p.hp,base.maxHp)):base.maxHp;
  for(const n of ['mobKills','pvpKills','score','stars'])if(p[n]!==undefined)base[n]=safeCount(p[n]);
+ base.progress=economy.sanitizeProgress(p.progress);
  // Time-sensitive fields are NOT restored: no stale attack cooldown or
  // indefinite protective shield survives a restart.
  return base;
