@@ -80,7 +80,7 @@ jobs:
         run: node postgres-persistence-test.mjs
 
   public_probe:
-    name: Public Render persistent room seed
+    name: Public Render persistent room recovery
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -91,5 +91,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Seed public persistent test room
-        run: node live-persistence-test.mjs seed
+      - name: Verify public PostgreSQL world after deployment
+        run: node live-persistence-test.mjs verify 72DE0A
