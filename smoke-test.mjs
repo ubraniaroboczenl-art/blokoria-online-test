@@ -47,6 +47,11 @@ try{
  await delay(3600);a.send({type:'adv_pvp_attack',id:joined.id});
  await b.until('adv_event',m=>m.kind==='pvp');await a.until('adv_state',s=>s.profiles.some(p=>p.id===joined.id&&p.hp===4));
  console.log('PASS PvP');
+ await delay(2750);
+ await a.until('adv_state',s=>s.profiles.some(p=>p.id===joined.id&&p.hp===4));
+ a.send({type:'adv_pvp_attack',id:joined.id});
+ await a.until('adv_state',s=>s.profiles.some(p=>p.id===joined.id&&p.hp===3));
+ console.log('PASS arena has no mob damage between player hits');
  a.send({type:'adv_gift',id:joined.id});await a.until('adv_state',s=>s.profiles.some(p=>p.id===joined.id&&p.stars===6));
  console.log('PASS gifts');console.log('BLOKORIA 2.0 LAB: all protocol checks passed');
 }finally{a?.close();b?.close();proc.kill()}
