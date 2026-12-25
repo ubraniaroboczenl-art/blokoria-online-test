@@ -1,0 +1,86 @@
+'use strict';
+// BLOKORIA 2.0 LAB: online currency/XP/inventory is server-authoritative.
+// Never accept coins, XP or inventory balances from WebSocket clients.
+const START_INV=Object.freeze({2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0});
+const TASKS=Object.freeze([
+ ['mined',8],['placed',6],['crystals',3],['crafted',8],
+ ['treasures',2],['defeated',2],['placed',30]
+]);
+const STAT_KEYS=Object.freeze(['mined','placed','crystals','crafted','treasures','defeated']);
+function count(value,max=1000000){return Number.isSafeInteger(value)&&value>=0?Math.min(value,max):0}
+function freshProgress(){return {
+ coins:25,xp:0,inv:{...START_INV},
+ stats:Object.fromEntries(STAT_KEYS.map(k=>[k,0])),questStep:0
+}}
+function sanitizeProgress(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return freshProgress();
+ const base=freshProgress();
+ base.coins=count(raw.coins);base.xp=count(raw.xp);
+ for(const id of Object.keys(START_INV))base.inv[id]=count(raw.inv?.[id],10000);
+ for(const k of STAT_KEYS)base.stats[k]=count(raw.stats?.[k]);
+ base.questStep=count(raw.questStep,TASKS.length);
+ return base;
+}
+function ensure(profile){return profile.progress||(profile.progress=freshProgress())}
+function increase(p,coins,xp){
+ p.coins=Math.min(1000000,p.coins+coins);p.xp=Math.min(1000000,p.xp+xp);
+}
+function advance(p){
+ while(p.questStep<TASKS.length){
+  const [key,goal]=TASKS[p.questStep];
+  if((p.stats[key]||0)<goal)break;
+  p.questStep++;increase(p,30,20);
+ }
+}
+function mined(profile,blockId){
+ const p=ensure(profile);
+ if(blockId===10){
+  increase(p,35,18);
+  p.inv[6]=Math.min(10000,p.inv[6]+2);
+  p.stats.treasures++;
+ }else{
+  const item=blockId===1?2:blockId;
+  if(Object.hasOwn(START_INV,item))p.inv[item]=Math.min(10000,p.inv[item]+1);
+  p.stats.mined++;
+  if(blockId===6)p.stats.crystals++;
+  const gain=blockId===6?12:4;
+  increase(p,Math.max(1,Math.floor(gain/3)),gain);
+ }
+ advance(p);return p;
+}
+function canPlace(profile,blockId){
+ const p=ensure(profile);
+ return Object.hasOwn(START_INV,blockId)&&p.inv[blockId]>0;
+}
+function placed(profile,blockId){
+ if(!canPlace(profile,blockId))return false;
+ const p=ensure(profile);p.inv[blockId]--;
+ p.stats.placed++;
+ increase(p,1,3);advance(p);return true;
+}
+function craft(profile,recipe){
+ const p=ensure(profile);
+ if(recipe==='planks'){
+  if(p.inv[4]<2)return false;
+  p.inv[4]-=2;p.inv[8]=Math.min(10000,p.inv[8]+4);
+  p.stats.crafted+=4;increase(p,1,4);
+ }else if(recipe==='light'){
+  if(p.inv[6]<2||p.inv[8]<2)return false;
+  p.inv[6]-=2;p.inv[8]-=2;p.inv[9]=Math.min(10000,p.inv[9]+1);
+  p.stats.crafted++;increase(p,2,6);
+ }else return false;
+ advance(p);return true;
+}
+function battleReward(profile,coins,xp){
+ const p=ensure(profile);
+ increase(p,coins,xp);
+ p.stats.defeated++;
+ advance(p);
+ return p;
+}
+function state(profile){
+ const p=ensure(profile);
+ return {type:'adv_progress',coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
+  inv:{...p.inv},stats:{...p.stats},questStep:p.questStep};
+}
+module.exports={freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,craft,battleReward,state};
