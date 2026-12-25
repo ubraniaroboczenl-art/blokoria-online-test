@@ -20,6 +20,11 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate embedded HTML JavaScript
+        run: |
+          python3 -c "import re,pathlib; s=pathlib.Path('index.html').read_text(); scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S); assert len(scripts)==2,len(scripts); [pathlib.Path('/tmp/blokoria-inline-%s.js'%i).write_text(code) for i,code in enumerate(scripts)]"
+          node --check /tmp/blokoria-inline-0.js
+          node --check /tmp/blokoria-inline-1.js
       - name: Multiplayer integration test
         run: npm test
       - name: Check public Render URL from outside Render
