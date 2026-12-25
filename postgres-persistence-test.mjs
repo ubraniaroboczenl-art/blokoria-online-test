@@ -3,15 +3,15 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
-const URL=process.env.BLOKORIA_TEST_POSTGRES_URL;
-if(!URL)throw Error('Missing disposable test database URL');
+const DATABASE_URL=process.env.BLOKORIA_TEST_POSTGRES_URL;
+if(!DATABASE_URL)throw Error('Missing disposable test database URL');
 const PORT=19124,endpoint='ws://127.0.0.1:'+PORT+'/ws';
 const token='9d'.repeat(32),otherToken='ef'.repeat(32);
 let child=null;
 async function start(){
  child=spawn(process.execPath,['server.js'],{
   cwd:new URL('./',import.meta.url),
-  env:{...process.env,BLOKORIA_DATABASE_URL:URL,BLOKORIA_DATA_DIR:'',PORT:String(PORT)},
+  env:{...process.env,BLOKORIA_DATABASE_URL:DATABASE_URL,BLOKORIA_DATA_DIR:'',PORT:String(PORT)},
   stdio:'inherit'
  });
  let ready=false;
