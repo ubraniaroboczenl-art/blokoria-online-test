@@ -78,10 +78,18 @@ try{
  const welcome=await a.until('welcome');
  assert.match(welcome.code,/^[A-F0-9]{6}$/);
  await a.until('adv_state',s=>s.profiles.length===1);
+ const firstProgress=await a.until('adv_progress');
+ assert.equal(firstProgress.coins,25);
+ assert.equal(firstProgress.xp,0);
+ assert.equal(firstProgress.inv[4],7);
  a.send({type:'adv_team',team:'blue'});
  a.send({type:'adv_pet',pet:'wolf'});
  await a.until('adv_state',s=>s.profiles.some(p=>p.team==='blue'&&p.pet==='wolf'));
  a.send({type:'block',x:20,y:4,z:20,id:0});
+ await a.until('block',m=>m.x===20&&m.y===4&&m.z===20&&m.id===0);
+ const mined=await a.until('adv_progress',m=>m.coins===26);
+ assert.equal(mined.xp,4);
+ assert.equal(mined.inv[3],6);
  await delay(400);
  await stop();
  console.log('PASS PostgreSQL room committed across graceful shutdown');
@@ -94,13 +102,48 @@ try{
  assert.equal(Buffer.from(back.world,'base64')[position],0);
  const state=await b.until('adv_state',s=>s.profiles.length===1&&s.profiles[0].team==='blue'&&s.profiles[0].pet==='wolf');
  assert.equal(state.profiles[0].stars,5);
- console.log('PASS world and returning guest profile restored from PostgreSQL');
+ const restored=await b.until('adv_progress');
+ assert.equal(restored.coins,26);
+ assert.equal(restored.xp,4);
+ assert.equal(restored.inv[3],6);
+ console.log('PASS world, authoritative economy and returning profile restored from PostgreSQL');
+
+ // The browser may not choose or overwrite its own economy numbers.
+ b.send({type:'adv_balance_set',coins:999999,xp:999999,inv:{4:9999}});
+ b.send({type:'adv_progress_request'});
+ const secure=await b.until('adv_progress');
+ assert.equal(secure.coins,26);
+ assert.equal(secure.xp,4);
+ assert.equal(secure.inv[4],7);
+ console.log('PASS forged balance message cannot mint coins, XP or materials');
+
+ // Insufficient inventory cannot place a block, nor can a repeated mine create rewards.
+ b.send({type:'block',x:20,y:4,z:24,id:9});
+ await b.until('block_reject',m=>m.x===20&&m.z===24&&m.id===0);
+ b.send({type:'block',x:20,y:4,z:20,id:0});
+ b.send({type:'adv_progress_request'});
+ const unchanged=await b.until('adv_progress');
+ assert.equal(unchanged.coins,26);
+ assert.equal(unchanged.inv[3],6);
+ console.log('PASS no item creation through rejected placement or duplicate mining');
+
+ // Online crafting is validated by the server, not by client balances.
+ b.send({type:'adv_craft',recipe:'planks'});
+ const crafted=await b.until('adv_progress',m=>m.inv[8]===4);
+ assert.equal(crafted.inv[4],5);
+ assert.equal(crafted.coins,27);
+ assert.equal(crafted.xp,8);
+ console.log('PASS online crafting deducts materials and grants server-verified XP');
 
  c=await Client.connect();
  c.send({type:'join',nick:'OtherPlayer',code:welcome.code,guestToken:otherToken});
  await c.until('welcome');
  const isolated=await c.until('adv_state',s=>s.profiles.length===2);
  assert.equal(isolated.profiles.find(p=>p.nick==='OtherPlayer').team,'none');
+ const isolatedProgress=await c.until('adv_progress');
+ assert.equal(isolatedProgress.coins,25);
+ assert.equal(isolatedProgress.xp,0);
+ assert.equal(isolatedProgress.inv[4],7);
  console.log('PASS unrelated browser does not inherit another guest profile');
 
  console.log('BLOKORIA PostgreSQL persistence test: all passed');
