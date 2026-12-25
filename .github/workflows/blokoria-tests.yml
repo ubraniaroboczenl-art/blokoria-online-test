@@ -29,6 +29,8 @@ jobs:
         run: npm test
       - name: Four-player cooperative integration test
         run: node four-player-test.mjs
+      - name: Restart recovery integration test
+        run: node persistence-test.mjs
       - name: Check public Render URL from outside Render
         run: |
           echo "Checking HTTPS and /health through the public Render endpoint"
