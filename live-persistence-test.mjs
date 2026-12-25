@@ -91,10 +91,7 @@ try{
   console.log('PUBLIC_ROOM_CODE='+welcome.code);
  }else{
   peer.send({type:'join',nick:'CIProbe',code:CODE,guestToken:TOKEN});
-  const result=await Promise.race([
-   peer.until('welcome'),
-   peer.until('error').then(e=>{throw Error('Public join rejected: '+e.message)})
-  ]);
+  const result=await peer.until('welcome');
   assert.equal(result.code,CODE);
   assert.equal(Buffer.from(result.world,'base64')[BLOCK_INDEX],0,'mined block persisted across deploy');
   const profile=await peer.until('adv_state',s=>s.profiles.some(p=>p.team==='blue'&&p.pet==='wolf'));
