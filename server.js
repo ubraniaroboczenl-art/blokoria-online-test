@@ -152,6 +152,7 @@ wss.on('connection',ws=>{
    enter(ws,room,m.nick,m.guestToken);return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='adv_progress_request'){send(ws,economy.state(ws.profile));return}
   if(m.type==='player'){
    const p={id:ws.pid,nick:ws.nick,x:Number(m.x),y:Number(m.y),z:Number(m.z),yaw:Number(m.yaw)};
    if(!positionOkay(p))return;
