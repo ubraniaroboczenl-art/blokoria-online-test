@@ -22,3 +22,17 @@ jobs:
         run: npm run check
       - name: Multiplayer integration test
         run: npm test
+      - name: Check public Render URL from outside Render
+        run: |
+          echo "Checking HTTPS and /health through the public Render endpoint"
+          for attempt in $(seq 1 24); do
+            if curl --silent --show-error --fail --location --max-time 12 "https://blokoria-2-0-lab.onrender.com/health" -o /tmp/blokoria-health; then
+              echo "Public health response:"
+              cat /tmp/blokoria-health
+              exit 0
+            fi
+            echo "Render endpoint not ready on attempt $attempt"
+            sleep 5
+          done
+          echo "Public Render endpoint not reachable after retries"
+          exit 1
