@@ -1,6 +1,7 @@
 'use strict';
 // BLOKORIA 2.0 LAB — wspólna logika przygody. Wszystkie obrażenia i punkty walki
 // są liczone na serwerze. To wersja testowa, nie system kont ani płatności.
+const economy=require('./online-economy.js');
 const N = 40, Y = 19;
 const CAMP = {x: 20.5, z: 20.5, radius: 6.25};
 const ARENA = {x: 34, z: 34, radius: 5.3};
@@ -37,7 +38,7 @@ function createAdventure(){
     events:0, since:Date.now(), worldClock:0, weather:'☀️ Pogodnie'};
 }
 function ensure(room){if(!room.adventure)room.adventure=createAdventure();return room.adventure}
-function defaultProfile(){return {team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:Date.now()+12000}}
+function defaultProfile(){return {team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:Date.now()+12000,progress:economy.freshProgress()}}
 function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars}}
 function snapshot(room){
   const a=ensure(room);
@@ -50,6 +51,7 @@ function onEnter(ws,room,send){
   ensure(room);
   // welcome jest wysyłany przez server.js; stan przygody trafia tuż po nim.
   send(ws,snapshot(room));
+  send(ws,economy.state(ws.profile));
   update(room,send);
 }
 function onLeave(ws,room,send){if(room.members.size)update(room,send)}
@@ -61,7 +63,11 @@ function teleport(ws,send,portal){
   ws.profile.shieldUntil=Date.now()+3500;
   send(ws,{type:'teleported',x:portal.x,z:portal.z,message:'✨ Portal: '+portal.label});
 }
-function reward(ws,send,coins,xp,message){send(ws,{type:'adv_reward',coins,xp,message})}
+function reward(ws,send,coins,xp,message){
+ economy.battleReward(ws.profile,coins,xp);
+ send(ws,economy.state(ws.profile));
+ send(ws,{type:'adv_reward',coins,xp,message});
+}
 function mobAttack(ws,m,send){
   const a=ensure(ws.room), profile=ws.profile, now=Date.now();
   if(!profile||now-profile.lastAttack<650)return true;
@@ -120,6 +126,13 @@ function handle(ws,m,send,broadcast){
     if(!dest)return true;
     if(Date.now()-(ws.lastTeleportAt||0)<5000){sendNotice(ws,send,'⚡ Poczekaj 5 sekund na kolejny portal');return true}
     teleport(ws,send,dest);broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
+  }
+  if(m.type==='adv_craft'){
+    const ok=economy.craft(p,m.recipe);
+    if(!ok){sendNotice(ws,send,'Brakuje surowców lub nieznana receptura');return true}
+    send(ws,economy.state(p));
+    sendNotice(ws,send,m.recipe==='planks'?'🔨 Wytworzono 4 deski':'✨ Wytworzono świetlny blok');
+    return true;
   }
   if(m.type==='adv_mob_attack')return mobAttack(ws,m,send);
   if(m.type==='adv_pvp_attack')return pvpAttack(ws,m,send);
