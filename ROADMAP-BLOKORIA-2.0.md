@@ -18,23 +18,19 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 - Monetyzacja docelowa: dobrowolne reklamy z nagrodami; 5 pierwszych dziennie jako podstawowy próg, następne tylko po świadomym włączeniu możliwości ich oglądania przez gracza; każda reklama odpalana osobno, bez przerywania rozgrywki, bez przewagi w PvP. Polityki reklam dla dzieci uwzględnić przed aktywacją. Żadnych realnych reklam w LAB.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
-**Postęp – Render Postgres (26.12.2026):** za zgodą właściciela utworzona płatna baza `blokoria-2-0-lab-db` (PostgreSQL 18, region Frankfurt, `basic_256mb`, 1 GB dysku), ID `dpg-dcnfsvss728c73e7jvgg-a`. Status Render: `available`. Dostęp zewnętrzny ma pustą listę dozwolonych IP (nie otwierać jej tylko dla diagnostyki). **Brakuje jeszcze podłączenia** w ustawieniach usługi `blokoria-2-0-lab`: ustawić tajną zmienną `BLOKORIA_DATABASE_URL` na *Internal Database URL* skopiowany w Render Database → Connect. Nie wpisywać adresu zawierającego hasło do GitHub, czatu ani logów. Po zapisaniu zmiennej sprawdzić wdrożenie i odtworzenie pokoju. Działa tylko przy uruchomieniu aktualnej gałęzi `feature/blokoria-2.0-lab`. Koszt planu plus dysk naliczany zgodnie z Render.
+**Potwierdzone 26.12.2026:** Płatna baza Render PostgreSQL `blokoria-2-0-lab-db` (Frankfurt, Basic 256 MB, 1 GB) została uruchomiona i podłączona przez tajną zmienną `BLOKORIA_DATABASE_URL` do testowego serwera. Logi Render potwierdzają pomyślne połączenie z PostgreSQL, a automatyczny test przez publiczny WebSocket utworzył testowy pokój, zmienił blok i profil, po czym odzyskał świat i profil po **rzeczywistym ponownym wdrożeniu serwera**. Sprawdzenie zewnętrzne: `live-persistence-test.mjs verify 72DE0A` (testowy kod, bez danych prawdziwych graczy). Kontrola składni, testy 4 graczy, PvE/PvP i testy restartu działają w GitHub Actions.
 
-**Postęp – PostgreSQL (26.12.2026):** nowy adapter `postgres-room-storage.js` zapisuje pokoje, bloki i serwerowy profil gościa do PostgreSQL, pozwala odzyskać pokój po restarcie i chroni przed nadpisaniem pokoju podczas konfliktu kodów. Uruchamia się wyłącznie po ustawieniu tajnej zmiennej `BLOKORIA_DATABASE_URL`. Dodano niezależny automatyczny test `postgres-persistence-test.mjs`, który korzysta z jednorazowej bazy PostgreSQL w GitHub Actions. Test restartu, odtwarzania świata i rozdzielenia profili zakończył się sukcesem. **Na publicznym Renderze zmienna nie została ustawiona: trwały zapis w chmurze NIE jest jeszcze aktywny.** Nie utworzono ani nie opłacono żadnej bazy produkcyjnej.
+Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyna, pupil, zdrowie i statystyki). **Nie ma jeszcze** trwałego serwerowego zapisu ekwipunku, monet ani poziomów — część tych danych pozostaje po stronie przeglądarki. Użytkownik nie powinien uznawać tej wersji za produkt gotowy dla klientów.
 
-**Postęp 26.12.2026:** wdrożony pierwszy, opcjonalny adapter zapisu na dysk do testów lokalnych. `room-storage.js` zapisuje atomowo świat i serwerowy profil gościa (drużyna, pupil, zdrowie, statystyki i gwiazdki); `persistence-test.mjs` automatycznie sprawdza odzyskanie pokoju i profilu po restarcie procesu. Działa tylko przy `BLOKORIA_DATA_DIR=/ścieżka/do/katalogu`. W publicznym Render Free jest **wyłączony**, ponieważ jego lokalny dysk jest nietrwały. Nie jest to jeszcze docelowy trwały zapis w chmurze. Dane ekwipunku i waluty pozostają w obecnej logice klienta, więc **nie są jeszcze trwale zapisywane online**.
-
-- [ ] Projekt identyfikacji gracza (konto / bezpieczny identyfikator gościa), zarządzanie sesją, odtworzenie po rozłączeniu.
-- [x] Kod adaptera i automatyczny test z prawdziwym PostgreSQL (tymczasowa baza CI).
-- [x] Utworzenie płatnej utrzymywanej bazy Render PostgreSQL w regionie Frankfurt.
-- [ ] Podłączenie tej bazy jako `BLOKORIA_DATABASE_URL`, test publicznej gry po deployu i ustalenie zasad kopii zapasowych.
-- [ ] Trwałe pokoje i budowle z kontrolą uprawnień; identyfikacja właściciela, dostęp za kodem.
-- [ ] Trwały zapis: świat, inwentarz, waluta, poziom, progres misji i statystyki. Rozstrzygnąć politykę zdrowia i jednorazowych nagród.
-- [ ] Walidacja danych wejściowych, uprawnienia, ograniczanie wielkości zapisu i ochrona przed duplikacją nagród.
-- [ ] Test restartu i ponownego połączenia: świat oraz stan gracza nie znikają.
-- [ ] Plan odzyskiwania danych i kopii zapasowych.
-- Uwaga: darmowy Render Web Service ma nietrwały dysk, a darmowy Render Postgres wygasa po 30 dniach i nie posiada kopii zapasowych. NIE WOLNO przechowywać tam jedynej wersji zapisów graczy.
-- Działanie organizacyjne: odczyt Render z 26.12.2026 wskazuje brak bazy Postgres. Nie tworzyć płatnych zasobów bez akceptacji kosztów.
+- [x] Stworzenie opcjonalnego lokalnego adaptera zapisu `room-storage.js` do testów i narzędzia automatycznego restartu.
+- [x] Bezpieczny losowy identyfikator gościa w przeglądarce (pierwszy etap, bez pełnego systemu kont).
+- [x] Serwerowy adapter `postgres-room-storage.js` i test PostgreSQL w jednorazowej bazie CI.
+- [x] Utworzenie i podłączenie prawdziwej bazy Render PostgreSQL w regionie Frankfurt.
+- [x] Automatyczny test publicznej gry po ponownym wdrożeniu: budowle i profil gościa wracają.
+- [ ] Pełna identyfikacja właściciela świata, uprawnienia do edycji i bezpieczne ponowne łączenie sesji.
+- [ ] Serwerowy zapis ekwipunku, monet, poziomów i postępów misji. Nagrody liczone i walidowane na serwerze; nigdy nie ufać dowolnym kwotom przesłanym przez gracza.
+- [ ] Kopie zapasowe, test odtworzenia z kopii i polityka retencji danych. Sam zapis PostgreSQL NIE zastępuje backupu.
+- [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI
 - [ ] Serwerowa walidacja trafień i odległości, w tym przeszkód pomiędzy graczem i potworem.
@@ -67,4 +63,4 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Sprawdzić dostępne hostowane bazy PostgreSQL w budżecie i politykę kopii zapasowych. Następnie uzgodnić z użytkownikiem dostawcę i ewentualny koszt, podłączyć bazę do testowego Render, wykonać test restartu/deployu, dodać przechowywanie ekwipunku, monet i poziomów oraz uprawnienia właściciela świata. Nie uruchamiać nowych płatnych zasobów bez zgody.
+Rozdzielić zapis solo od online i zaprojektować serwerowo kontrolowane monety, ekwipunek oraz poziom postaci. Następnie wdrażać po jednej części z automatycznymi testami bilansu i restartu (najpierw walidacja nagród i zmian bloków), zabezpieczyć własność budowli, sprawdzić politykę kopii zapasowych PostgreSQL. Nie scalać na stabilną 1.5 bez testów.
