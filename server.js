@@ -1,5 +1,5 @@
 'use strict';
-// BLOKORIA Online 1.4 — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
+// BLOKORIA Online 1.5 — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
 // Zero reklam, czatu, profili i transakcji. Pokoje żyją w pamięci RAM do rozłączenia.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -16,7 +16,7 @@ const staticRoot = path.resolve(__dirname);
 const allowed = new Set(['/','/index.html','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
- if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:ROOMS.size,version:'1.4'})); }
+ if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:ROOMS.size,version:'1.5'})); }
  if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
  const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
  if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
@@ -78,6 +78,25 @@ wss.on('connection',ws=>{
    ws.lastPlayerAt=now;ws.state=p;
    broadcast(ws.room,{type:'player',player:p},ws);return;
   }
+  // Teleportacja działa wyłącznie do postaci w tym samym pokoju; cel wybiera serwer.
+  if(m.type==='teleport_to'||m.type==='teleport_camp'){
+   if(now-(ws.lastTeleportAt||0)<5000){send(ws,{type:'notice',message:'⚡ Teleportacja dostępna co 5 sekund'});return}
+   let x=20.5,z=20.5,y=7,description='🏕️ Powrót do bezpiecznego obozu';
+   if(m.type==='teleport_to'){
+    const friend=Array.from(ws.room.members).find(other=>other!==ws&&other.pid===m.id);
+    if(!friend)return fail(ws,'Nie znaleziono znajomego w tym pokoju');
+    const fp=friend.state;
+    if(!positionOkay(fp))return fail(ws,'Znajomy nie ma jeszcze pozycji');
+    // Odsuwamy przybywającego gracza o około dwa bloki, aby postacie nie nachodziły na siebie.
+    x=Math.max(.6,Math.min(N-.6,fp.x+2));z=Math.max(.6,Math.min(N-.6,fp.z+1));y=fp.y;
+    description='⚡ Jesteś obok gracza '+friend.nick;
+   }
+   ws.lastTeleportAt=now;
+   ws.state={...ws.state,x,y,z};ws.lastPlayerAt=now;
+   send(ws,{type:'teleported',x,y,z,message:description});
+   broadcast(ws.room,{type:'player',player:ws.state},ws);
+   return;
+  }
   if(m.type==='block'){
    const {x,y,z,id}=m;
    if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
@@ -94,4 +113,4 @@ wss.on('connection',ws=>{
 });
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 wss.on('close',()=>clearInterval(interval));
-server.listen(PORT,HOST,()=>console.log(`BLOKORIA 1.4: http://localhost:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`BLOKORIA 1.5: http://localhost:${PORT}`));

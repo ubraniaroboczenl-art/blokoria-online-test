@@ -1,10 +1,17 @@
 {
   "name": "blokoria-online",
   "private": true,
-  "version": "1.4.0",
-  "description": "BLOKORIA – testowa gra wieloosobowa 2–4 graczy",
+  "version": "1.5.0",
+  "description": "BLOKORIA – multiplayer 2–4 graczy z radarem i teleportacją",
   "license": "UNLICENSED",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.js", "check": "node --check server.js" },
-  "dependencies": { "ws": "^8.18.3" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
 }
