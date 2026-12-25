@@ -189,6 +189,17 @@ function onlineMenu(){open(`<div class="tag">BLOKORIA 2.0 LAB • TEST ONLINE</d
  if(online.active){$('#onlineBack').onclick=close;$('#onlineLeave').onclick=()=>{try{online.socket?.close()}catch{}online.active=false;online.pending=false;location.reload()}}
  else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join')}
 }
+// A random per-browser guest token. This is not a full account/login system.
+function getGuestToken(){
+ try{
+  const key='blokoria_lab_guest_token_v1',stored=localStorage.getItem(key);
+  if(stored&&/^[a-f0-9]{64}$/.test(stored))return stored;
+  if(!crypto?.getRandomValues)return null;
+  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+  const token=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  localStorage.setItem(key,token);return token;
+ }catch{return null}
+}
 function connectOnline(mode){if(online.pending||online.active)return;
  const nick=($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
  const code=($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -204,7 +215,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
  const timeout=setTimeout(()=>{if(!online.active&&online.pending){online.pending=false;ws.close();$('#onlineStatus').textContent='Serwer nie odpowiada. Sprawdź dostępność usługi.'}},15000);
  ws.onopen=()=>{
   if(mode==='create'){openedChests=[];generate();}
-  emitOnline(mode==='create'?{type:'create',nick,world:encodeWorld()}:{type:'join',nick,code});
+  emitOnline(mode==='create'?{type:'create',nick,world:encodeWorld(),guestToken:getGuestToken()}:{type:'join',nick,code,guestToken:getGuestToken()});
  };
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}switch(m.type){
   case 'welcome':{
