@@ -93,6 +93,7 @@ function pvpAttack(ws,m,send){
   if(p.team!=='none'&&p.team===q.team){sendNotice(ws,send,'Nie możesz atakować członka swojej drużyny');return true}
   if(now<p.shieldUntil||now<q.shieldUntil){sendNotice(ws,send,'Chwilowa ochrona po teleportacji');return true}
   q.hp=Math.max(0,q.hp-1);
+  sendNotice(other,send,'❤️ Otrzymano cios PvP: '+q.hp+'/'+q.maxHp+' serc');
   for(const w of ws.room.members)send(w,{type:'adv_event',kind:'pvp',x:other.state.x,z:other.state.z,who:ws.nick,target:other.nick});
   if(q.hp===0){
     p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!');
@@ -144,19 +145,19 @@ function tick(room,deltaMs,send){
     if(e.hp<=0){if(e.respawnAt&&now>e.respawnAt){e.hp=e.maxHp;e.x=e.homeX;e.z=e.homeZ;e.respawnAt=0}continue}
     let target=null,dist=1000;
     for(const member of room.members){
-      const p=member.profile;if(!p||!member.state||inCamp(member.state)||now<p.shieldUntil)continue;
+      const p=member.profile;if(!p||!member.state||inCamp(member.state)||inArena(member.state)||now<p.shieldUntil)continue;
       const d=near(member.state,e);
       if(d<6.4&&d<dist){dist=d;target=member}
     }
     if(target&&dist>1.3){
       const dx=target.state.x-e.x,dz=target.state.z-e.z,step=Math.min(.8*dt,dist-1.3);
       const nx=clamp(e.x+dx/dist*step,1,N-2),nz=clamp(e.z+dz/dist*step,1,N-2);
-      if(!inCamp({x:nx,z:nz})&&Math.abs(surface(room,nx,nz)-surface(room,e.x,e.z))<=1.2){e.x=nx;e.z=nz}
+      if(!inCamp({x:nx,z:nz})&&!inArena({x:nx,z:nz})&&Math.abs(surface(room,nx,nz)-surface(room,e.x,e.z))<=1.2){e.x=nx;e.z=nz}
     }else if(!target){
       e.x+=(e.homeX-e.x)*Math.min(1,dt*.35);
       e.z+=(e.homeZ-e.z)*Math.min(1,dt*.35);
     }
-    if(target&&near(e,target.state)<1.55&&now-e.lastStrikeAt>2400&&now>=target.profile.shieldUntil){
+    if(target&&!inArena(target.state)&&near(e,target.state)<1.55&&now-e.lastStrikeAt>2400&&now>=target.profile.shieldUntil){
       e.lastStrikeAt=now;
       target.profile.hp=Math.max(0,target.profile.hp-1);
       send(target, {type:'adv_event',kind:'hurt',x:e.x,z:e.z,monster:e.kind,who:e.kind});
