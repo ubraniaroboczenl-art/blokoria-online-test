@@ -97,6 +97,12 @@ try{
   const profile=await peer.until('adv_state',s=>s.profiles.some(p=>p.team==='blue'&&p.pet==='wolf'));
   assert.equal(profile.profiles[0].team,'blue');
   assert.equal(profile.profiles[0].pet,'wolf');
+  const progress=await peer.until('adv_progress');
+  assert.ok(Number.isSafeInteger(progress.coins)&&progress.coins>=0);
+  assert.ok(Number.isSafeInteger(progress.xp)&&progress.xp>=0);
+  assert.equal(progress.level,Math.floor(progress.xp/45)+1);
+  assert.ok(Number.isSafeInteger(progress.inv?.[4]));
+  console.log('PASS public server-authoritative coins, XP, level and inventory received');
   console.log('PASS public world and profile restored from PostgreSQL after fresh deploy');
  }
 }finally{peer?.close()}
