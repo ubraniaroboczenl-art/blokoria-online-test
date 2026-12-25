@@ -85,6 +85,37 @@ function applyAdventureState(m){
  const w=$('#weather');if(w)w.textContent=online.active?adventure.weather:'☀️ Przyroda';
  if(hp!==beforeHp||maxHp!==beforeMax)updateUI();
 }
+// The cursor must hit a player's 3D body before it can hit a block behind them.
+// This prevents digging/building through friends, even outside the PvP arena.
+function alliedPeer(peer){
+ const team=ownProfile()?.team||'none';
+ return team!=='none'&&(adventure.profiles.get(peer.id)?.team||peer.team)===team;
+}
+function raycastPeer(blockHit=null,maxDistance=6){
+ if(!online.active)return null;
+ const cp=Math.cos(player.pitch);
+ const origin=[player.x,player.y,player.z];
+ const direction=[Math.sin(player.yaw)*cp,Math.sin(player.pitch),-Math.cos(player.yaw)*cp];
+ let closest=blockHit?Math.min(maxDistance,blockHit.t):maxDistance,hit=null;
+ for(const peer of online.peers.values()){
+  if(![peer.x,peer.y,peer.z].every(Number.isFinite))continue;
+  const bounds=[[peer.x-.43,peer.x+.43],[peer.y-1.62,peer.y+.35],[peer.z-.43,peer.z+.43]];
+  let entry=0,exit=closest;
+  for(let axis=0;axis<3;axis++){
+   const d=direction[axis],o=origin[axis],lo=bounds[axis][0],hi=bounds[axis][1];
+   if(Math.abs(d)<1e-7){if(o<lo||o>hi){entry=Infinity;break}continue}
+   const t0=(lo-o)/d,t1=(hi-o)/d;
+   entry=Math.max(entry,Math.min(t0,t1));
+   exit=Math.min(exit,Math.max(t0,t1));
+   if(entry>exit)break;
+  }
+  if(entry<=exit&&exit>0.08&&entry<closest){
+   const t=Math.max(0.08,entry);
+   closest=t;hit={peer,t};
+  }
+ }
+ return hit;
+}
 function nearestPvpOpponent(){
  if(!online.active||!isArena())return null;
  const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let result=null,best=3.25;
@@ -209,7 +240,7 @@ const ENEMY_SPOTS=[[27,17],[12,21],[32,30],[8,32]];
 let enemies=[],critters=[],hp=5,maxHp=5,sword=1,travelSpeed=1,killTime=-100,damageTime=-100,attackTime=-100,openedChests=[];
 // Ochrona startu: obóz jest wolny od ataków, a po odrodzeniu gracz ma czas na reakcję.
 const CAMP_X=20.5, CAMP_Z=20.5, CAMP_RADIUS=6.25, ENEMY_NOTICE_RADIUS=4.4;
-let shieldUntil=0, lastEnemyAlert=-100, lastCombatDisplay=false, uiTime=0;
+let shieldUntil=0, lastEnemyAlert=-100, lastActionDisplay='', uiTime=0;
 function inSafeCamp(x=player.x,z=player.z){return Math.hypot(x-CAMP_X,z-CAMP_Z)<CAMP_RADIUS}
 function visibleEnemy(e){
   // Brak ataku przez ziemię, drzewa ani ściany. Postacie muszą stać na podobnej wysokości.
@@ -380,8 +411,16 @@ function updateUI(){if(!gl)return;$('#coins').textContent='🪙 '+coins;$('#xp')
 function raycast(distance=6){let cx=player.x,cy=player.y,cz=player.z,cp=Math.cos(player.pitch);let dx=Math.sin(player.yaw)*cp,dy=Math.sin(player.pitch),dz=-Math.cos(player.yaw)*cp;let prev=null,lastBlock=null;for(let t=0;t<=distance;t+=.045){let x=Math.floor(cx+dx*t),y=Math.floor(cy+dy*t),z=Math.floor(cz+dz*t);if(!inside(x,y,z)){prev=null;continue}if(lastBlock&&lastBlock.x===x&&lastBlock.y===y&&lastBlock.z===z)continue;if(at(x,y,z)){return{x,y,z,prev,t,id:at(x,y,z)}}prev={x,y,z};lastBlock=prev}return null}
 function nearbyTreasure(){let best=null,dMin=2.9,fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw);for(const [x,z] of TREASURE_SPOTS){let y=surface(x,z)-1;if(at(x,y,z)!==10)continue;let dx=x+.5-player.x,dz=z+.5-player.z,d=Math.hypot(dx,dz);if(d>=dMin||d<.01)continue;if((dx*fX+dz*fZ)/d>.25){best={x,y,z};dMin=d}}return best}
 function openTreasureBlock(x,y,z){let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;checkQuest();persist();toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
-function mine(){if(!running)return;let foe=nearestPvpOpponent();if(foe){emitOnline({type:'adv_pvp_attack',id:foe.id});return}let enemy=nearestEnemy();if(enemy){attack(enemy);return}let chest=nearbyTreasure();if(chest){openTreasureBlock(chest.x,chest.y,chest.z);return}let h=raycast();if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
-function place(){if(!running)return;let h=raycast();if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
+function mine(){if(!running)return;
+ let h=raycast(),person=raycastPeer(h);
+ if(person){
+  if(alliedPeer(person.peer))toast('🛡️ To członek Twojej drużyny. Nie kop przez sojusznika.');
+  else if(isArena()&&isArena(person.peer.x,person.peer.z)&&peerDistance(person.peer)<3.25)emitOnline({type:'adv_pvp_attack',id:person.peer.id});
+  else toast('👤 Gracz zasłania blok. Wyceluj obok niego.');
+  return;
+ }
+ let foe=nearestPvpOpponent();if(foe){emitOnline({type:'adv_pvp_attack',id:foe.id});return}let enemy=nearestEnemy();if(enemy){attack(enemy);return}let chest=nearbyTreasure();if(chest){openTreasureBlock(chest.x,chest.y,chest.z);return}if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
+function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
 function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -420,8 +459,11 @@ function updatePeerLabels(vp){
  }
 }
 function render(){resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount);drawEntities();updatePeerLabels(vp);target=raycast();
-const canAttack=!!nearestEnemy()||!!nearestPvpOpponent();if(canAttack!==lastCombatDisplay){const btn=$('#mine');btn.innerHTML=canAttack?'<span>⚔️</span>ATAK':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastCombatDisplay=canAttack}
-if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(canAttack)$('#target').textContent=nearestPvpOpponent()?'⚔️ GRACZ · ARENA PvP':'⚔️ POTWÓR · użyj ATAK'}
+const playerHit=raycastPeer(target),allyHit=playerHit&&alliedPeer(playerHit.peer);
+const foe=nearestPvpOpponent(),canAttack=!allyHit&&(!!nearestEnemy()||!!foe);
+const actionMode=allyHit?'ally':canAttack?'attack':'mine';
+if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
+if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':'⚔️ POTWÓR · użyj ATAK'
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*travelSpeed,dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
  function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;return true}
  if(canGo(player.x+dx,player.z))player.x+=dx;if(canGo(player.x,player.z+dz))player.z+=dz;
