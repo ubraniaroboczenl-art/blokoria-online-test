@@ -7,6 +7,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
+const economy=require('./online-economy.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
 const {createPostgresRoomStore} = require('./postgres-room-storage.js');
 
@@ -51,8 +52,12 @@ function leave(ws){const room=ws.room;if(!room)return;
  if(room.members.size===0&&!roomStore.enabled)ROOMS.delete(room.code);
 }
 function enter(ws,room,nick,token){
+ const key=validToken(token)?guestKey(token):null;
+ if(key&&[...room.members].some(other=>other.guestKey===key)){
+  fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
+ }
  ws.pid=randomBytes(5).toString('hex');ws.nick=cleanNick(nick);ws.room=room;
- ws.guestKey=validToken(token)?guestKey(token):null;
+ ws.guestKey=key;
  // A returning guest can recover the same server-side profile in a saved room.
  // No account or authentication system exists yet; guest keys are local secrets.
  if(ws.guestKey&&room.guestProfiles?.has(ws.guestKey))ws.profile=sanitizeProfile(room.guestProfiles.get(ws.guestKey));
@@ -63,6 +68,7 @@ function enter(ws,room,nick,token){
  adventure.onEnter(ws,room,send);
  roomStore.schedule(room);
  broadcast(room,{type:'joined',player:ws.state},ws);
+ return true;
 }
 function index(x,y,z){return (x*Y+y)*N+z}
 
@@ -181,11 +187,22 @@ wss.on('connection',ws=>{
    const k=index(x,y,z), old=ws.room.world[k];
    if(Math.hypot(x+.5-ws.state.x,z+.5-ws.state.z)>7 || Math.abs(y+.5-(ws.state.y-1))>7){send(ws,{type:'block_reject',x,y,z,id:old});return}
    if(old===id)return;
+   // Online resources and rewards are server-owned, never client-supplied.
+   if(id!==0&&!economy.canPlace(ws.profile,id)){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'notice',message:'Brakuje materiału do budowania'});
+    return;
+   }
    // Nie dopuszczamy dowolnego wytwarzania materiałów: można usunąć blok lub postawić na pustym polu.
    if(!((id===0&&old!==0)||(id!==0&&old===0))){send(ws,{type:'block_reject',x,y,z,id:old});return}
    ws.room.world[k]=id;
+   if(id===0)economy.mined(ws.profile,old);
+   else economy.placed(ws.profile,id);
    roomStore.schedule(ws.room);
-   broadcast(ws.room,{type:'block',x,y,z,id});return;
+   send(ws,{type:'block',x,y,z,id});
+   broadcast(ws.room,{type:'block',x,y,z,id},ws);
+   send(ws,economy.state(ws.profile));
+   return;
   }
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
