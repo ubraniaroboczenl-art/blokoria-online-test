@@ -8,6 +8,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const economy=require('./online-economy.js');
 const protection=require('./block-protection.js');
+const {createMemoryDeviceLinks}=require('./device-links.js');
 const WORLD_BYTES=40*19*40;
 const ROOM_LIMIT=40, PROFILE_LIMIT=100;
 const VALID_CODE=/^[A-F0-9]{6}$/;
@@ -31,7 +32,7 @@ function validToken(token){return typeof token==='string'&&VALID_GUEST_KEY.test(
 function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
  const enabled=typeof dir==='string'&&dir.trim().length>0;
  const root=enabled?path.resolve(dir):null;
- const pending=new Map();
+ const pending=new Map(),devices=createMemoryDeviceLinks();
  if(enabled)fs.mkdirSync(root,{recursive:true,mode:0o700});
  function filename(code){return path.join(root,code+'.json')}
  function load(){
@@ -95,6 +96,8 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
   pending.clear();
   for(const room of rooms)write(room);
  }
- return {enabled,load,schedule,flush,hasCode:code=>enabled&&VALID_CODE.test(code)&&fs.existsSync(filename(code))};
+ return {enabled,load,schedule,flush,hasCode:code=>enabled&&VALID_CODE.test(code)&&fs.existsSync(filename(code)),
+  resolveDeviceKey:devices.resolveDeviceKey,issueDeviceLink:devices.issueDeviceLink,
+  redeemDeviceLink:devices.redeemDeviceLink};
 }
 module.exports={createRoomStore,sanitizeProfile,guestKey,validToken};
