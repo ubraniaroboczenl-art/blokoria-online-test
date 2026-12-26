@@ -67,7 +67,7 @@ class Client {
  }
  close(){this.ws.close()}
 }
-let a,b,c,d,e;
+let a,b,c,d,e,f,g;
 try{
  await start();
  a=await Client.connect();
@@ -173,7 +173,7 @@ try{
  assert.equal(thirdProgress.inv[8],3);
  e=await Client.connect();
  e.send({type:'join',nick:'Intruder',code:welcome.code,guestToken:otherToken});
- await e.until('welcome');
+ const eWelcome=await e.until('welcome');
  await e.until('adv_state');
  await e.until('adv_progress');
  e.send({type:'block',x:21,y:4,z:20,id:0});
@@ -198,8 +198,82 @@ try{
  assert.equal(recycled.xp,11);
  console.log('PASS place-mine-place cycle grants no extra coins or XP');
 
- console.log('BLOKORIA PostgreSQL persistence and anti-farm test: all passed');
+ // Plot 1:1 is accessible from the forest portal. Real guest hashes stay private.
+ d.send({type:'adv_portal',where:'las'});
+ await d.until('teleported',m=>m.x===9.5&&m.z===12.5);
+ e.send({type:'adv_portal',where:'las'});
+ await e.until('teleported',m=>m.x===9.5&&m.z===12.5);
+ e.send({type:'block',x:10,y:4,z:12,id:3});
+ await e.until('block',m=>m.x===10&&m.id===3);
+ await e.until('adv_progress',m=>m.stats.placed===1);
+ d.send({type:'plot_claim'});
+ const claimRejected=await d.until('notice',m=>m.message.includes('cudzymi'));
+ assert.match(claimRejected.message,/cudzymi/);
+ console.log('PASS no taking plots with standing foreign constructions');
+
+ // The original builder removes their block, then the owner can claim the area.
+ e.send({type:'block',x:10,y:4,z:12,id:0});
+ await e.until('block',m=>m.x===10&&m.id===0);
+ await e.until('adv_progress',m=>m.inv[3]===5);
+ d.send({type:'plot_claim'});
+ const firstPlot=await d.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+ assert.equal(firstPlot.plots.find(p=>p.id==='1:1').grants.length,0);
+ assert.equal(JSON.stringify(firstPlot).includes(token),false,'No owner token in public state');
+ e.send({type:'block',x:10,y:4,z:12,id:3});
+ await e.until('block_reject',m=>m.x===10&&m.id===0);
+ console.log('PASS claimed plot rejects unauthorized building');
+
+ // Grant to exactly one currently connected guest, not an arbitrary supplied hash.
+ e.send({type:'plot_grant',plot:'1:1',playerId:third.id});
+ await e.until('notice',m=>m.message.includes('właścicielem'));
+ d.send({type:'plot_grant',plot:'1:1',playerId:eWelcome.id});
+ const granted=await d.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine&&p.grants.length===1));
+ const grantId=granted.plots.find(p=>p.id==='1:1').grants[0].id;
+ const collaboratorState=await e.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.allowed));
+ assert.equal(JSON.stringify(collaboratorState).includes(otherToken),false);
+ e.send({type:'block',x:10,y:4,z:12,id:3});
+ await e.until('block',m=>m.x===10&&m.id===3);
+ // Co-builders may edit each other's blocks within the granted plot.
+ d.send({type:'block',x:10,y:4,z:12,id:0});
+ await d.until('block',m=>m.x===10&&m.id===0);
+ d.send({type:'block',x:11,y:4,z:12,id:4});
+ await d.until('block',m=>m.x===11&&m.id===4);
+ e.send({type:'block',x:11,y:4,z:12,id:0});
+ await e.until('block',m=>m.x===11&&m.id===0);
+ d.send({type:'block',x:11,y:4,z:12,id:4});
+ await d.until('block',m=>m.x===11&&m.id===4);
+ console.log('PASS authorized collaborators can build and edit shared land');
+
+ d.send({type:'plot_revoke',plot:'1:1',grantId});
+ await d.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine&&p.grants.length===0));
+ await e.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&!p.allowed));
+ e.send({type:'block',x:11,y:4,z:12,id:0});
+ await e.until('block_reject',m=>m.x===11&&m.id===4);
+ console.log('PASS owner can revoke collaborator immediately');
+
+ await delay(450);
+ await stop();
+ await start();
+ f=await Client.connect();
+ f.send({type:'join',nick:'OwnerAgain',code:welcome.code,guestToken:token});
+ const fWelcome=await f.until('welcome');
+ assert.equal(Buffer.from(fWelcome.world,'base64')[(11*19+4)*40+12],4);
+ const restoredPlot=await f.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+ assert.equal(restoredPlot.plots.find(p=>p.id==='1:1').grants.length,0);
+ g=await Client.connect();
+ g.send({type:'join',nick:'GuestAgain',code:welcome.code,guestToken:otherToken});
+ await g.until('welcome');
+ await g.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&!p.allowed));
+ g.send({type:'block',x:11,y:4,z:12,id:0});
+ await g.until('block_reject',m=>m.x===11&&m.id===4);
+ g.send({type:'plot_release',plot:'1:1'});
+ await g.until('notice',m=>m.message.includes('właścicielem'));
+ f.send({type:'plot_release',plot:'1:1'});
+ await f.until('plot_state',m=>!m.plots.some(p=>p.id==='1:1'));
+ console.log('PASS land rights and collaborator revocation survive PostgreSQL restart');
+
+ console.log('BLOKORIA PostgreSQL persistence, land and collaboration test: all passed');
 }finally{
- a?.close();b?.close();c?.close();d?.close();e?.close();
+ a?.close();b?.close();c?.close();d?.close();e?.close();f?.close();g?.close();
  if(child)await stop();
 }
