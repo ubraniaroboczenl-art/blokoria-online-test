@@ -255,7 +255,6 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 #huntCompass.ready{border-color:#79ffbb}
 #huntCompass.ready span{color:#97ffcb}
 #huntCompass.waiting #compassNeedle{visibility:hidden}
-.hud.guided #onlineIndicator{top:calc(env(safe-area-inset-top) + 144px)!important;left:12px!important;font-size:11px!important}
 .hud.guided #teamRadar{top:calc(env(safe-area-inset-top) + 177px);width:min(254px,calc(100vw - 136px));max-height:min(174px,24vh)}
 @media(max-width:365px){
  #huntCompass{gap:6px;left:7px;padding:6px;width:calc(100vw - 123px)}
@@ -539,6 +538,40 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  .hud #toolList[hidden]{display:none}
 }
 
+/* LAB 19 • Optional first trip */
+.hud #quest:has(#tripBadge){padding:0;background:#0e263bed;border-color:#76dfca99;overflow:hidden}
+.hud #quest:has(#tripBadge) small{padding:0 10px 8px}
+#tripBadge{display:block;width:100%;text-align:left;background:none;border:0;color:#ffe299;font-size:var(--font);padding:8px 11px;line-height:1.28}
+#tripBadge span{display:block;font-weight:650;color:#96f4db;margin-top:3px}
+#tripBadge i{font-style:normal;padding-left:4px}
+#tripBadge:hover,#tripBadge:focus-visible{background:#19444f}
+@media(orientation:landscape) and (max-height:350px){#tripBadge{padding:5px 9px}}
+#panel:has(#firstTrip){max-width:405px;max-height:92dvh;background:linear-gradient(155deg,#1d414f,#0d1d30 78%);padding:19px;text-align:left}
+#firstTrip header,.trip-cost,.trip-count{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#firstTrip header{color:#8cebd9;letter-spacing:1.4px;font-size:11px;font-weight:800}
+#firstTrip strong{color:#ffdc81;letter-spacing:0;font-size:15px}
+#firstTrip ol{display:flex;gap:4px;padding:0;list-style:none;margin:17px 0 19px}
+#firstTrip li{flex:1;text-align:center;padding:8px 0;font-size:12px;color:#afc5d3;border-radius:11px;border:1px solid #ffffff20;background:#0b1c2f80}
+#firstTrip li b{display:block;margin:auto auto 3px;border-radius:50%;width:21px;line-height:21px;background:#ffffff1a}
+#firstTrip li.current{border-color:#f6cb73;color:#ffe5a7;background:#56483066}
+#firstTrip li.current b{background:#ffde8e;color:#253444}
+#firstTrip li.done{color:#93f6d8}
+#firstTrip h2{color:#fff3d4;font-size:22px;margin:0 0 13px}
+#firstTrip p,#firstTrip small{font-size:14px;line-height:1.42;text-align:left;margin:11px 0;color:#dfeef8}
+#firstTrip small{display:block;font-size:13px;color:#abc6db}
+#firstTrip button,#openTrip{width:100%;margin-top:8px;padding:12px;font-size:15px}
+#openTrip{background:#113b4a;color:#a6f5e5;border:1px solid #7bc5ba99}
+.trip-count,.trip-cost{font-size:14px;color:#9bead6}
+.trip-cost{border-top:1px solid #ffffff24;padding:6px 0;color:#e3eff7}
+.trip-cost b{color:#94efdd}
+.trip-bars{display:flex;gap:4px;margin:7px 0 15px}
+.trip-bars i{height:7px;background:#385264;flex:1;border-radius:3px}
+.trip-bars i.filled{background:#79edcc}
+.trip-item{display:flex;align-items:center;gap:14px;padding:9px 13px;background:#0a1a2c99;border-radius:14px;color:#a2e8de;font-size:14px}
+.trip-item svg{width:57px;height:57px}
+.trip-item b{color:#fff3d4;font-size:16px}
+#tripNote:not(:empty){font-size:13px;color:#ffdd97;margin-top:9px}
+@media(max-width:350px),(max-height:430px){#panel:has(#firstTrip){padding:12px}#firstTrip ol{margin:8px 0}#firstTrip p{margin:7px 0}#firstTrip li b{display:inline-block;margin:0 4px 0 0}}
 </style>
 </head>
 <body>
@@ -1875,6 +1908,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'energy_result':{
    energyPending=false;offer=null;energyNote=m.message;
    renderEnergy();if(overlay.hidden)toast(m.message);break}
+  case 'camp_hint':finishHint(m.seq,m.cells);break;
   case 'adv_progress':{
    if(!online.active)break;
    journeyUpdate(journey,m);
@@ -1884,14 +1918,13 @@ function startRoomSocket(mode,nick,code,resuming){
    if(m.inv&&typeof m.inv==='object')inv={...inv,...m.inv};
    if(m.stats&&typeof m.stats==='object')stats={...stats,...m.stats};
    if(Number.isInteger(m.questStep))questStep=m.questStep;
-   updateUI();
    const previousEnergy=online.energy;
    online.gear=m.gear;renderGear();
    online.energy=m.energy;renderEnergy();refreshPotion();
    if(previousEnergy?.left>0&&m.energy?.left===0)toast('⚡ Energia wyczerpana. Masz dostęp do materiałów i misji.');
    online.guardiansClaimed=!!m.guardiansClaimed;
    const initial=!online.progressReady;
-   online.progressReady=true;if(initial&&!resuming)trackJourney(true);updateOnlineProfile();updateMission();
+   online.progressReady=true;updateUI();renderTrip();if(initial&&!resuming)trackJourney(true);updateOnlineProfile();updateMission();
    if(resuming&&reconnect.locked){
     clearTimeout(online.joinTimeout);
     reconnect.locked=false;reconnect.tries=0;online.pending=false;
@@ -1919,7 +1952,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(m.portal==='las'&&guide.mode==='auto'&&huntOpen())setGuide('on');
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
-   updateHeart();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
+   updateHeart();renderTrip();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
   case 'notice':toast(m.message||'Wiadomość serwera');break;
   case 'left':if(online.peers.delete(m.id)){
    adventure.profiles.delete(m.id);
@@ -2742,10 +2775,11 @@ function renderJourney(){
  if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
 }
 
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  $('#screenOptions').onclick=screenOptions;
+ if($('#openTrip'))$('#openTrip').onclick=tripPanel;
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
  if(!localOnly())return;
@@ -3054,7 +3088,123 @@ function earn(n){if(online.active)return;xp+=n;coins+=Math.max(1,Math.floor(n/3)
 const TASKS=[{name:'Zbierz 8 surowców',goal:8,key:'mined'},{name:'Postaw 6 bloków',goal:6,key:'placed'},{name:'Odkryj 3 kryształy',goal:3,key:'crystals'},{name:'Wytwórz 8 desek w warsztacie',goal:8,key:'crafted'},{name:'Otwórz 2 skrzynie skarbów',goal:2,key:'treasures'},{name:'Pokonaj 2 strażników',goal:2,key:'defeated'},{name:'Zbuduj osadę – 30 bloków',goal:30,key:'placed'}];
 function checkQuest(){if(online.active)return;let prev=questStep;while(questStep<TASKS.length&&(stats[TASKS[questStep].key]||0)>=TASKS[questStep].goal){questStep++;coins+=30;xp+=20}if(prev!==questStep){toast('🏆 Misja ukończona! +30 monet');persist()}updateUI()}
 const hotKeys=[4,2,3,5,7,8,9];
-function updateUI(){if(!gl)return;$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+(Math.floor(xp/45)+1);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('');document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);toast(NAME[selected]+' · '+(inv[selected]||0));updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
+// First trip is a view of the existing character. No separate rewards or save.
+let hintSeq=0,hintTimer=0;
+function firstTripState(){
+ if(!online.active||!online.progressReady||!online.gear)return null;
+ const mined=Math.min(8,stats.mined||0);
+ const gear=online.gear;
+ const equipped=!!(gear.blade||gear.armor);
+ const won=stats.defeated>0;
+ const stage=mined<8?0:!equipped&&online.sharedProgress?1:!won?2:3;
+ return {stage,mined,equipped,won,quote:gear.next.blade};
+}
+function tripBadge(){
+ const t=firstTripState();
+ if(!t||t.stage===3)return;
+ const q=$('#quest');
+ const heading=['Zbierz surowce · '+t.mined+'/8','Pierwsze ulepszenie','Pierwsza walka'][t.stage];
+ const current=TASKS[questStep];
+ const goal=current?current.name+' · '+Math.min(stats[current.key]||0,current.goal)+'/'+current.goal:'';
+ q.innerHTML=`<button id="tripBadge"><b>${heading}</b><span>${t.stage===0?(t.mined?'Jak zbierać?':'Jak zacząć?'):t.stage===1?'Sprawdź koszt':'Jak walczyć?'} <i>›</i></span></button>`+
+ (t.stage&&goal?'<small>'+goal+'</small>':'');
+ $('#tripBadge').onclick=tripPanel;
+}
+function tripPanel(){
+ open('<section id="firstTrip"></section>');
+ renderTrip();
+}
+function renderTrip(){
+ const box=$('#firstTrip'),t=firstTripState();
+ if(!box||overlay.hidden||!t)return;
+ const {stage,mined,equipped,won,quote:q}=t;
+ const steps=['Surowce','Warsztat','Walka'].map((name,i)=>{
+  const done=[mined===8,equipped,won][i];
+  return `<li class="${done?'done':stage===i?'current':''}"><b>${done?'✓':i+1}</b>${name}</li>`;
+ }).join('');
+ const e=online.energy;
+ const title=['Zbierz 8 surowców','Wybierz wyposażenie','Pierwsza walka','Wyprawa ukończona'][stage];
+ let detail='',action='',button='';
+ if(stage===0){
+  const camp=inSafeCamp();
+  detail=`<div class="trip-count"><b>${mined} / 8</b><span>+30 monet i 20 XP</span></div>
+   <div class="trip-bars">${Array.from({length:8},(_,i)=>'<i class="'+(i<mined?'filled':'')+'"></i>').join('')}</div>
+   <p>Wyceluj w trawę lub inny naturalny blok i naciśnij <b>KOP</b>. Wybieraj nowe miejsca. Rozbiórka budowli nie zwiększa licznika.</p>
+   <p>${camp?'Wybierz „Wskaż mi blok”, aby ustawić celownik. Potem naciśnij KOP.':'W obozie możesz bezpiecznie zbierać surowce i skorzystać z podpowiedzi.'}</p>`;
+  if(e)detail+=`<small>${e.left?'Nagroda za zwykły blok zużywa '+e.rules.action+' energii.':'Bez energii możesz nadal ukończyć zadanie.'} Masz ${e.left} ⚡.</small>`;
+  action=camp?'hint':'camp';button=camp?'Wskaż mi blok':'Wróć do obozu';
+ }else if(stage===1&&q){
+  const rows=[['Monety',q.balance,q.price],...Object.entries(q.cost).map(([k,n])=>[NAME[k],q.stock[k],n])];
+  const lack=rows.filter(([,a,b])=>a<b);
+  detail=`<div class="trip-item">${gearIcon('blade',0)}<div><b>${safeHTML(q.name)}</b><br>2 obrażenia zamiast 1</div></div>
+   <p>${lack.length?'Uzupełnij zapasy.':'Masz wszystko, czego potrzebujesz.'} W warsztacie możesz też wybrać zbroję.</p>
+   ${rows.map(([name,a,b])=>`<div class="trip-cost"><span>${name}</span><b>${a<b?'Brakuje '+(b-a):a+' → '+(a-b)}</b></div>`).join('')}
+   <small>${lack.length?lack.map(([n])=>n==='Drewno'?'Szukaj pni drzew.':n==='Kamień'?'Kamień znajdziesz pod ziemią.':'Wykonuj zadania, żeby zdobyć monety.').join(' '):'Koszt zostanie pobrany dopiero po potwierdzeniu.'}</small>`;
+  action='forge';button='Otwórz warsztat';
+ }else if(stage===2){
+  detail=`<p>Wyjdź z bezpiecznego obozu. Podejdź do potwora, wyceluj i naciskaj <b>ATAK</b>. Gdy tracisz zdrowie, wróć do obozu.</p>`;
+  if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Masz za mało energii na nagrodę za walkę. Nadal możesz pokonać potwora.':'Nagroda za zwycięstwo zużywa '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
+  if(huntOpen()&&!isArena()){action='hunt';button='Włącz kompas do potwora'}
+  else{action='map';button='Zobacz mapę'}
+ }else{
+  detail='<p>Możesz teraz wykonać kolejne zadanie lub pomóc w obronie Serca BLOKORII.</p>';
+ }
+ const html=`<header><span>◆ PIERWSZA WYPRAWA</span><strong>🪙 ${coins}</strong></header>
+  <ol>${steps}</ol><h2>${title}</h2>${detail}
+  ${action?'<button id="tripNext" class="primary">'+button+'</button>':''}
+  <div id="tripNote" role="status"></div><button id="tripClose" class="secondary">Wróć do gry</button>`;
+ if(box.lastHtml===html)return;
+ box.innerHTML=html;box.lastHtml=html;
+ $('#tripClose').onclick=close;
+ const next=$('#tripNext');
+ if(!next)return;
+ next.onclick=()=>{
+  if(action==='forge'){gearSlot='blade';equipmentMenu()}
+  if(action==='camp'){close();returnToCamp()}
+  if(action==='map')mapMenu();
+  if(action==='hunt'){setGuide('on');player.pitch=-.15;close()}
+  if(action==='hint'){
+   next.disabled=true;const seq=++hintSeq;
+   next.dataset.seq=seq;$('#tripNote').textContent='Szukam bloku…';
+   clearTimeout(hintTimer);
+   hintTimer=setTimeout(()=>finishHint(seq,[]),4500);
+   if(!emitOnline({type:'camp_hint',seq}))finishHint(seq,[]);
+  }
+ };
+}
+function finishHint(seq,cells){
+ const button=$('#tripNext');
+ if(!button||button.dataset.seq!==String(seq)||overlay.hidden||!online.active||reconnect.locked)return;
+ clearTimeout(hintTimer);
+ button.disabled=false;delete button.dataset.seq;
+ if(inSafeCamp()&&firstTripState()?.stage===0&&Array.isArray(cells)&&aimAtSurface(cells)){
+  close();toast('Naciśnij KOP · potem wybierz kolejny blok');return;
+ }
+ $('#tripNote').textContent='Nie udało się wskazać bloku. Przesuń się o kilka kroków lub wyceluj samodzielnie.';
+}
+function aimAtSurface(cells){
+ const {yaw,pitch}=player;
+ const choices=[];
+ for(const cell of cells){
+  if(!Array.isArray(cell)||cell.length!==4||!cell.every(Number.isInteger))continue;
+  const [x,y,z,id]=cell;
+  if(!inside(x,y,z)||!id||id===10||at(x,y,z)!==id)continue;
+  const dx=x+.5-player.x,dz=z+.5-player.z,dy=y+.5-player.y;
+  const horizontal=Math.hypot(dx,dz),angle=Math.atan2(dx,-dz);
+  if(horizontal<1.5||Math.hypot(horizontal,dy)>6)continue;
+  const score=Math.abs(horizontal-3)+2*(1-Math.cos(angle-yaw));
+  choices.push({x,y,z,angle,tilt:Math.atan2(dy,horizontal),score});
+ }
+ // Check the actual sight line against the latest room, including moving models.
+ for(const c of choices.sort((a,b)=>a.score-b.score)){
+  player.yaw=c.angle;player.pitch=c.tilt;
+  const b=raycast();
+  if(b&&b.x===c.x&&b.y===c.y&&b.z===c.z&&inspectWorld(false).mode==='mine')return true;
+ }
+ player.yaw=yaw;player.pitch=pitch;return false;
+}
+
+function updateUI(){if(!gl)return;$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+(Math.floor(xp/45)+1);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';tripBadge();$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('');document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);toast(NAME[selected]+' · '+(inv[selected]||0));updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
 // Walk grid boundaries so even a thin exposed edge occludes a floating model.
 function raycast(distance=6){
  const ray=sightRay(distance),dir=[ray.x,ray.y,ray.z],pos=[player.x,player.y,player.z];

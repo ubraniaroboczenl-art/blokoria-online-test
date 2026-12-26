@@ -79,6 +79,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Serce BLOKORII · LAB 12](SERCE-BLOKORII.md). Wspólna obrona obozu przed Mgłowcem, trzy runy, osłona odnawiana dzięki współpracy i zapisywany w pokoju portal do Kryształowej Doliny.
 - [x] [Kryształogrzyw · LAB 13](KRYSZTALOGRZYW.md). Próba w Dolinie, wspólne zatrzymanie ryku i korona strażnika zapisana w pokoju.
 - [x] [Wyprawa przy słabszym połączeniu · LAB 14](WYPRAWA-LAB-14.md). Czas na automatyczny powrót, zegary uwzględniające opóźnienie oraz tarcza w miejscu ataku.
+- [x] [Pierwsza wyprawa · LAB 19](PIERWSZA-WYPRAWA-LAB-19.md). Podpowiedź w obozie, koszt wyposażenia i kompas do pierwszej walki.
 - [x] [Celownik i ustawienia ekranu · LAB 18](CELOWNIK-LAB-18.md). Nazwy obiektów 3D, panel Serca i zwijane przyciski.
 - [x] [Podsumowanie wyprawy · LAB 17](PODSUMOWANIE-LAB-17.md). Czas aktywnej gry, XP, wydatki, straty i energia w bieżącym pokoju.
 - [x] [Bilans wyprawy · LAB 16](BILANS-LAB-16.md). Kalkulator doładowania, podział salda na oszczędności i łup oraz koszt porażki przed wymianą i po niej.

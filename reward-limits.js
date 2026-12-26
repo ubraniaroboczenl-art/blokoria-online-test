@@ -41,6 +41,10 @@ function ledger(progress, now) {
   }
   return progress.rewards;
 }
+function alreadyMined(progress, cell, now) {
+  const prior = progress.rewards;
+  return !!(prior && prior.day >= day(now) && (prior.mined[cell >>> 5] & (1 << (cell & 31))));
+}
 function claimCell(progress, kind, cell, now = Date.now()) {
   if (!Number.isInteger(cell) || cell < 0 || cell >= CELLS || !['mined', 'placed'].includes(kind))
     return false;
@@ -57,4 +61,4 @@ function claimFight(progress, id, now, delay) {
   next[id] = now + delay;
   return true;
 }
-module.exports = { sanitize, claimCell, claimFight };
+module.exports = { sanitize, claimCell, claimFight, alreadyMined };
