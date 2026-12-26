@@ -117,8 +117,8 @@ jobs:
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: node postgres-persistence-test.mjs
-      - name: Erasure across linked sessions and dormant rooms
-        timeout-minutes: 2
+      - name: Linked devices, erasure, blocking and moderation across client versions
+        timeout-minutes: 4
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: node erase-profile-test.mjs && node safety-test.mjs

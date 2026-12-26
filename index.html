@@ -118,6 +118,11 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .safeCard>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .safety button:disabled{opacity:.55}
 .safety .reward-rules{margin:12px 0}
+#decisionInfo:not(:empty){display:block;font-size:14px;color:#ffda8b;margin-top:5px}
+.blockChoice{cursor:pointer;display:flex;gap:12px;text-align:left;border:1px solid #4f8890;background:#143442;color:#e3fcf4;border-radius:12px;padding:13px;margin:12px 0;font-size:15px}
+.blockChoice input{width:22px;height:22px;accent-color:#70e1c4;flex:none;margin:0}
+.blockChoice small{display:block;color:#cae2ea;line-height:1.45;margin-top:5px}
+.blockChoice:has(:checked){background:#153f42;border-color:#65dfc1}
 .room-actions{display:grid;gap:9px;margin:12px 0}
 .room-actions button{width:100%;margin:0}
 @media(max-width:370px){.profile-items{grid-template-columns:repeat(3,1fr)}}
@@ -717,6 +722,20 @@ function dataGuide(){
  </details>`;
 }
 const fairPlay='Nie obrażaj, nie nękaj i nie oszukuj. Zakazane są groźby, treści seksualne, nawoływanie do nienawiści i obraźliwe budowle. Nie podawaj swoich ani cudzych danych. Kod pokoju udostępniaj tylko zaufanym osobom.';
+function updateRoomSafety(){
+ const info=$('#decisionInfo'),name=$('#roomIdentity');
+ if(name)name.textContent='👥 '+(1+online.peers.size)+' / 4 · '+online.nick;
+ if(info)info.textContent=online.limited?'Ograniczenie działań · Zobacz decyzję':online.decisions?.length?'Moje decyzje · '+online.decisions.length:'';
+}
+// Refresh open rosters only. Never interrupt a pending form or reopen a hidden menu.
+function refreshRoster(){
+ updateRoomSafety();
+ if(overlay.hidden)return;
+ if($('#safetyPanel'))safetyMenu();
+ else if($('#mapFriends'))mapMenu();
+ else if($('#adventureBack'))adventureMenu();
+ else if($('#plotMenuMarker'))plotsMenu();
+}
 function decisionCard(d,i){
  const build=d.category==='build',expired=!build&&d.until<=Date.now();
  const title=build?'Usunięcie bloków':'Ograniczenie działań';
@@ -736,7 +755,7 @@ function appealForm(d){
   <p>Możesz raz poprosić o ponowne sprawdzenie tej decyzji. Nie podawaj danych osobowych.</p>
   <label for="appealReason">Dlaczego się odwołujesz?</label>
   <select id="appealReason"><option value="">Wybierz powód</option><option value="mistake">To pomyłka</option><option value="context">Brakuje kontekstu</option><option value="review">Proszę o ponowną ocenę</option></select>
-  <p>Odwołanie nie wstrzymuje decyzji. Wynik sprawdzisz w sekcji „Moje decyzje” po ponownym otwarciu panelu.</p>
+  <p>Odwołanie nie wstrzymuje decyzji. Wynik znajdziesz w sekcji „Moje decyzje”.</p>
   <button class="primary" id="safeSend" disabled>Wyślij odwołanie</button>
   <button class="secondary" id="safeCancel">Anuluj</button></section>`);
  const send=$('#safeSend'),reason=$('#appealReason');
@@ -754,6 +773,7 @@ function safetyMenu(message=''){
   <div class="tag">OCHRONA GRACZY</div>
   <h2>Bezpieczeństwo</h2>
   ${message?`<p class="safetyMsg" role="status">${safeHTML(message)}</p>`:''}
+  ${online.limited?'<p class="safetyMsg">Ograniczenie działań jest aktywne. Do jego zakończenia nie możesz zmieniać budowli, zajmować działek, nadawać uprawnień, wysyłać gwiazdek ani atakować graczy.</p>':''}
   ${online.decisions?.length?`<h3>Moje decyzje</h3>${online.decisions.map(decisionCard).join('')}`:''}
   <p>Jeśli coś Cię niepokoi, opuść pokój i powiedz o tym zaufanej osobie dorosłej.</p>
   <h3>Gracze w pokoju · ${peers.length}</h3>
@@ -764,7 +784,7 @@ function safetyMenu(message=''){
   <button class="secondary" id="reportBuild" ${h?'':'disabled'}>Zgłoś budowlę</button>
   <h3>Moje blokady · ${online.blocked.length}</h3>
   ${online.blocked.map((r,i)=>`<div class="safeCard"><strong>${safeHTML(r.label)}</strong> · ${safeHTML(r.id.slice(0,4))}<button class="secondary" data-undo="${i}">Odblokuj</button></div>`).join('')}
-  <details class="reward-rules"><summary>Zasady i działanie blokad</summary><p>${fairPlay}</p><p>Blokada działa w obie strony. Nie widzicie swoich postaci, nie możecie walczyć ze sobą, przesyłać gwiazdek ani teleportować się do siebie. Mapa, budowle i misja pozostają wspólne. Gracz nadal może wejść do pokoju.</p><p>Zgłoszenie jest osobne. Zgłoś gracza przed blokadą. W ciągu doby możesz wysłać 10 zgłoszeń.</p></details>
+  <details class="reward-rules"><summary>Zasady i działanie blokad</summary><p>${fairPlay}</p><p>Blokada działa w obie strony. Nie widzicie swoich postaci, nie możecie walczyć ze sobą, przesyłać gwiazdek ani teleportować się do siebie. Mapa, budowle i misja pozostają wspólne. Gracz nadal może wejść do pokoju.</p><p>Przy zgłaszaniu gracza możesz od razu go zablokować. Sama blokada nie wysyła zgłoszenia. W ciągu doby możesz wysłać 10 zgłoszeń.</p></details>
   <button class="primary" id="safeBack">Wróć do pokoju</button>
   <button class="secondary" id="safeExit">Opuść pokój i wróć do solo</button>
  </section>`);
@@ -783,16 +803,23 @@ function safetyConfirm(kind,item){
  <h2>${title}</h2><strong>${build?'Blok · '+[item.x,item.y,item.z].join(' / '):safeHTML(item.label||item.nick)}</strong>
  <p>${detail}</p>
  ${report?'<label for="reportReason">Powód zgłoszenia</label><select id="reportReason"><option value="">Wybierz powód</option><option value="nick">Obraźliwa nazwa lub dane osobowe</option><option value="harassment">Nękanie lub groźby</option><option value="cheating">Oszukiwanie w grze</option></select>':''}
+ ${report&&online.liveSafety?'<label class="blockChoice"><input type="checkbox" id="alsoBlock"><span><strong>Zablokuj też gracza</strong><small>Nie będziecie się widzieć ani kontaktować w żadnym pokoju. Budowle pozostaną wspólne. Blokadę możesz później cofnąć.</small></span></label>':''}
  ${build||report?'<p>Serwer zapisze pokój, czas, powód i identyfikatory postaci, jeśli są dostępne. Przy zgłoszeniu gracza zapisze też pseudonim. Zgłoszenia są usuwane po 30 dniach podczas cyklicznego czyszczenia.</p>':''}
  <button class="primary" id="safeSend" ${report?'disabled':''}>${report||build?'Wyślij zgłoszenie':undo?'Odblokuj':'Zablokuj'}</button>
  <button class="secondary" id="safeCancel">Anuluj</button></section>`);
  const send=$('#safeSend');
+ const option=$('#alsoBlock');
  if(report)$('#reportReason').onchange=e=>send.disabled=!e.target.value;
+ if(option)option.onchange=()=>send.textContent=option.checked?'Zgłoś i zablokuj':'Wyślij zgłoszenie';
+ if(report||kind==='block')$('#safeConfirm').dataset.person=item.id;
  $('#safeCancel').onclick=()=>safetyMenu();
  send.onclick=()=>{
   const request=build?{type:'safety_report',category:'build',x:item.x,y:item.y,z:item.z,block:item.id}:
    {type:'safety_'+kind,id:item.id,category:report?$('#reportReason').value:undefined};
+  if(report&&option?.checked)request.alsoBlock=true;
   if(!emitOnline(request))return safetyMenu('Brak połączenia. Spróbuj ponownie.');
+  if(option)option.disabled=true;
+  if(report)$('#reportReason').disabled=true;
   send.disabled=true;send.textContent='Zapisywanie…';
   setTimeout(()=>{if(send.isConnected)safetyMenu('Brak potwierdzenia. Odśwież listę przed ponowieniem.')},9000);
  };
@@ -800,8 +827,8 @@ function safetyConfirm(kind,item){
 function onlineMenu(){
  open(`<div class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
  ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
-  <div style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
-  ${online.safety?'<button id="openSafety" class="secondary">🛡️ Bezpieczeństwo i zgłoszenia</button>':''}
+  <div id="roomIdentity" style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
+  ${online.safety?'<button id="openSafety" class="secondary">🛡️ Bezpieczeństwo i zgłoszenia<span id="decisionInfo" aria-live="polite"></span></button>':''}
   <section id="sharedProfile"  aria-label="Profil postaci online"></section>
   <p>Monety, XP, przedmioty i misje osobiste zabierasz ze sobą. Misja drużynowa, budowle i działki zostają w pokoju.</p>
   <details class="reward-rules"><summary>Zasady nagród online</summary>
@@ -824,7 +851,7 @@ function onlineMenu(){
   <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
-  $('#switchRoom').onclick=switchRoom;
+  updateRoomSafety();$('#switchRoom').onclick=switchRoom;
  }
  if($('#openSafety'))$('#openSafety').onclick=()=>{safetyMenu();emitOnline({type:'safety_list'})};
  if($('#eraseStart'))$('#eraseStart').onclick=eraseForm;
@@ -1266,7 +1293,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -1292,7 +1319,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
    if(!resuming)setGuide('auto');
    reconnect.tag=m.resumeTag;
-   online.safety=m.safety===true;online.blocked=[];online.decisions=[];
+   online.safety=m.safety===true;online.liveSafety=m.liveSafety===true;online.limited=false;online.blocked=[];online.decisions=[];
    const renamed=m.nick&&m.nick!==online.nick;
    if(m.nick)online.nick=m.nick;
    showSaveDelay(m.saveDelayed===true);
@@ -1332,10 +1359,16 @@ function startRoomSocket(mode,nick,code,resuming){
    break;
   case 'save_status':if(online.active)showSaveDelay(m.delayed===true);break;
   case 'adv_clock':if(Number.isFinite(m.worldClock))adventure.worldClock=m.worldClock;break;
-  case 'moderation':online.nick=m.nick;toast('Moderator czasowo ograniczył działania postaci.');break;
+  case 'moderation':online.nick=m.nick;updateRoomSafety();toast('Moderator czasowo ograniczył działania postaci.');break;
+  case 'safety_update':
+   online.limited=m.limited===true;online.decisions=m.decisions||[];
+   updateRoomSafety();
+   if(!overlay.hidden&&$('#safetyPanel'))safetyMenu();
+   else if(online.decisions.length)toast('🛡️ Sprawdź „Moje decyzje” w menu pokoju.');
+   break;
   case 'safety_state':
-   online.blocked=m.blocked||[];online.decisions=m.decisions||[];
-   if($('#safetyPanel')||($('#safeConfirm')&&m.message))safetyMenu(m.message);
+   online.blocked=m.blocked||[];online.decisions=m.decisions||[];updateRoomSafety();
+   if(!overlay.hidden&&($('#safetyPanel')||($('#safeConfirm')&&m.message)))safetyMenu(m.message);
    else if(m.message)toast(m.message);
    break;
   case 'adv_state':applyAdventureState(m);break;
@@ -1375,9 +1408,11 @@ function startRoomSocket(mode,nick,code,resuming){
   }
   case 'adv_reward':online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
   case 'adv_event':if(m.kind==='blocked')toast('🛡️ Zbroja zablokowała cios potwora!');else if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!'+(m.power>1?' −'+m.power+' ♥':''));else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
-  case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,applyPeerProfile(m.player));onlineLabel();if($('#safetyPanel'))safetyMenu();toast('👋 Dołączył gracz: '+m.player.nick)}break;
+  case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,applyPeerProfile(m.player));onlineLabel();refreshRoster();toast('👋 Dołączył gracz: '+m.player.nick)}break;
   case 'move':if(Array.isArray(m.pos)&&m.pos.length===5)movePeer(...m.pos,m.snap);break;
-  case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id)){const {id,x,y,z,yaw}=m.player;movePeer(id,x,y,z,yaw,m.snap)}break;
+  case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id)){const {id,x,y,z,yaw,nick}=m.player;movePeer(id,x,y,z,yaw,m.snap);
+   const p=online.peers.get(id);
+   if(nick&&p.nick!==nick){p.nick=nick;const profile=adventure.profiles.get(id);if(profile)profile.nick=nick;onlineLabel();refreshRoster()}}break;
   case 'position_fix':{
    if(!online.active||![m.x,m.y,m.z].every(Number.isFinite))break;
    player.x=m.x;player.z=m.z;player.y=surface(m.x,m.z)+1.62;
@@ -1391,7 +1426,13 @@ function startRoomSocket(mode,nick,code,resuming){
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
   case 'notice':toast(m.message||'Wiadomość serwera');break;
-  case 'left':if(online.peers.delete(m.id)){onlineLabel();if($('#safetyPanel'))safetyMenu();toast('Gracz opuścił pokój')}break;
+  case 'left':if(online.peers.delete(m.id)){
+   adventure.profiles.delete(m.id);
+   for(const label of $('#peerLabels').children)if(label.dataset.pid===m.id)label.remove();
+   onlineLabel();refreshRoster();
+   if(!overlay.hidden&&$('#safeConfirm')?.dataset.person===m.id&&$('#safeSend')?.textContent!=='Zapisywanie…')safetyMenu('Gracz jest niedostępny.');
+   toast('Gracz jest niedostępny.');
+  }break;
   case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){put(m.x,m.y,m.z,m.id)}break;
   case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
   case 'error':

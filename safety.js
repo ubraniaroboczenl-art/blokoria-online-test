@@ -27,7 +27,7 @@ const schema=`
 function create(pool){
  const blocks=new Map(),busy=new Set();
  let limits=new Map(),decisions=new Map();
- function list(key){return [...(blocks.get(key)?.values()||[])].map(({id,label})=>({id,label}))}
+ function list(key){return [...(blocks.get(key)?.values()||[])].map(({id,label,target})=>({id,label:restricted(target)?'Gracz':label}))}
  function add(row){
   if(!blocks.has(row.actor))blocks.set(row.actor,new Map());
   blocks.get(row.actor).set(row.target,row);
@@ -65,6 +65,18 @@ function create(pool){
   for(const row of (await pool.query('SELECT * FROM blokoria_blocks')).rows)add(row);
  }
  const fail=message=>({ok:false,message});
+ // An explicit combined request must not leave a report without the promised
+ // block. Keep the existing identity guard and only publish after commit.
+ async function saveBlock(actor,peer,report){
+  if(list(actor).length>=100)return fail('Limit 100 blokad. Sprawdź listę.');
+  const saved=await transaction(pool,async db=>{
+   const result=await db.query('INSERT INTO blokoria_blocks(id,actor,target,label) VALUES($1,$2,$3,$4) ON CONFLICT(actor,target) DO UPDATE SET label=EXCLUDED.label RETURNING *',[randomUUID(),actor,peer.guestKey,peer.nick]);
+   if(report)await report(db);
+   return {ok:true,row:result.rows[0]};
+  });
+  add(saved.row);
+  return {ok:true,peer:peer.guestKey,message:report?'Zgłoszenie zapisane. Gracz zablokowany we wszystkich pokojach.':'Blokada działa we wszystkich pokojach.'};
+ }
  async function act(ws,m){
   const actor=ws.guestKey,room=ws.room;
   if(!actor||!room||busy.has(actor))return fail('Poczekaj chwilę i spróbuj ponownie.');
@@ -94,16 +106,10 @@ function create(pool){
    const peer=[...room.members].find(p=>p.pid===m.id&&p!==ws&&p.guestKey&&!hidden(actor,p.guestKey));
    if(m.type==='safety_block'){
     if(!peer)return fail('Gracz jest niedostępny.');
-    if(list(actor).length>=100)return fail('Limit 100 blokad. Sprawdź listę.');
-    const row={id:randomUUID(),actor,target:peer.guestKey,label:peer.nick};
-    const saved=await transaction(pool,async db=>{
-     const result=await db.query('INSERT INTO blokoria_blocks(id,actor,target,label) VALUES($1,$2,$3,$4) ON CONFLICT(actor,target) DO UPDATE SET label=EXCLUDED.label RETURNING *',[row.id,actor,row.target,row.label]);
-     return {ok:true,row:result.rows[0]};
-    });
-    add(saved.row);
-    return {ok:true,peer:row.target,message:'Blokada działa we wszystkich pokojach.'};
+    return saveBlock(actor,peer);
    }
    const category=m.category;
+   if(m.alsoBlock===true&&category==='build')return fail('Możesz zablokować tylko wskazanego gracza.');
    let evidence,target,area=null;
    if(category==='build'){
     const {x,y,z}=m;
@@ -126,8 +132,10 @@ function create(pool){
    if(recent.rowCount>=10)return fail('Wysłano już 10 zgłoszeń w ciągu ostatniej doby.');
    if(recent.rows.some(r=>r.room===room.code&&r.target===target&&r.category===category&&
     Object.keys(evidence).every(k=>r.evidence[k]===evidence[k])))return fail('To zgłoszenie już zapisano w ostatniej dobie.');
-   await pool.query('INSERT INTO blokoria_reports(id,actor,target,room,category,evidence,created,area) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+   const saveReport=db=>db.query('INSERT INTO blokoria_reports(id,actor,target,room,category,evidence,created,area) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
     [randomUUID(),actor,target,room.code,category,evidence,now,JSON.stringify(area)]);
+   if(m.alsoBlock===true)return saveBlock(actor,peer,saveReport);
+   await saveReport(pool);
    return {ok:true,message:'Zgłoszenie zapisane do sprawdzenia. Dziękujemy!'};
   }finally{busy.delete(actor)}
  }

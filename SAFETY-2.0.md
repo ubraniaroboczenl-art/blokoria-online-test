@@ -1,19 +1,25 @@
 # Ochrona graczy w BLOKORII LAB
 
-Wydanie 8 na Androida i aktualna strona WWW z serwerem PostgreSQL. Wydanie 7 ma panel bez odwołań. Wcześniejsze wersje nie mają panelu. Tryb solo nie wysyła zgłoszeń.
+Wydanie 11 na Androida i aktualna strona WWW z serwerem PostgreSQL. Wydania 1–6 nie mają panelu, wydanie 7 nie ma odwołań. W wydaniach 8–10 wynik można sprawdzić, otwierając panel ponownie. Starsze klienty dostają ogólną informację o decyzji. Zaktualizuj aplikację, aby korzystać z pełnego panelu. Blokady i ograniczenia między postaciami egzekwuje serwer we wszystkich wersjach. Tryb solo nie wysyła zgłoszeń.
 
 ## Dla gracza
 
 1. Przed wejściem przeczytaj „Zasady gry online”. Wybierz pseudonim bez danych osobowych. Serwer zastępuje niektóre wulgarne nazwy, dane kontaktowe i nazwy sugerujące funkcję moderatora słowem „Odkrywca”. Filtr może się pomylić.
 2. W pokoju otwórz menu, przycisk z kodem pokoju, a potem „Bezpieczeństwo i zgłoszenia”. Jeśli czujesz się zagrożony, możesz od razu opuścić pokój i wrócić do gry solo. Powiedz o tym zaufanej osobie dorosłej.
-3. Przy widocznej postaci wybierz „Zgłoś”, wskaż powód i potwierdź. Nie dołączasz prywatnych wiadomości, zdjęć ani danych kontaktowych. Zgłoszenie nie nakłada kary. Aby zgłosić i zablokować osobę, najpierw ją zgłoś.
+3. Przy widocznej postaci wybierz „Zgłoś”, wskaż powód i potwierdź. Nie dołączasz prywatnych wiadomości, zdjęć ani danych kontaktowych. Zgłoszenie nie nakłada kary. W LAB 11 możesz zaznaczyć „Zablokuj też gracza” i wybrać „Zgłoś i zablokuj”. Pole jest domyślnie puste. Obie zmiany są zapisywane razem. W razie duplikatu lub przekroczenia limitu blokadę możesz dodać osobno. Przy braku potwierdzenia najpierw sprawdź listę „Moje blokady”. Jeśli masz starszą wersję z panelem, najpierw zgłoś osobę, potem ją zablokuj.
 4. Przy budowli wyceluj w konkretny blok z bliska, otwórz panel i wybierz „Zgłoś budowlę”. Zgłaszasz miejsce. Serwer sprawdza adres bloku, materiał i odległość. Autor pojedynczego bloku nie musi odpowiadać za całą budowlę. Wskazanie naturalnego bloku pozwala zgłosić miejsce, także po usunięciu konta budowniczego.
 5. „Zablokuj” ukrywa obie postacie przed sobą, również na radarze i mapie. Zatrzymuje wzajemne pojedynki, prezenty, teleportację i dodawanie uprawnień do działek. Dotychczasowe uprawnienia są zawieszone między tymi postaciami. Możesz je cofnąć osobno. Blokada nie usuwa nikogo z pokoju. Teren, zmiany świata, misja, liczba uczestników i limit czterech osób pozostają wspólne.
 6. Blokada działa między tymi samymi postaciami we wszystkich pokojach i na połączonych urządzeniach. Nowa postać to inna tożsamość. W „Moje blokady” możesz odblokować osobę nawet po jej wyjściu. Cudza blokada pozostaje w mocy.
 
+### Próba zgodności wersji
+
+Przy użyciu dwóch postaci próbnych otwórz mapę na jednym urządzeniu, a na drugim zablokuj tę postać. W LAB 11 otwarta mapa odświeży się automatycznie. W starszej wersji zamknij ją i otwórz ponownie. Sprawdź widoczność w obu kierunkach po ponownym wejściu. Po zdjęciu blokady widoczność wraca, jeżeli druga postać nie ma własnej blokady. Trzecia postać nadal widzi obie osoby.
+
+Test `node safety-test.mjs` wymaga zmiennej BLOKORIA_TEST_POSTGRES_URL z adresem lokalnej, testowej instancji PostgreSQL. Tworzy własną tymczasową bazę, sprawdza m.in. wycofanie obu zmian po błędzie, filtrowanie identyfikatorów walczących postaci oraz prywatność wyniku odwołania. Testy zgłoszeń i decyzji wykonuj wyłącznie na danych próbnych.
+
 ## Jak poprosić o ponowne rozpatrzenie
 
-W menu pokoju wejdź w „Bezpieczeństwo i zgłoszenia”. „Moje decyzje” pojawią się, gdy serwer przypisze decyzję do Twojej postaci. Otwórz panel ponownie po kilku sekundach, aby pobrać wynik. Wybierz „Odwołaj się”, zaznacz powód i wyślij albo anuluj. Nie potrzebujesz adresu e-mail. Odwołanie nie wstrzymuje decyzji.
+W menu pokoju wejdź w „Bezpieczeństwo i zgłoszenia”. „Moje decyzje” pojawią się, gdy serwer przypisze decyzję do Twojej postaci. W LAB 11 serwer odświeża decyzje co około pięć sekund. Obok przycisku ochrony zobaczysz informację o ograniczeniu lub liczbę decyzji. Otwarty panel sam pokaże wynik. Powiadomienie nie przerywa wypełniania formularza. W razie przerwy w sieci wróć do pokoju i otwórz panel ponownie. Wybierz „Odwołaj się”, zaznacz powód i wyślij albo anuluj. Nie potrzebujesz adresu e-mail. Odwołanie nie wstrzymuje decyzji.
 
 Można wysłać jedno odwołanie od każdej aktywnej 24-godzinnej sankcji oraz od usunięcia bloków do wygaśnięcia sprawy. Dane spraw przechowujemy do 30 dni od zgłoszenia z wyjątkiem trwającego ograniczenia. Potwierdzenie przyjęcia nie oznacza jeszcze rozpatrzenia. Odwołań nie stosuje się do prywatnych blokad założonych przez innych graczy.
 

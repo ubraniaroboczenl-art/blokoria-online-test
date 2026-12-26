@@ -66,7 +66,7 @@ public final class LabTest extends Instrumentation {
             runOnMainSync(() -> game = find(app.getWindow().getDecorView()));
             check("WebGL menu", "document.getElementById('goOnline') && document.getElementById('game').getContext('webgl')", 45);
             if ("previous".equals(mode)) {
-                check("LAB 9 baseline", "document.getElementById('soloCopies') && !localStorage.blokoria_save_v1", 5);
+                check("LAB 10 baseline", "document.getElementById('soloCopies') && !localStorage.blokoria_save_v1", 5);
                 click("goCraft");
                 click("makePlank");
                 click("back");
@@ -119,6 +119,10 @@ public final class LabTest extends Instrumentation {
                 check("resume", "window.checked && !document.querySelector('.hud').inert && !document.getElementById('onlineIndicator').hidden", 20);
                 click("openMenu");
                 click("goOnline");
+                click("openSafety");
+                check("safety panel", "document.getElementById('safetyPanel').innerText.includes('Moje blokady')", 10);
+                click("safeBack");
+                check("decision indicator", "document.getElementById('decisionInfo')", 6);
                 check("shared profile", "document.getElementById('sharedProfile').innerText.includes('Wspólny profil')", 10);
             }
             result.putString("result", "PASS-" + mode);

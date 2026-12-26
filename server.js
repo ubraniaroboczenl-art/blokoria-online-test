@@ -65,8 +65,10 @@ server.on('upgrade',(req,socket,head)=>{
 });
 function send(ws,data){
  if(data.type==='adv_state'&&safety&&ws.room){
-  const hidden=[...ws.room.members].filter(p=>ws.hides(p.guestKey));
-  if(hidden.length)data={...data,profiles:data.profiles.filter(p=>!hidden.some(other=>other.pid===p.id))};
+  const hidden=new Set([...ws.room.members].filter(p=>ws.hides(p.guestKey)).map(p=>p.pid));
+  // Filter before compression. Never mutate the snapshot used by other recipients.
+  if(hidden.size)data={...data,profiles:data.profiles.filter(p=>!hidden.has(p.id)),
+   monsters:data.monsters.map(m=>({...m,fighters:m.fighters.filter(id=>!hidden.has(id))}))};
  }
  if(ws.readyState===WebSocket.OPEN)try{ws.send(data.type==='adv_state'?stream.adventurePacket(ws,data):JSON.stringify(data))}catch{}}
 // Only the same character's connected devices receive their private balances.
@@ -140,7 +142,7 @@ async function enter(ws,room,nick,token,expectedTag){
  ws.mask=other=>ws.hides(other)||safety?.restricted(other);
  const prev=[...room.members].filter(p=>!ws.hides(p.guestKey)).map(p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',nick:ws.nick,safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
+ send(ws,{type:'welcome',nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
@@ -148,6 +150,7 @@ async function enter(ws,room,nick,token,expectedTag){
  send(ws,plots.state(room,ws));
  roomStore.schedule(room);
  broadcast(room,{type:'joined',player:ws.state},ws);
+ pushSafety(ws,true);
  return true;
 }
 
@@ -269,6 +272,21 @@ function deletion(ws,m,now){
 function safetyState(ws,message='',ok=true){
  send(ws,{type:'safety_state',blocked:safety?.list(ws.guestKey)||[],decisions:safety?.cases(ws.guestKey)||[],message,ok});
 }
+// Never broadcast a ticket or the identity of a reporter. Older APKs can
+// display a generic notice, even if they have no appeals interface.
+function pushSafety(ws,entering=false){
+ if(!safety||!ws.guestKey||!ws.room)return;
+ const decisions=safety.cases(ws.guestKey),limited=safety.restricted(ws.guestKey);
+ const version=JSON.stringify([limited,decisions]);
+ if(ws.lastSafetyVersion===version)return;
+ ws.lastSafetyVersion=version;
+ if(entering)ws.wasLimited=limited;
+ if(entering&&!limited&&!decisions.length)return;
+ if(ws.liveSafety)send(ws,{type:'safety_update',decisions,limited});
+ else send(ws,{type:'notice',message:limited?
+  'Czasowe ograniczenie działań. Sprawdź decyzję w najnowszej wersji LAB.':
+  'Sprawdź „Moje decyzje” w najnowszej wersji LAB.'});
+}
 function changeSafety(ws,m,now){
  if(!safety||!ws.guestKey||removing||ws.safetyBusy||now-(ws.lastSafety||0)<350)
   return safetyState(ws,'Poczekaj chwilę i spróbuj ponownie.',false);
@@ -288,7 +306,8 @@ function changeSafety(ws,m,now){
     if(a&&a!==ws)safetyState(a);
    }
   }
-  safetyState(ws,result.message,result.ok);
+  const combined=m.type==='safety_report'&&m.alsoBlock===true;
+  safetyState(ws,result.message+(combined&&!result.ok?' Nie dodano blokady. Możesz użyć „Zablokuj” osobno.':''),result.ok);
  }).catch(()=>safetyState(ws,'Brak potwierdzenia zapisu. Sprawdź listę lub spróbuj ponownie.',false))
  .finally(()=>{ws.safetyBusy=false});
 }
@@ -309,6 +328,7 @@ wss.on('connection',ws=>{
   if((m.type==='join'||m.type==='create')&&!ws.room){
    if(safety&&!validToken(m.guestToken))return fail(ws,'Potrzebny jest identyfikator postaci. Włącz zapis lokalny.');
    ws.compact=m.compact===true;
+   ws.liveSafety=m.liveSafety===true;
   }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
    const device=guestKey(m.guestToken);
@@ -634,9 +654,17 @@ const moderationTimer=safety&&setInterval(async()=>{
   await track(safety.refresh());
   for(const room of ROOMS.values()){
    let changed=false;
-   for(const p of room.members)if(safety.restricted(p.guestKey)&&p.nick!=='Odkrywca'){
+   for(const p of room.members){
+    const limited=safety.restricted(p.guestKey);
+    if(p.wasLimited!==undefined&&p.wasLimited!==limited)changed=true;
+    p.wasLimited=limited;
+    pushSafety(p);
+    if(!limited||p.nick==='Odkrywca')continue;
     p.nick=p.state.nick='Odkrywca';
-    broadcast(room,{type:'player',player:p.state},p);
+    // LAB 10 treats a full 'player' update as position-only. Its 'joined'
+    // handler replaces the cached entry by ID, including the masked name.
+    for(const recipient of room.members)if(recipient!==p&&!recipient.hides(p.guestKey))
+     send(recipient,{type:recipient.liveSafety?'player':'joined',player:p.state});
     send(p,{type:'moderation',nick:p.nick});
     changed=true;
    }
