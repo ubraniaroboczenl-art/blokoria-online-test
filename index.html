@@ -303,7 +303,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(typeof m.code!=='string'||!/^[A-F0-9]{4}(?:-[A-F0-9]{4}){4}$/.test(m.code))break;
    open(`<div class="tag">BLOKORIA 2.0 LAB • PRZENOSZENIE POSTACI</div><h2>🔗 Twój jednorazowy kod</h2><p>Na nowym telefonie lub komputerze otwórz <b>Graj online</b>, wpisz ten kod w części <b>Połącz urządzenie</b> i dopiero potem dołącz do dotychczasowego pokoju.</p><input id="shownDeviceCode" readonly value="${m.code}" style="width:100%;font-size:21px;padding:12px;text-align:center;background:#10293b;color:#fff;border-radius:10px"/><button class="secondary" id="copyDeviceCode" style="margin-top:12px">📋 Kopiuj kod</button><p class="note">Kod działa tylko raz i wygasa po 10 minutach. Kto otrzyma ten kod, może uzyskać dostęp do Twoich zapisów — nie pokazuj go innym. Przed wejściem do tego samego pokoju na nowym urządzeniu opuść pokój na starym.</p><button id="deviceLinkBack" class="primary">WRÓĆ DO POKOJU</button>`);
    $('#deviceLinkBack').onclick=onlineMenu;
-   $('#copyDeviceCode').onclick=()=>{navigator.clipboard?.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>toast('Zaznacz kod i skopiuj ręcznie'))};
+   $('#copyDeviceCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')});else{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')}};
    break;
   }
   case 'adv_state':applyAdventureState(m);break;
