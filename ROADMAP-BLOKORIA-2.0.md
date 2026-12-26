@@ -99,7 +99,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 ## Etap 4 – PRZYGOTOWANIE DO SKLEPÓW
 - [x] [Pierwszy instalacyjny APK dla Androida](android-lab/README.md) z lokalnym światem solo i pokojami LAB.
-- [ ] Pakiet AAB do Google Play, konfiguracja podpisu wydania i testy zamknięte.
+- [x] [Pakiet Android App Bundle](android-lab/README.md#pakiet-aab) dla LAB. Walidacja, kontrola podpisu przesyłania, uprawnień, plików gry i instalacja z zestawu APK na emulatorze.
+- [ ] Przed wysłaniem do Google Play potwierdzić docelowy identyfikator aplikacji, bezpieczną kopię klucza przesyłania, konfigurację Play App Signing i wymagania konta. Przygotować zamknięty test.
 - [ ] Wersja iOS, zgodność z App Store.
 - [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.

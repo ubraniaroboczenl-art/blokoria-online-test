@@ -19,16 +19,18 @@ jobs:
         run: |
           sudo chown "$USER" /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > "$RUNNER_TEMP/platform.log"
-      - name: Compile and verify isolated LAB packages
+      - name: Build AAB, verify signature and generate installable APKs
         run: |
-          bash android-lab/build.sh
+          export BLOKORIA_UPLOAD_KEYS="$RUNNER_TEMP/ci-upload"
+          bash android-lab/init-upload.sh
+          bash android-lab/bundle.sh
           bash android-lab/tests/build.sh
       - name: Download Android 15 emulator
         run: bash android-lab/tests/emulator.sh prepare
       - name: Boot the virtual phone
         timeout-minutes: 4
         run: bash android-lab/tests/emulator.sh boot
-      - name: Install game and instrumentation
+      - name: Install from Android App Bundle and add instrumentation
         timeout-minutes: 2
         run: bash android-lab/tests/emulator.sh install
       - name: Test offline WebGL and solo persistence

@@ -7,3 +7,6 @@ android-lab/out/
 *.keystore
 *.apk
 *.aab
+*.p12
+*.pass
+*.apks
