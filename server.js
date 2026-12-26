@@ -7,6 +7,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
+const recovery=require('./recovery');
 const economy=require('./online-economy.js');
 const protection=require('./block-protection.js');
 const plots=require('./plot-claims.js');
@@ -55,8 +56,17 @@ function leave(ws){const room=ws.room;if(!room)return;
  roomStore.schedule(room);
  if(room.members.size===0&&!roomStore.enabled)ROOMS.delete(room.code);
 }
+// Single LAB process. Retry lookups that overlapped a change of identity.
+let identityRevision=0;
+const bindingDevices=new Set();
 async function principalFor(token){
- return validToken(token)?await roomStore.resolveDeviceKey(guestKey(token)):null;
+ if(!validToken(token))return null;
+ const device=guestKey(token);
+ for(;;){
+  const revision=identityRevision;
+  const key=await roomStore.resolveDeviceKey(device);
+  if(revision===identityRevision)return key;
+ }
 }
 async function enter(ws,room,nick,token){
  const key=await principalFor(token);
@@ -65,14 +75,14 @@ async function enter(ws,room,nick,token){
   fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
  }
  ws.pid=randomBytes(5).toString('hex');ws.nick=cleanNick(nick);ws.room=room;
- ws.guestKey=key;
+ ws.deviceKey=validToken(token)?guestKey(token):null;ws.guestKey=key;
  // A returning guest can recover the same server-side profile in a saved room.
  // No account or authentication system exists yet; guest keys are local secrets.
  if(ws.guestKey&&room.guestProfiles?.has(ws.guestKey))ws.profile=sanitizeProfile(room.guestProfiles.get(ws.guestKey));
  ws.state={id:ws.pid,nick:ws.nick,x:20.5,y:7,z:20.5,yaw:0};
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev});
+ send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
  adventure.onEnter(ws,room,send);
  send(ws,plots.state(room,ws));
  roomStore.schedule(room);
@@ -138,29 +148,74 @@ wss.on('connection',ws=>{
   const now=Date.now();if(now-ws.rate.t>1000){ws.rate={t:now,n:0}}if(++ws.rate.n>45){ws.close(1008,'Zbyt dużo wiadomości');return}
   let m;try{m=JSON.parse(buffer.toString())}catch{return}
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
-  if(ws.connecting&&(m.type==='create'||m.type==='join'||m.type==='link_redeem'))return;
+  if(ws.readyState!==WebSocket.OPEN)return;
+  if(ws.connecting&&['create','join','link_redeem','recovery_redeem'].includes(m.type))return;
+  if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
+   const device=guestKey(m.guestToken);
+   if(bindingDevices.has(device))return fail(ws,'Trwa przypisywanie postaci. Spróbuj ponownie.');
+   ws.deviceKey=device;
+  }
+  if(m.type==='recovery_prepare'||m.type==='recovery_activate'){
+   const refuse=()=>send(ws,{type:'recovery_failed'});
+   if(!ws.room||!ws.guestKey||!roomStore.activateRecovery)return refuse();
+   if(m.type==='recovery_prepare'){
+    if(now-(ws.lastRecovery||0)<3000)return refuse();
+    ws.lastRecovery=now;
+    const {hash,code}=recovery.prepare();
+    ws.pendingRecovery={hash,until:now+5*60*1000};
+    send(ws,{type:'recovery_key',code});
+   }else{
+    const pending=ws.pendingRecovery;
+    ws.pendingRecovery=null;
+    if(!pending||now>pending.until||recovery.digest(m.code)!==pending.hash)return refuse();
+    void roomStore.activateRecovery(ws.deviceKey,ws.guestKey,pending.hash,ws.room.code)
+     .then(result=>result.ok?send(ws,{type:'recovery_active'}):refuse()).catch(refuse);
+   }
+   return;
+  }
   // A one-time code is issued only from an authenticated active player session.
   if(m.type==='link_issue'){
    if(!ws.room||!ws.guestKey)return fail(ws,'Najpierw wejdź do swojego pokoju online');
    if(now-ws.lastLinkIssue<20000)return fail(ws,'Kolejny kod za kilka sekund');
    ws.lastLinkIssue=now;
-   void roomStore.issueDeviceLink(ws.guestKey).then(link=>{
+   void roomStore.issueDeviceLink(ws.guestKey,ws.deviceKey).then(link=>{
     if(ws.readyState===WebSocket.OPEN&&link)send(ws,{type:'link_code',...link});
    }).catch(()=>fail(ws,'Nie udało się utworzyć kodu przeniesienia'));
    return;
   }
   // Redemption is allowed only BEFORE joining a room: no guest profile merges.
-  if(m.type==='link_redeem'){
-   if(ws.room)return fail(ws,'Przenieś postać przed wejściem do pokoju');
-   if(ws.connecting)return;
+  if(m.type==='link_redeem'||m.type==='recovery_redeem'){
+   const recovering=m.type==='recovery_redeem';
+   const rejected=reason=>send(ws,{type:recovering?'recovery_failed':'link_failed',reason});
+   if(ws.room)return rejected('already-played');
    if(++ws.linkAttempts>3){ws.close(1008,'Zbyt wiele prób');return}
-   if(!validToken(m.guestToken))return fail(ws,'Nieprawidłowy identyfikator przeglądarki');
+   if(!validToken(m.guestToken))return rejected('invalid');
+   if(recovering&&!roomStore.recoverAvatar)return rejected('unavailable');
+   const device=guestKey(m.guestToken);
+   // Cover active sessions and the window before a scheduled save reaches PostgreSQL.
+   if(bindingDevices.has(device)||
+      [...wss.clients].some(peer=>peer.deviceKey===device&&(peer.room||peer.connecting))||
+      [...ROOMS.values()].some(room=>room.guestProfiles.has(device)||room.ownerKey===device)){
+    return rejected('already-played');
+   }
    ws.connecting=true;
-   void roomStore.redeemDeviceLink(m.code,guestKey(m.guestToken)).then(result=>{
-    if(ws.readyState!==WebSocket.OPEN)return;
-    if(result.ok)send(ws,{type:'link_redeemed'});
-    else send(ws,{type:'link_failed',reason:result.reason});
-   }).catch(()=>fail(ws,'Nie udało się połączyć urządzeń')).finally(()=>{ws.connecting=false});
+   bindingDevices.add(device);
+   const redeem=recovering?roomStore.recoverAvatar:roomStore.redeemDeviceLink;
+   void redeem(m.code,device).then(result=>{
+    if(!result.ok)return rejected(result.reason);
+    identityRevision++;
+    if(recovering){
+     // The transaction may have committed even if the new connection dropped.
+     for(const peer of wss.clients){
+      if(peer.guestKey!==result.principal||!peer.room)continue;
+      leave(peer);
+      peer.close(4001,'Odzyskano postać na innym urządzeniu');
+     }
+     send(ws,{type:'recovery_redeemed',room:result.room});
+    }else send(ws,{type:'link_redeemed'});
+   }).catch(()=>rejected('unavailable')).finally(()=>{
+    bindingDevices.delete(device);ws.connecting=false;
+   });
    return;
   }
   if(m.type==='create'&&!ws.room){

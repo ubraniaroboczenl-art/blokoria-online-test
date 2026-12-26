@@ -319,6 +319,117 @@ try{
  assert.deepEqual(afterRestart.inv,originalEconomy.inv);
  console.log('PASS linked device identity persists across PostgreSQL restart');
 
+ // Prepare twice. Activation requires confirmation, replacement invalidates the first key.
+ async function prepare(peer){
+  peer.send({type:'recovery_prepare'});
+  const {code}=await peer.until('recovery_key');
+  assert.match(code,/^[A-F0-9]{4}(-[A-F0-9]{4}){7}$/);
+  return code;
+ }
+ async function activate(peer,code){
+  peer.send({type:'recovery_activate',code});
+  await peer.until('recovery_active');
+ }
+ await prepare(j);
+ j.send({type:'recovery_activate',code:'not confirmed'});
+ await j.until('recovery_failed');
+ await delay(3100);
+ const oldKey=await prepare(j);
+ await activate(j,oldKey);
+ await delay(3100);
+ const key=await prepare(j);
+ await activate(j,key);
+ await stop();
+ await start();
+ // An old linked device is still playing and has a pending pairing invitation.
+ j=await Client.connect();
+ j.send({type:'join',nick:'OldDevice',code:welcome.code,guestToken:linkedToken});
+ await j.until('welcome');
+ j.send({type:'link_issue'});
+ const pending=await j.until('link_code');
+ const extra=[];
+ async function connectExtra(){
+  const peer=await Client.connect();
+  extra.push(peer);
+  return peer;
+ }
+ try{
+  // The same person has a separate world open on the original phone.
+  const secondRoom=await connectExtra();
+  secondRoom.send({type:'create',nick:'OriginalPhone',guestToken:token});
+  const otherRoom=await secondRoom.until('welcome');
+  secondRoom.send({type:'adv_team',team:'red'});
+  await secondRoom.until('adv_state',s=>s.profiles.some(p=>p.team==='red'));
+  const freshToken='31'.repeat(32), secondToken='32'.repeat(32);
+  const x=await connectExtra(),y=await connectExtra();
+  function redeem(peer,code,guestToken){peer.send({type:'recovery_redeem',code,guestToken})}
+  redeem(x,oldKey,freshToken);
+  assert.equal((await x.until('recovery_failed')).reason,'invalid');
+  redeem(x,key,otherToken);
+  assert.equal((await x.until('recovery_failed')).reason,'already-played');
+  console.log('PASS replacement and refusal to overwrite another avatar without consuming key');
+  const disconnected=Promise.all([j,secondRoom].map(client=>
+   new Promise(resolve=>client.ws.addEventListener('close',ev=>resolve(ev.code),{once:true}))));
+  // Competing recoveries from two unused browsers must bind exactly one.
+  async function race(peer,t){
+   redeem(peer,key.toLowerCase().replaceAll('-',' '),t);
+   for(let n=0;n<100;n++){
+    const answer=peer.queue.find(m=>m.type==='recovery_redeemed'||m.type==='recovery_failed');
+    if(answer)return {answer,t,peer};
+    await delay(25);
+   }
+   throw Error('Recovery did not answer');
+  }
+  const results=await Promise.all([race(x,freshToken),race(y,secondToken)]);
+  const winners=results.filter(r=>r.answer.type==='recovery_redeemed');
+  assert.equal(winners.length,1);
+  assert.deepEqual(winners[0].answer,{type:'recovery_redeemed',room:welcome.code});
+  assert.equal(results.find(r=>r!==winners[0]).answer.reason,'invalid');
+  assert.deepEqual(await Promise.race([disconnected,delay(3000).then(()=>[])]),[4001,4001]);
+  const recovered=winners[0].t;
+  const probe=await connectExtra();
+  probe.send({type:'link_redeem',code:pending.code,guestToken:rejectToken});
+  assert.equal((await probe.until('link_failed')).reason,'expired');
+  redeem(probe,key,rejectToken);
+  assert.equal((await probe.until('recovery_failed')).reason,'invalid');
+  console.log('PASS concurrent use, one-time key, forced disconnect and invalidated pairing');
+  await stop();
+  await start();
+  async function joinAs(guestToken){
+   const peer=await connectExtra();
+   peer.send({type:'join',nick:'RecoveryTest',code:welcome.code,guestToken});
+   await peer.until('welcome');
+   return peer;
+  }
+  const returned=await connectExtra();
+  returned.send({type:'join',nick:'Recovered',code:otherRoom.code,guestToken:recovered});
+  await returned.until('welcome');
+  await returned.until('adv_state',s=>s.profiles.some(p=>p.team==='red'));
+  assert.equal((await returned.until('adv_progress')).coins,25);
+  console.log('PASS original and linked sessions revoked across rooms, separate profiles recovered');
+  const current=await joinAs(recovered);
+  await current.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+  const progress=await current.until('adv_progress');
+  for(const field of ['coins','xp','inv','stats','questStep'])assert.deepEqual(progress[field],originalEconomy[field]);
+  for(const disabled of [token,linkedToken]){
+   const former=await joinAs(disabled);
+   assert.equal((await former.until('adv_progress')).coins,25);
+   assert.ok(!(await former.until('plot_state')).plots.some(p=>p.mine));
+  }
+  console.log('PASS recovery survives restart, previous devices lose access to progress and plots');
+  const next=await prepare(current);
+  await activate(current,next);
+  // A second loss must also revoke the first recovery device.
+  const finalPeer=await connectExtra();
+  redeem(finalPeer,next,rejectToken);
+  await finalPeer.until('recovery_redeemed');
+  const finalPlayer=await joinAs(rejectToken);
+  await finalPlayer.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+  assert.equal((await finalPlayer.until('adv_progress')).coins,originalEconomy.coins);
+  // Keep one live digest in the test database to exercise backup exclusions.
+  await activate(finalPlayer,await prepare(finalPlayer));
+  console.log('PASS repeat recovery and new key enrollment');
+ }finally{for(const peer of extra)peer.close()}
  console.log('BLOKORIA PostgreSQL persistence, land, economy and device linking test: all passed');
 }finally{
  a?.close();b?.close();c?.close();d?.close();e?.close();f?.close();g?.close();h?.close();i?.close();j?.close();

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypto';
 import {readFileSync,openSync,writeSync,closeSync} from 'node:fs';
 import pg from 'pg';
+import recovery from './recovery.js';
 const {Client}=pg;
 const PASSWORD=process.env.BLOKORIA_BACKUP_PASSPHRASE;
 const URL=process.env.BLOKORIA_BACKUP_DATABASE_URL;
@@ -81,8 +82,9 @@ async function run(){
    await db.query("CREATE TABLE IF NOT EXISTS blokoria_room_saves (code CHAR(6) PRIMARY KEY,world BYTEA NOT NULL CHECK(octet_length(world)=30400),guest_profiles JSONB NOT NULL DEFAULT '{}'::jsonb,created_at BIGINT NOT NULL,updated_at BIGINT NOT NULL,room_security JSONB NOT NULL DEFAULT '{}'::jsonb)");
    await db.query('CREATE TABLE IF NOT EXISTS blokoria_device_bindings (device_key CHAR(64) PRIMARY KEY,principal_key CHAR(64) NOT NULL,created_at BIGINT NOT NULL)');
    await db.query('CREATE TABLE IF NOT EXISTS blokoria_link_codes (code_hash CHAR(64) PRIMARY KEY,principal_key CHAR(64) NOT NULL,expires_at BIGINT NOT NULL)');
-   const count=await db.query('SELECT (SELECT COUNT(*) FROM blokoria_room_saves) AS rooms,(SELECT COUNT(*) FROM blokoria_device_bindings) AS devices,(SELECT COUNT(*) FROM blokoria_link_codes) AS codes');
-   if(Number(count.rows[0].rooms)||Number(count.rows[0].devices)||Number(count.rows[0].codes))
+   await db.query(recovery.schema);
+   const count=await db.query('SELECT (SELECT COUNT(*) FROM blokoria_recovery_keys) AS keys,(SELECT COUNT(*) FROM blokoria_room_saves) AS rooms,(SELECT COUNT(*) FROM blokoria_device_bindings) AS devices,(SELECT COUNT(*) FROM blokoria_link_codes) AS codes');
+   if(Number(count.rows[0].keys)||Number(count.rows[0].rooms)||Number(count.rows[0].devices)||Number(count.rows[0].codes))
     throw Error('Destination database already has player data — refusing to overwrite');
    for(const item of obj.rooms){
     await db.query('INSERT INTO blokoria_room_saves (code,world,guest_profiles,room_security,created_at,updated_at) VALUES ($1,$2,$3::jsonb,$4::jsonb,$5,$6)',
@@ -92,7 +94,7 @@ async function run(){
     await db.query('INSERT INTO blokoria_device_bindings (device_key,principal_key,created_at) VALUES ($1,$2,$3)',
      [item.device_key.trim(),item.principal_key.trim(),item.created_at]);
    }
-   // One-time link codes intentionally NOT restored (avoids resurrected pairing).
+   // One-time pairing and recovery keys are never restored (avoid replay after rollback).
    await db.query('COMMIT');
    console.log('PASS restored encrypted backup into an EMPTY database: '+obj.rooms.length+' rooms, '+obj.deviceBindings.length+' bindings');
   }catch(err){

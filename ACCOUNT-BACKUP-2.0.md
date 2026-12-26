@@ -1,6 +1,18 @@
 # BLOKORIA 2.0 LAB — Przenoszenie postaci i kopie bezpieczeństwa
 Data: 26.12.2026 • Wyłącznie gałąź testowa \`feature/blokoria-2.0-lab\`.
 
+## Utrata telefonu — jednorazowy klucz ratunkowy
+
+**Przed utratą telefonu** wejdź do swojego pokoju online. Otwórz menu gry, wybierz **Graj online → Zapisz klucz ratunkowy**. Przepisz osiem grup po cztery znaki i kod pokoju do bezpiecznego miejsca poza telefonem. W ciągu pięciu minut wybierz **Klucz zapisany · aktywuj**. Poczekaj na komunikat **Klucz aktywny**. Do tego czasu nowy klucz nie działa, a poprzedni pozostaje ważny.
+
+**Na nowym telefonie** otwórz LAB w zwykłej przeglądarce bez wcześniejszych postępów online. Przed dołączeniem do pokoju wybierz **Graj online → Odzyskaj postać po utracie telefonu**. Wpisz 32 znaki klucza. Spacje i łączniki są opcjonalne. Potwierdź wylogowanie pozostałych urządzeń. Gra zaproponuje powrót do pokoju, w którym aktywowano klucz. Do pozostałych pokojów wchodzisz ich kodami. Po odzyskaniu zapisz i aktywuj kolejny klucz.
+
+- Każdy, kto zna klucz, może przejąć postać. Nie wysyłaj go nikomu, również obsłudze gry. Na odblokowanym urządzeniu mającym dostęp do postaci można wymienić klucz. Zabezpiecz telefon blokadą ekranu.
+- Jeden aktywny klucz na postać, bez terminu ważności po aktywacji. Wymiana unieważnia stary klucz. Odzyskanie zużywa klucz, unieważnia kod parowania i odbiera dostęp poprzednim urządzeniom we wszystkich pokojach. Ponowne wejście ze starej przeglądarki daje nową tożsamość. Nie zmieniamy zapisu solo ani nie łączymy sald między pokojami.
+- Jeśli przeglądarka ma już własną postać, odmowa nie zużywa klucza. Wybierz inny profil przeglądarki. Nie usuwaj istniejących zapisów. Jeśli po potwierdzeniu połączenie się urwie, w tej samej przeglądarce sprawdź zapisany kod pokoju.
+- Bez klucza i dostępu do któregokolwiek połączonego urządzenia nie ma jeszcze ścieżki odzyskania. Sam kod pokoju nie potwierdza własności.
+- Mechanizm wymaga PostgreSQL. Serwer generuje 128 losowych bitów i zapisuje wyłącznie skrót klucza, tożsamość oraz kod pokoju. Transakcja zabezpiecza przed dwukrotnym użyciem. Wylogowanie otwartych sesji obejmuje pojedynczy proces LAB. Przed skalowaniem trzeba synchronizować unieważnienia między instancjami.
+
 ## Przenoszenie postaci między telefonem i komputerem
 
 To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł. Powiązanie pozwala nowej przeglądarce używać **tej samej tożsamości w dowolnym pokoju**, ale zapisy waluty i ekwipunku pozostają na razie **osobne dla każdego pokoju**.
@@ -37,7 +49,7 @@ To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł
 - Narzędzie \`encrypted-backup.mjs\` potrafi:
   - **export**: pobrać spójny widok pokojów, ich światów, profili, praw do działek i powiązań urządzeń; zapisać szyfrowane archiwum z **AES-256-GCM**, kluczem wyprowadzanym przez \`scrypt\` z długiego hasła;
   - **restore**: po wyraźnym potwierdzeniu przywrócić archiwum do **pustej** bazy PostgreSQL. Odmówi nadpisania istniejących pokoi i kont.
-- Jednorazowe kody łączenia urządzeń **nie są eksportowane**, żeby przywrócona baza nie aktywowała przeterminowanych zezwoleń.
+- Kody parowania i klucze ratunkowe są pomijane przez eksport logiczny. Po odtworzeniu użytkownicy muszą aktywować nowe klucze. Kopia zawiera powiązania urządzeń z chwili eksportu. Przed wznowieniem usługi sprawdź, czy odtworzenie nie cofnęło późniejszego wylogowania urządzeń.
 - W GitHub Actions na **wyłącznie tymczasowej bazie** wykonywany jest test pełnego szyfrowanego eksportu, odszyfrowania i przywrócenia oraz test odmowy błędnego hasła/nadpisania.
 
 ### Czego jeszcze nie ma
@@ -54,6 +66,6 @@ Zmienne: \`BLOKORIA_BACKUP_DATABASE_URL\` z połączeniem do bazy i \`BLOKORIA_B
 **Uwaga:** prywatny adres *Internal Database URL* Render działa wyłącznie w odpowiedniej sieci Render. Narzędzie nie jest jeszcze uruchamiane automatycznie na Render. Przed włączeniem regularnych kopii trzeba ustalić bezpieczną trasę eksportu poza usługę i retencję danych oraz uzyskać akceptację ewentualnych kosztów.
 
 ## Następny etap
-- Odzyskiwanie kont przez mechanizm niezależny od pierwotnego telefonu (np. passkeys/platformowe logowanie).
+- Logowanie za pomocą passkeys lub kont platformowych jako dodatkowa metoda odzyskiwania.
 - Wspólny globalny profil postaci i waluta między pokojami przy zachowaniu niezależnych światów.
 - Kontrole bezpieczeństwa sesji, audyt, niezależny magazyn kopii oraz test odtworzenia danych.

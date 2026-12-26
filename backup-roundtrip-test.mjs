@@ -38,6 +38,7 @@ try{
  const linkedBefore=await query(src,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
  assert.ok(roomsBefore.length>0,'An actual disposable saved room exists');
  assert.ok(linkedBefore.length>0,'One-time pairing produced a durable device identity');
+ assert.equal((await query(src,'SELECT COUNT(*)::int AS n FROM blokoria_recovery_keys'))[0].n,1);
  await cli('export',SOURCE);
  const encrypted=await readFile(file);
  assert.ok(encrypted.length>50&&(((await stat(file)).mode&0o777)===0o600),'Owner-only encrypted backup file');
@@ -49,6 +50,7 @@ try{
  assert.deepEqual(roomsAfter,roomsBefore,'Backup restored exact world, profiles and land rights');
  assert.deepEqual(linkedAfter,linkedBefore,'Backup restored linked device identities');
  assert.equal((await query(target,'SELECT COUNT(*)::int AS n FROM blokoria_link_codes'))[0].n,0,'One-time link codes are never restored');
+ assert.equal((await query(target,'SELECT COUNT(*)::int AS n FROM blokoria_recovery_keys'))[0].n,0,'Recovery keys are never resurrected');
  await cli('restore',destination,{expectFailure:true});
  assert.deepEqual(await query(target,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code'),roomsBefore);
  console.log('PASS encrypted backup roundtrip, wrong-key rejection and refusal to overwrite saved players');

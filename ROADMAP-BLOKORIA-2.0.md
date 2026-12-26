@@ -19,7 +19,9 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
 
-**Postęp 26.12.2026 — przenoszenie postaci między urządzeniami:** wdrożono `device-links.js` i bezpieczny serwerowy mechanizm parowania przez jednorazowe kody ważne 10 minut (80 bitów losowości; kod przechowywany tylko jako SHA-256). Nowe powiązania urządzeń przechowuje PostgreSQL, a każde wejście do pokoju rozpoznaje kanoniczną tożsamość — dotychczasowe budowle, działki, monety/XP i zasoby odzyskuje się na nowym urządzeniu po wejściu do tego samego pokoju. CI potwierdził zakaz ponownego użycia kodu, blokadę dwóch sesji w jednym pokoju i zachowanie powiązania po restarcie. To **nie jest jeszcze pełne konto**: nie ma odzyskiwania po utracie wszystkich urządzeń ani globalnych sald między pokojami.
+**Postęp 26.12.2026 — przenoszenie postaci między urządzeniami:** wdrożono `device-links.js` i bezpieczny serwerowy mechanizm parowania przez jednorazowe kody ważne 10 minut (80 bitów losowości; kod przechowywany tylko jako SHA-256). Nowe powiązania urządzeń przechowuje PostgreSQL, a każde wejście do pokoju rozpoznaje kanoniczną tożsamość — dotychczasowe budowle, działki, monety/XP i zasoby odzyskuje się na nowym urządzeniu po wejściu do tego samego pokoju. CI potwierdził zakaz ponownego użycia kodu, blokadę dwóch sesji w jednym pokoju i zachowanie powiązania po restarcie. Parowanie wymaga dostępu do działającego urządzenia. Po utracie telefonu można użyć opisanego poniżej klucza ratunkowego.
+
+**Klucz ratunkowy w LAB.** Gracz, który wcześniej zapisał i aktywował jednorazowy klucz, może przywrócić postać bez pierwszego urządzenia. Stare sesje i kody parowania tracą ważność. Instrukcja i ograniczenia są w [opisie odzyskiwania](ACCOUNT-BACKUP-2.0.md).
 
 **Postęp 26.12.2026 — zaszyfrowana kopia i test odzyskania:** `encrypted-backup.mjs` eksportuje wszystkie pokoje, profile i uprawnienia oraz powiązania urządzeń w formacie AES-256-GCM z wyprowadzaniem klucza przez scrypt i może przywrócić tylko do pustej bazy po dodatkowym potwierdzeniu. `backup-roundtrip-test.mjs` w GitHub Actions przetestował eksport i odtworzenie w **oddzielnej jednorazowej bazie PostgreSQL**, odrzucenie błędnego hasła i odmowę nadpisania istniejących danych. **Prawdziwa baza Render nie została jeszcze wyeksportowana poza dostawcę; nie ma automatycznego niezależnego harmonogramu ani składowania.** Instrukcja i ograniczenia: `ACCOUNT-BACKUP-2.0.md`.
 
@@ -38,7 +40,8 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 - [x] Utworzenie i podłączenie prawdziwej bazy Render PostgreSQL w regionie Frankfurt.
 - [x] Automatyczny test publicznej gry po ponownym wdrożeniu: budowle i profil gościa wracają.
 - [x] Identyfikator gościa, pierwsze powiązanie dwóch urządzeń jednorazowym kodem, dziedziczenie uprawnień do działek w ramach pokoi.
-- [ ] Pełne konta i odzyskanie po utracie urządzeń (np. passkeys/platformowe logowanie), centralny profil i zasoby niezależne od pokoju.
+- [x] Odzyskanie postaci jednorazowym kluczem bez starego telefonu. Automatyczny test PostgreSQL sprawdza odzyskanie praw, zmianę klucza, odrzucenie ponownego użycia i wylogowanie wcześniejszych urządzeń.
+- [ ] Pełne konta (np. passkeys lub logowanie platformowe), centralny profil i zasoby niezależne od pokoju.
 - [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji w obrębie pokoju; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
 - [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
