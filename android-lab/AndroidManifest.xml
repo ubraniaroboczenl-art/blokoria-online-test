@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="pl.blokoria.lab" android:versionCode="17" android:versionName="2.0-lab.17">
+    package="pl.blokoria.lab" android:versionCode="18" android:versionName="2.0-lab.18">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
