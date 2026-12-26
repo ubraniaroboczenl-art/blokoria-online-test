@@ -4,6 +4,7 @@
 // Tombstones (null map values) persist after a block is removed, preventing
 // repeated placement/demolition from generating rewards.
 const KEY=/^[a-f0-9]{64}$/,MAX_CELLS=40*19*40;
+const plots=require('./plot-claims.js');
 function ensure(room){
  room.blockMarks??=new Map();
  room.ownerKey??=null;
@@ -20,11 +21,11 @@ function decode(raw){
    if(v===null||typeof v==='string'&&KEY.test(v))marks.set(idx,v);
   }
  }
- return {ownerKey,blockMarks:marks};
+ return {ownerKey,blockMarks:marks,plots:plots.decode(raw?.plots)};
 }
 function encode(room){
  const marks=ensure(room);
- return {ownerKey:room.ownerKey,marks:Object.fromEntries(marks)};
+ return {ownerKey:room.ownerKey,marks:Object.fromEntries(marks),plots:plots.encode(room)};
 }
 function actorKey(ws){return ws.guestKey||null}
 function protectedBy(room,index){return ensure(room).get(index)||null}
