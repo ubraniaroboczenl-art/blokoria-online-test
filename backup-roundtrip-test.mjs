@@ -5,16 +5,19 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawn} from 'node:child_process';
 import pg from 'pg';
+import {randomBytes} from 'node:crypto';
 const {Client}=pg;
 const SOURCE=process.env.BLOKORIA_TEST_POSTGRES_URL;
 if(!SOURCE)throw Error('Missing disposable test database');
+assert(['localhost','127.0.0.1'].includes(new URL(SOURCE).hostname)&&!new URL(SOURCE).search);
 const adminUrl=new URL(SOURCE),destination=new URL(SOURCE);
-adminUrl.pathname='/postgres';destination.pathname='/blokoria_restore_ci';
+const name='lab_roundtrip_'+randomBytes(8).toString('hex');
+adminUrl.pathname='/postgres';destination.pathname='/'+name;
 const PASSPHRASE='CI-only-unique-passphrase-2026-never-use-for-real-data';
 const dir=await mkdtemp(join(tmpdir(),'blokoria-encrypted-backup-'));
 const file=join(dir,'rooms-and-devices.enc');
 async function cli(mode,url,{password=PASSPHRASE,expectFailure=false}={}){
- const env={...process.env,BLOKORIA_BACKUP_DATABASE_URL:String(url),
+ const env={...process.env,BLOKORIA_BACKUP_DATABASE_URL:String(url),BLOKORIA_CURRENT_DATABASE_URL:SOURCE,
   BLOKORIA_BACKUP_PASSPHRASE:password,BLOKORIA_RESTORE_CONFIRM:'RESTORE_TO_EMPTY_DATABASE'};
  const proc=spawn(process.execPath,['encrypted-backup.mjs',mode,file],{
   cwd:new URL('./',import.meta.url),env,stdio:['ignore','pipe','pipe']});
@@ -27,12 +30,12 @@ async function cli(mode,url,{password=PASSPHRASE,expectFailure=false}={}){
 }
 async function query(client,sql){return (await client.query(sql)).rows}
 const src=new Client({connectionString:SOURCE}),target=new Client({connectionString:String(destination)});
-let admin;
+let admin,created=false;
 try{
  admin=new Client({connectionString:String(adminUrl)});
  await admin.connect();
- await admin.query('CREATE DATABASE blokoria_restore_ci');
- await admin.end();admin=null;
+ await admin.query('CREATE DATABASE '+name);
+ created=true;
  await src.connect();await target.connect();
  const playerSql='SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key';
  const playersBefore=await query(src,playerSql);
@@ -55,6 +58,8 @@ try{
  assert.equal(encrypted.includes(Buffer.from(roomsBefore[0].world.slice(0,40))),false,'Raw room data is not included in encrypted backup');
  await cli('restore',destination,{password:'wrong-passphrase-for-this-test-is-over-24-chars',expectFailure:true});
  await cli('restore',destination);
+ await cli('verify',destination);
+ await cli('activate',destination);
  const roomsAfter=await query(target,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
  const linkedAfter=await query(target,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
  assert.deepEqual(await query(target,playerSql),playersBefore,'Backup restored shared progress and legacy archive exactly');
@@ -66,6 +71,7 @@ try{
  assert.deepEqual(await query(target,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code'),roomsBefore);
  console.log('PASS encrypted backup roundtrip, wrong-key rejection and refusal to overwrite saved players');
 }finally{
- await Promise.allSettled([src.end(),target.end(),admin?.end()]);
+ await Promise.allSettled([src.end(),target.end()]);
+ try{if(created)await admin.query('DROP DATABASE '+name)}finally{await admin?.end()}
  await rm(dir,{recursive:true,force:true});
 }

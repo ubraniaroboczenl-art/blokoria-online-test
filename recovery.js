@@ -1,6 +1,7 @@
 'use strict';
 const { createHash, randomBytes } = require('node:crypto');
 const { validKey } = require('./device-links');
+const guard = require('./restore-guard');
 
 // Only a digest is kept while the player writes the key down. An interrupted
 // setup must leave an existing key intact.
@@ -24,13 +25,16 @@ function prepare() {
 
 // Pairing and recovery both change who can act as a character. Serialize only
 // these infrequent operations, including invalidation of pending pairing codes.
-async function transaction(pool, work) {
+async function transaction(pool, work, { changesIdentity = true } = {}) {
   const db = await pool.connect();
   let discard = false;
   try {
     await db.query('BEGIN');
     await db.query('SELECT pg_advisory_xact_lock(28640, 2)');
     const result = await work(db);
+    // Update the restore fence in the SAME transaction as any identity
+    // change. The read-only lost-reply probe does not alter identity.
+    if (result.ok && changesIdentity) await guard.advance(db);
     await db.query(result.ok ? 'COMMIT' : 'ROLLBACK');
     return result;
   } catch (error) {

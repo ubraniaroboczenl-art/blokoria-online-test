@@ -1,9 +1,10 @@
 // BLOKORIA 2.0 LAB: encrypted offline PostgreSQL backup and cautious restore.
 // Requires BLOKORIA_BACKUP_DATABASE_URL and BLOKORIA_BACKUP_PASSPHRASE in environment.
 // This does not schedule exports or move production credentials to GitHub.
-import assert from 'node:assert/strict';
+import {isDeepStrictEqual} from 'node:util';
+import guard from './restore-guard.js';
 import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypto';
-import {readFileSync,openSync,writeSync,closeSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import pg from 'pg';
 import recovery from './recovery.js';
 import playerProgress from './player-progress.js';
@@ -13,8 +14,14 @@ const PASSWORD=process.env.BLOKORIA_BACKUP_PASSPHRASE;
 const URL=process.env.BLOKORIA_BACKUP_DATABASE_URL;
 const MODE=process.argv[2],DEST=process.argv[3];
 const MAX_FILE=120*1024*1024,MAX_ROOMS=25000;
-if(!['export','restore'].includes(MODE)||!DEST)throw Error('Usage: node encrypted-backup.mjs export|restore /secure/file.enc');
-if(!URL||!PASSWORD||PASSWORD.length<24)throw Error('Set BLOKORIA_BACKUP_DATABASE_URL and long BLOKORIA_BACKUP_PASSPHRASE (24+ chars) securely');
+const CURRENT=process.env.BLOKORIA_CURRENT_DATABASE_URL;
+const inspection=MODE==='verify'||MODE==='activate';
+if(!['export','restore','verify','activate'].includes(MODE)||(!inspection&&!DEST))
+ throw Error('Usage: node encrypted-backup.mjs export|restore /secure/file.enc or verify|activate');
+if(!URL||(!inspection&&(!PASSWORD||PASSWORD.length<24)))
+ throw Error('Set BLOKORIA_BACKUP_DATABASE_URL and long BLOKORIA_BACKUP_PASSPHRASE (24+ chars) securely');
+if(MODE!=='export'&&(!CURRENT||CURRENT===URL))
+ throw Error('A separate current primary database is required to verify identities');
 const KEY=/^[a-f0-9]{64}$/,CODE=/^[A-F0-9]{6}$/;
 function encrypt(value){
  const salt=randomBytes(16),iv=randomBytes(12),key=scryptSync(PASSWORD,salt,32);
@@ -32,42 +39,48 @@ function decrypt(file){
  const decipher=createDecipheriv('aes-256-gcm',scryptSync(PASSWORD,salt,32),iv);
  decipher.setAuthTag(tag);
  const obj=JSON.parse(Buffer.concat([decipher.update(Buffer.from(env.ciphertext,'base64')),decipher.final()]).toString('utf8'));
- if(obj.format==='blokoria-pg-backup-v1')obj.players=[]; // Pre-shared saves migrate on first entry.
- else if(obj.format!=='blokoria-pg-backup-v2'||!Array.isArray(obj.players))throw Error('Invalid player data');
- if(!Array.isArray(obj.rooms)||!Array.isArray(obj.deviceBindings))throw Error('Invalid backup content');
+ if(obj.format!=='blokoria-pg-backup-v3')throw Error('Unsafe legacy backup: no verifiable profile generations');
+ if(!Array.isArray(obj.rooms)||!Array.isArray(obj.players))throw Error('Invalid backup content');
  if(obj.rooms.length>MAX_ROOMS)throw Error('Too many rooms to restore');
  return obj;
 }
 async function run(){
  const db=new Client({connectionString:URL,connectionTimeoutMillis:10000});
  await db.connect();
+ const current=MODE==='export'?null:new Client({connectionString:CURRENT,connectionTimeoutMillis:10000});
  try{
   if(MODE==='export'){
    await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
    try{
     const rooms=await db.query('SELECT code,encode(world,\'base64\') AS world,guest_profiles,room_security,created_at,updated_at FROM blokoria_room_saves ORDER BY code');
-    const bindings=await db.query('SELECT device_key,principal_key,created_at FROM blokoria_device_bindings ORDER BY device_key');
-    const players=await db.query('SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key');
+    const identity=await guard.stamp(db);
+    const players=await db.query('SELECT principal_key,session_epoch,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key');
     await db.query('COMMIT');
     if(rooms.rows.length>MAX_ROOMS)throw Error('Too many rooms');
-    const buffer=encrypt({format:'blokoria-pg-backup-v2',exportedAt:new Date().toISOString(),
-     rooms:rooms.rows,deviceBindings:bindings.rows,players:players.rows});
+    const buffer=encrypt({format:'blokoria-pg-backup-v3',exportedAt:new Date().toISOString(),
+     guard:identity,rooms:rooms.rows,players:players.rows});
     if(buffer.length>MAX_FILE)throw Error('Backup exceeds safe size limit');
     // Exclusive create: never overwrite prior backups by accident.
-    const fd=openSync(DEST,'wx',0o600);
-    try{writeSync(fd,buffer)}finally{closeSync(fd)}
-    console.log('PASS encrypted PostgreSQL export: '+rooms.rows.length+' rooms, '+bindings.rows.length+' device bindings');
+    writeFileSync(DEST,buffer,{flag:'wx',mode:0o600});
+    console.log('PASS encrypted PostgreSQL export: '+rooms.rows.length+' rooms, '+players.rows.length+' characters');
    }catch(err){
     try{await db.query('ROLLBACK')}catch{}
     throw err;
    }
    return;
   }
+  if(inspection){
+   await current.connect();
+   await current.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
+   await guard.verifyTarget(db,current,MODE==='activate');
+   console.log(MODE==='activate'?'PASS identity generation checked, target activated':'PASS identity generation unchanged since restore');
+   return;
+  }
   if(process.env.BLOKORIA_RESTORE_CONFIRM!=='RESTORE_TO_EMPTY_DATABASE')
    throw Error('Refusing to restore without explicit BLOKORIA_RESTORE_CONFIRM=RESTORE_TO_EMPTY_DATABASE');
   const obj=decrypt(readFileSync(DEST));
   // Validate content before opening transaction. Encryption tag prevents tampering.
-  const seen=new Set(),devSeen=new Set();
+  const seen=new Set();
   for(const item of obj.rooms){
    const code=String(item.code||'').trim();
    if(!CODE.test(code)||seen.has(code))throw Error('Invalid or duplicate room code');
@@ -77,21 +90,22 @@ async function run(){
    if(!item.guest_profiles||typeof item.guest_profiles!=='object'||Array.isArray(item.guest_profiles))throw Error('Invalid profiles');
    if(!item.room_security||typeof item.room_security!=='object'||Array.isArray(item.room_security))throw Error('Invalid room security');
   }
-  for(const item of obj.deviceBindings){
-   const device=String(item.device_key||'').trim(),principal=String(item.principal_key||'').trim();
-   if(!KEY.test(device)||!KEY.test(principal)||devSeen.has(device))throw Error('Invalid identity binding');
-   devSeen.add(device);
-  }
   const players=new Set();
   for(const item of obj.players){
    const key=item.principal_key;
    if(typeof key!=='string'||!KEY.test(key)||players.has(key))throw Error('Invalid or duplicate character');
    players.add(key);
+   if(typeof item.session_epoch!=='string'||(item.session_epoch!==''&&!/^[a-f0-9-]{36}$/.test(item.session_epoch)))
+    throw Error('Invalid character incarnation');
    if(!Number.isSafeInteger(item.revision)||item.revision<0||item.revision>2147483647)throw Error('Invalid revision');
    if(!item.legacy||typeof item.legacy!=='object'||Array.isArray(item.legacy))throw Error('Invalid legacy snapshot');
    for(const room of Object.keys(item.legacy))if(!CODE.test(room))throw Error('Invalid legacy room');
-   assert.deepEqual(item.progress,economy.sanitizeProgress(item.progress),'Invalid shared progress');
+   if(!isDeepStrictEqual(item.progress,economy.sanitizeProgress(item.progress)))throw Error('Invalid shared progress');
   }
+  await current.connect();
+  current.on('error',()=>{}); // final recheck must succeed on this exact connection
+  await current.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
+  const filtered=await guard.filter(current,obj);
   await db.query('BEGIN');
   try{
    await db.query("CREATE TABLE IF NOT EXISTS blokoria_room_saves (code CHAR(6) PRIMARY KEY,world BYTEA NOT NULL CHECK(octet_length(world)=30400),guest_profiles JSONB NOT NULL DEFAULT '{}'::jsonb,created_at BIGINT NOT NULL,updated_at BIGINT NOT NULL,room_security JSONB NOT NULL DEFAULT '{}'::jsonb)");
@@ -99,9 +113,11 @@ async function run(){
    await db.query('CREATE TABLE IF NOT EXISTS blokoria_link_codes (code_hash CHAR(64) PRIMARY KEY,principal_key CHAR(64) NOT NULL,expires_at BIGINT NOT NULL)');
    await db.query(recovery.schema);
    await db.query(playerProgress.schema);
+   await db.query('LOCK TABLE blokoria_player_progress,blokoria_room_saves,blokoria_device_bindings,blokoria_link_codes,blokoria_recovery_keys IN ACCESS EXCLUSIVE MODE NOWAIT');
    const count=await db.query('SELECT (SELECT COUNT(*) FROM blokoria_player_progress) AS players,(SELECT COUNT(*) FROM blokoria_recovery_keys) AS keys,(SELECT COUNT(*) FROM blokoria_room_saves) AS rooms,(SELECT COUNT(*) FROM blokoria_device_bindings) AS devices,(SELECT COUNT(*) FROM blokoria_link_codes) AS codes');
    if(Number(count.rows[0].players)||Number(count.rows[0].keys)||Number(count.rows[0].rooms)||Number(count.rows[0].devices)||Number(count.rows[0].codes))
     throw Error('Destination database already has player data — refusing to overwrite');
+   await guard.registerTarget(db,filtered.guard);
    for(const item of obj.rooms){
     await db.query('INSERT INTO blokoria_room_saves (code,world,guest_profiles,room_security,created_at,updated_at) VALUES ($1,$2,$3::jsonb,$4::jsonb,$5,$6)',
      [item.code.trim(),Buffer.from(item.world,'base64'),JSON.stringify(item.guest_profiles),JSON.stringify(item.room_security),item.created_at,item.updated_at]);
@@ -111,16 +127,22 @@ async function run(){
      [item.device_key.trim(),item.principal_key.trim(),item.created_at]);
    }
    for(const item of obj.players){
-    await db.query('INSERT INTO blokoria_player_progress(principal_key,progress,revision,legacy) VALUES ($1,$2,$3,$4)',
-     [item.principal_key,item.progress,item.revision,item.legacy]);
+    await db.query('INSERT INTO blokoria_player_progress(principal_key,progress,revision,legacy,session_epoch) VALUES ($1,$2,$3,$4,$5)',
+     [item.principal_key,item.progress,item.revision,item.legacy,item.session_epoch]);
    }
-   // One-time pairing and recovery keys are never restored (avoid replay after rollback).
+   // No pairing or recovery secrets. A concurrent deletion or device
+   // change invalidates every write in the destination transaction.
+   await guard.recheck(current,filtered.guard);
    await db.query('COMMIT');
-   console.log('PASS restored encrypted backup into an EMPTY database: '+obj.rooms.length+' rooms, '+obj.deviceBindings.length+' bindings');
+   console.log('PASS excluded '+filtered.skipped+' obsolete characters and '+filtered.profiles+' room profiles');
+   console.log('PASS restored encrypted backup into a QUARANTINED empty database: '+obj.rooms.length+' rooms, '+obj.deviceBindings.length+' bindings');
   }catch(err){
    try{await db.query('ROLLBACK')}catch{}
    throw err;
   }
- }finally{await db.end()}
+ }finally{
+  // End the read-only transaction and release the advisory lock.
+  await Promise.allSettled([db.end(),current?.end()]);
+ }
 }
 await run();

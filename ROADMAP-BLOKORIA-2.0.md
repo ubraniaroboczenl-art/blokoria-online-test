@@ -23,7 +23,7 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 
 **Klucz ratunkowy w LAB.** Gracz, który wcześniej zapisał i aktywował jednorazowy klucz, może przywrócić postać bez pierwszego urządzenia. Stare sesje i kody parowania tracą ważność. Instrukcja i ograniczenia są w [opisie odzyskiwania](ACCOUNT-BACKUP-2.0.md).
 
-**Postęp 26.12.2026 — zaszyfrowana kopia i test odzyskania:** `encrypted-backup.mjs` eksportuje wszystkie pokoje, profile i uprawnienia oraz powiązania urządzeń w formacie AES-256-GCM z wyprowadzaniem klucza przez scrypt i może przywrócić tylko do pustej bazy po dodatkowym potwierdzeniu. `backup-roundtrip-test.mjs` w GitHub Actions przetestował eksport i odtworzenie w **oddzielnej jednorazowej bazie PostgreSQL**, odrzucenie błędnego hasła i odmowę nadpisania istniejących danych. **Prawdziwa baza Render nie została jeszcze wyeksportowana poza dostawcę; nie ma automatycznego niezależnego harmonogramu ani składowania.** Instrukcja i ograniczenia: `ACCOUNT-BACKUP-2.0.md`.
+**Szyfrowana kopia v3.** [Instrukcja eksportu i odtworzenia](ACCOUNT-BACKUP-2.0.md#kopie-zapasowe) opisuje weryfikację postaci i dostępu telefonów w aktualnej bazie głównej. Import wymaga nowej pustej bazy. GitHub Actions sprawdza również odmowę nadpisania i błędne hasło. Nie ma jeszcze automatycznej niezależnej kopii poza Render.
 
 
 **Postęp – serwerowo kontrolowane postępy (26.12.2026):** dodano `online-economy.js`, który na serwerze nalicza monety, XP, poziomy oraz surowce za faktycznie zaakceptowane kopanie, budowanie i walki z potworami; sprawdza dostępność składników przed budowaniem i wytwarzaniem przedmiotów. Stan `progress` jest zapisywany wraz z prywatnym profilem gościa w PostgreSQL. Klient online otrzymuje `adv_progress` i nie nalicza już samodzielnie nagród za bloki lub potwory; codzienne nagrody i płatne skórki są na razie zablokowane online, dopóki serwer nie kontroluje tych transakcji. Solo nadal używa dotychczasowego osobnego zapisu.
@@ -104,7 +104,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Wersja iOS, zgodność z App Store.
 - [x] Informacje „Prywatność i zapisy” w menu oraz przed wejściem online. Android 2.0-lab.3 i wersja przeglądarkowa. Pomijanie pustych wywołań rysowania postaci.
 - [x] [Usuwanie postaci online](ACCOUNT-BACKUP-2.0.md#usuwanie-postaci-online-w-lab) z aktywnej bazy w menu pokoju i z osobnej strony. Android 2.0-lab.5 i przeglądarka. Weryfikacja aktywnej sesji lub klucza ratunkowego, potwierdzenie jednorazowe, wylogowanie urządzeń, utrzymanie świata i praw innych graczy.
-- [ ] Ustalić retencję kopii i logów oraz procedurę, która po odtworzeniu starszej kopii zapobiegnie przywróceniu usuniętych profili. Zapewnić kontakt w przypadku utraty dostępu i klucza.
+- [x] [Test ochrony po usunięciu postaci](restore-after-erasure-test.mjs) obejmuje starsze archiwum v3, ponowne użycie telefonu, utratę dostępu dawnych urządzeń, równoczesne usuwanie i blokadę startu do końcowej weryfikacji.
+- [ ] Zapewnić niezależne źródło aktualnych informacji o usunięciach i dostępie na wypadek utraty bazy głównej. Ustalić retencję kopii i logów oraz kontakt po utracie urządzenia i klucza.
 - [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.

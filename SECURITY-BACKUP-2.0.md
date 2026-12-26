@@ -89,11 +89,10 @@ W panelu: https://dashboard.render.com/d/dpg-dcnfsvss728c73e7jvgg-a
 Według dokumentacji Render płatny PostgreSQL obejmuje **PITR** — możliwość odtworzenia stanu sprzed zmian. Długość okna zależy od *planu workspace*, nie od nazwy planu procesora bazy: Hobby 3 dni, Pro lub wyższy 7 dni. Eksporty logiczne na żądanie przechowywane są przez Render przez 7 dni. Nie tworzono jeszcze osobnych kopii poza Render.
 
 ### Odtwarzanie w razie awarii (procedura)
-1. Otwórz bazę w Render, zakładka **Recovery**.
-2. Wybierz **Restore database** i punkt w czasie sprzed awarii, uwzględniając ograniczenia okna odzyskania. Przywracanie tworzy NOWĄ instancję — może powodować dodatkowe opłaty. Nie uruchamiać bez zgody właściciela.
-3. Potwierdź, że odzyskane pokoje, bloki i profile są właściwe, zanim podłączysz nową bazę do gry.
-4. W usłudze gry zmień **tylko** wartość sekretnej zmiennej `BLOKORIA_DATABASE_URL` na nowy **Internal Database URL** (nigdy nie wklejaj tego URL do repozytorium lub czatu).
-5. Sprawdź wdrożenie i testy multiplayer. Dopiero po weryfikacji rozważ wyłączenie starszej bazy.
+1. Zabezpiecz dostęp do aktualnej bazy głównej i wstrzymaj zapisy. Ustal moment awarii i możliwy zakres utraty danych.
+2. Kopię PostgreSQL odtworzoną w Render z wybranego punktu w czasie (PITR) trzymaj w izolacji. Utworzenie instancji może kosztować i wymaga zgody właściciela. **Nie podłączaj gry bezpośrednio do takiej kopii.** Może przywrócić usunięte konta i dostęp ze starych telefonów. Surowa kopia może zawierać także znacznik aktywnej bazy.
+3. Użyj archiwum v3 lub wyeksportuj je z odizolowanego odtworzenia zawierającego już metadane v3 tej samej bazy. Wykonaj [import, weryfikację i aktywację](ACCOUNT-BACKUP-2.0.md#kopie-zapasowe) w nowej pustej bazie. Jako źródła aktualnych praw użyj wyłącznie rzeczywistej bieżącej bazy głównej. Jeśli jej zabrakło, wstrzymaj przywracanie. Nie zastępuj jej klonem.
+4. Dopiero po aktywacji przełącz sekret `BLOKORIA_DATABASE_URL` serwera LAB na adres wewnętrzny nowej bazy. Sprawdź stan serwera i trwałość zapisu w pokoju technicznym. Ogranicz dostęp do starych kopii do czasu ich bezpiecznego usunięcia.
 
 ### Przed większą migracją
 - W panelu bazy -> Recovery -> **Create export**. Zapisz kopię logiczną w bezpiecznym miejscu poza repozytorium.

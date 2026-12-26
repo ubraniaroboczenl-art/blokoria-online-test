@@ -7,20 +7,21 @@ const {guestKey}=require('./room-storage');
 const probe=guestKey('cd'.repeat(32)); // Disposable CI fixture, public test credential.
 const randomKey=()=>randomBytes(32).toString('hex');
 
-function scrub(security,key){
+function scrubWhere(security,exclude){
  if(!security)return;
- if(security.ownerKey===key)security.ownerKey=null;
+ if(security.ownerKey&&exclude(security.ownerKey))security.ownerKey=null;
  for(const [index,owner] of Object.entries(security.marks||{}))
-  if(owner===key)security.marks[index]=null; // keep the no-repeat-reward marker
+  if(owner&&exclude(owner))security.marks[index]=null; // keep the no-repeat-reward marker
  for(const [id,p] of Object.entries(security.plots||{})){
-  if(p.ownerKey===key)delete security.plots[id];
-  else if(p.grants)p.grants=p.grants.filter(g=>g.key!==key);
+  if(exclude(p.ownerKey))delete security.plots[id];
+  else if(p.grants)p.grants=p.grants.filter(g=>!exclude(g.key));
  }
  // Anonymous contribution per room, never shared across rooms. Do not reopen
  // a completed mission or take an offline teammate's unclaimed reward away.
  const m=security.guardians;
- if(m?.helpers)m.helpers=m.helpers.map(k=>k===key?randomKey():k);
+ if(m?.helpers)m.helpers=m.helpers.map(k=>exclude(k)?randomKey():k);
 }
+function scrub(security,key){scrubWhere(security,value=>value===key)}
 function forget(room,key){
  room.guestProfiles.delete(key);
  scrub(room,key);
@@ -75,10 +76,10 @@ async function erase(pool,proof,onDelay){
    try{
     const check=await recovery.transaction(pool,async db=>({
      ok:true,deleted:!(await db.query('SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1',[key])).rowCount
-    }));
+    }),{changesIdentity:false});
     return check.deleted;
    }catch{await new Promise(resolve=>setTimeout(resolve,750))}
   }
  }
 }
-module.exports={erase,forget,fromRecovery,probe};
+module.exports={erase,forget,fromRecovery,probe,scrubWhere};

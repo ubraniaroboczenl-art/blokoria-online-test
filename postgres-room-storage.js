@@ -69,6 +69,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    'code_hash CHAR(64) PRIMARY KEY, principal_key CHAR(64) NOT NULL, expires_at BIGINT NOT NULL)');
   await pool.query(recovery.schema);
   await pool.query(playerProgress.schema);
+  await require('./restore-guard').initialize(pool);
   await pool.query("ALTER TABLE blokoria_player_progress ADD COLUMN IF NOT EXISTS session_epoch TEXT NOT NULL DEFAULT ''");
   await pool.query('CREATE INDEX IF NOT EXISTS blokoria_link_codes_expiry_idx ON blokoria_link_codes(expires_at)');
   const {rows}=await pool.query('SELECT code FROM blokoria_room_saves');

@@ -166,27 +166,27 @@ To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł
 
 ## Kopie zapasowe
 
-### Co już jest
-- Format danych v2 w zaszyfrowanym archiwum obejmuje również salda postaci, numery wersji i dane sprzed połączenia. Import archiwum v1 odtwarza pokoje, a wspólne profile powstają przy pierwszym wejściu. Po wdrożeniu używaj aktualnego eksportera, ponieważ poprzedni pomija tabelę profili.
-- Płatny Render PostgreSQL oferuje dostępne dla planu mechanizmy **PITR** (przywracanie danych do punktu w czasie). To NIE jest niezależny backup poza dostawcą.
-- Narzędzie \`encrypted-backup.mjs\` potrafi:
-  - **export**: pobrać spójny widok pokojów, ich światów, profili, praw do działek i powiązań urządzeń; zapisać szyfrowane archiwum z **AES-256-GCM**, kluczem wyprowadzanym przez \`scrypt\` z długiego hasła;
-  - **restore**: po wyraźnym potwierdzeniu przywrócić archiwum do **pustej** bazy PostgreSQL. Odmówi nadpisania istniejących pokoi i kont.
-- Kody parowania i klucze ratunkowe są pomijane przez eksport logiczny. Po odtworzeniu użytkownicy muszą aktywować nowe klucze. Kopia zawiera powiązania urządzeń z chwili eksportu. Przed wznowieniem usługi sprawdź, czy odtworzenie nie cofnęło późniejszego wylogowania urządzeń.
-- W GitHub Actions na **wyłącznie tymczasowej bazie** wykonywany jest test pełnego szyfrowanego eksportu, odszyfrowania i przywrócenia oraz test odmowy błędnego hasła/nadpisania.
+### Zakres ochrony w wersji 3
 
-### Czego jeszcze nie ma
-- Nie wykonano niezależnego archiwum **rzeczywistej** bazy BLOKORII poza Render.
-- Nie ustawiono automatycznego harmonogramu, retencji, bezpiecznego zewnętrznego magazynu ani testów odtworzenia *produkcyjnego* archiwum.
-- **Nie przekazuj nikomu** ani nie wklejaj do GitHub/czatu prawdziwego Internal Database URL ani hasła szyfrowania.
+Eksport pobiera spójny stan map, działek, profili, sald i starszych zapisów pokojowych. Archiwum jest szyfrowane za pomocą AES-256-GCM z kluczem wyprowadzanym przez scrypt. Zawiera identyfikator bazy i wersję każdej postaci. Narzędzie odrzuca archiwa v1 i v2, które nie pozwalają potwierdzić tych informacji.
 
-### Uruchomienie przez administratora (przygotowane pod bezpieczną maszynę z dostępem do bazy)
-Zmienne: \`BLOKORIA_BACKUP_DATABASE_URL\` z połączeniem do bazy i \`BLOKORIA_BACKUP_PASSPHRASE\` z losową frazą co najmniej 24 znaków. Muszą zostać ustawione jako sekrety w środowisku wykonawczym, nie wpisane do kodu.
-- \`node encrypted-backup.mjs export /bezpieczne/miejsce/blokoria-YYYYMMDD.enc\`
-- Przeniesienie pliku do niezależnego, zaszyfrowanego magazynu, bez publicznych uprawnień.
-- Weryfikacja: nowa pusta instancja PostgreSQL (może wymagać płatnego zasobu); ustawić adres **tej nowej bazy** oraz \`BLOKORIA_RESTORE_CONFIRM=RESTORE_TO_EMPTY_DATABASE\`, a następnie \`node encrypted-backup.mjs restore /bezpieczne/miejsce/blokoria-YYYYMMDD.enc\`.
+Przy imporcie liczą się tylko postacie, które nadal istnieją w aktualnej bazie w tej samej wersji tożsamości. Założenie nowej postaci na tym samym telefonie po usunięciu poprzedniej nie przywraca jej salda. Import pomija też dawne profile pokojowe bez potwierdzonego wspólnego konta. Zachowuje teren, usuwa powiązane prawa i anonimizuje udział brakujących postaci w misji. Powiązania telefonów i blokady dostępu po odzyskaniu postaci pochodzą z bieżącej bazy. Eksport pomija tabelę powiązań, kody parowania i klucze ratunkowe. Po przełączeniu użytkownicy muszą aktywować nowe klucze.
 
-**Uwaga:** prywatny adres *Internal Database URL* Render działa wyłącznie w odpowiedniej sieci Render. Narzędzie nie jest jeszcze uruchamiane automatycznie na Render. Przed włączeniem regularnych kopii trzeba ustalić bezpieczną trasę eksportu poza usługę i retencję danych oraz uzyskać akceptację ewentualnych kosztów.
+**Ryzyko utraty postępów.** Odtworzenie cofa świat, prawa pozostałych postaci, monety i limity nagród do chwili eksportu. Nowe postacie założone później nie zostaną przeniesione. Licznik zmian obejmuje operacje usuwania, parowania i odzyskiwania, a nie każdą zmianę stanu gry. Przed przełączeniem trzeba rozliczyć późniejsze zmiany i ocenić utratę danych.
+
+### Procedura dla administratora
+
+1. Użyj chronionego środowiska w sieci z dostępem do baz. Przekaż sekrety przez zmienne środowiskowe. Nie ujawniaj adresów baz, haseł ani plików w czacie, repozytorium lub logach. Podczas eksportu ustaw `BLOKORIA_BACKUP_DATABASE_URL` na źródłową bazę LAB po aktualizacji i `BLOKORIA_BACKUP_PASSPHRASE` na losową frazę o długości co najmniej 24 znaków. Uruchom `node encrypted-backup.mjs export /secure/lab-v3.enc`. Plik musi być nowy. Przechowuj hasło oddzielnie od archiwum.
+2. Przygotuj **nową, pustą, odizolowaną bazę**. Nie uruchamiaj na niej gry. Zmień `BLOKORIA_BACKUP_DATABASE_URL` na adres tej bazy. Ustaw `BLOKORIA_CURRENT_DATABASE_URL` na adres **aktualnej, pierwotnej bazy głównej LAB** z dostępem do odczytu. Zweryfikuj jej tożsamość w panelu operatora. Kopia z wcześniejszego punktu w czasie może mieć ten sam identyfikator i pozornie poprawny licznik. Nie może służyć do sprawdzania aktualnych praw.
+3. Ustaw `BLOKORIA_RESTORE_CONFIRM=RESTORE_TO_EMPTY_DATABASE` i użyj tego samego hasła. Uruchom `node encrypted-backup.mjs restore /secure/lab-v3.enc`. Zmiana tożsamości podczas importu przerywa zapis. Po udanym imporcie baza docelowa pozostaje zablokowana dla serwera i eksportera.
+4. Sprawdź liczbę wykluczonych profili, prawa, mapy i salda w izolacji. Uruchom `node encrypted-backup.mjs verify` z oboma adresami. Ta kontrola nie odblokowuje bazy. Przy próbie testowej zakończ na tym kroku i bezpiecznie usuń dane próbne.
+5. Przy rzeczywistym przełączeniu zatrzymaj wszystkie procesy zapisujące do pierwotnej bazy, zachowując możliwość jej odczytu. Uruchom `node encrypted-backup.mjs activate` z oboma adresami. Polecenie ponawia kontrolę pod blokadą i jednokrotnie dopuszcza bazę do startu. Jeśli zmienił się licznik, wycofaj odtworzoną bazę z użycia i powtórz import do nowej. Po aktywacji nie wznawiaj zapisów w starej bazie. Uruchom jeden serwer LAB na nowej bazie, sprawdź zapis i przygotuj nowy eksport, ponieważ zmienił się identyfikator bazy.
+
+### Ograniczenia i testy
+
+Przy całkowitej utracie bieżącej bazy narzędzie odmawia importu. Potrzebny będzie niezależny aktualny rejestr zmian dostępu. Zabezpieczenie dotyczy narzędzia v3. Surowe kopie PostgreSQL i PITR wymagają [osobnej procedury](SECURITY-BACKUP-2.0.md#odtwarzanie-w-razie-awarii-procedura). Nie utworzono jeszcze niezależnej kopii rzeczywistej bazy poza Render ani harmonogramu eksportów i retencji.
+
+Na tymczasowym klastrze PostgreSQL z lokalnym `BLOKORIA_TEST_POSTGRES_URL` uruchom kolejno `node postgres-persistence-test.mjs`, `node backup-roundtrip-test.mjs` i `node restore-after-erasure-test.mjs`. Ostatni test sprawdza m.in. usunięcie podczas importu oraz między kontrolą a aktywacją.
 
 ## Następny etap
 - Logowanie za pomocą passkeys lub kont platformowych jako dodatkowa metoda odzyskiwania.
@@ -211,4 +211,4 @@ Mechanizm wymaga bazy PostgreSQL i jednego aktywnego serwera LAB. W pamięci i w
 
 Uruchom `node erase-profile-test.mjs` z `BLOKORIA_TEST_POSTGRES_URL` wskazującą lokalny klaster testowy. Test tworzy i usuwa tylko własną losową bazę. Obejmuje wycofanie zmian przy błędzie, utratę odpowiedzi COMMIT, restart, cofnięcie dostępu, odrzucone potwierdzenia, aktywne i niezaładowane pokoje, zachowanie mapy, pozostałych graczy i przyznanych nagród. Nie wywołuj prawdziwego usunięcia przy sprawdzaniu publicznego wdrożenia.
 
-**Kopie i logi.** Mechanizm nie usuwa danych z historycznych kopii ani logów hostingu. Nie wolno uruchamiać serwera na starszej odtworzonej kopii bez uwzględnienia późniejszych żądań usunięcia. Przed wydaniem sklepowym trzeba ustalić terminy, zasady obsługi wniosków oraz przetestować ochronę przed przywróceniem usuniętych danych z kopii. Nie ma jeszcze automatycznego mechanizmu takiej ochrony.
+**Kopie i logi.** Usunięcie postaci nie kasuje historycznych archiwów ani logów hostingu. [Import v3](#kopie-zapasowe) sprawdza tożsamości przed dopuszczeniem odtworzonej bazy do gry. Nadal trzeba ustalić okresy przechowywania i zasady obsługi wniosków.
