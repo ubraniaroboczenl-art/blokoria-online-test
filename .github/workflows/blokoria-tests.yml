@@ -97,6 +97,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-balance
       - name: Two hunters and a lost assist response
         run: CHROMIUM="$(command -v google-chrome)" python -u duo-browser-test.py
+      - name: Shared hunt and Guardians bonus through two disconnects
+        run: CHROMIUM="$(command -v google-chrome)" python -u duo-browser-test.py --guardians
 
   postgres:
     name: PostgreSQL restart recovery

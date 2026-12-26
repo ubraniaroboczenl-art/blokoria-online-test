@@ -584,7 +584,10 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 #battleResult[data-defeat=true]{border-color:#f5be7d;color:#fff4d8;top:39%;max-width:min(88vw,312px)}
 #battleResult[data-defeat=true] b{color:#ffcb98}
 #battleResult small{display:block;color:#a6e8df;margin-top:3px;font-size:12px}
-#battleResult small:empty{display:none}
+#battleResult small:empty,#battleResult b:empty,#guardianResult:empty{display:none}
+#guardianResult{color:#ffdf88;padding:5px 0 0;margin-top:5px;border-top:1px solid #497080;font-size:13px}
+#guardianResult strong{display:block;color:#ffefb8}
+@media (orientation:portrait) and (min-height:820px){#battleResult:has(#guardianResult:not(:empty)){top:39.5%}}
 #battleResult b{display:block;color:#89f4dd;font-size:13px;margin-bottom:3px}
 @media(orientation:landscape) and (max-height:550px){
  #battleResult[data-defeat=true]{top:34%;max-width:min(45vw,300px)}
@@ -626,7 +629,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
   <span class="direction"><strong id="compassGoal"></strong><span id="compassHint"></span></span>
  </button>
  <button id="maneHud" hidden disabled aria-live="polite"><strong></strong><small></small></button>
- <div id="battleResult" role="status" hidden><b>✓ Połączono · Wynik walki</b><span></span><small></small></div>
+ <div id="battleResult" role="status" hidden><b>✓ Połączono · Wynik walki</b><span></span><small></small><div id="guardianResult"></div></div>
  <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
  <div class="hotbar" id="hotbar" aria-label="Ekwipunek"></div>
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
@@ -1571,6 +1574,27 @@ function redeemDeviceLink(recovering){
 const reconnect={locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
 let lastBattleId=null,battleTimer;
 function groupHunt(m){return m.hunt?.role==='assist'||m.hunt?.role==='finish'}
+function displayResult(result){
+ result.hidden=false;
+ clearTimeout(battleTimer);
+ battleTimer=setTimeout(()=>{result.hidden=true},6500);
+}
+function confirmGuardian(m){
+ if(!m.guardianId||journey.guardian?.id!==m.guardianId)return;
+ emitOnline({type:'guardian_ack',guardianId:m.guardianId});
+ if(journey.guardian.shown)return;
+ journey.guardian.shown=true;
+ const result=$('#battleResult'),banner=$('#guardianResult');
+ if(result.hidden){
+  result.dataset.defeat='false';
+  for(const item of result.querySelectorAll('b,span,small'))item.textContent='';
+ }
+ $('#toast').classList.remove('visible');
+ const label=document.createElement('strong');
+ label.textContent='🛡️ Strażnicy obozu';
+ banner.replaceChildren(label,'+'+journey.guardian.coins+' monet · +'+journey.guardian.xp+' XP');
+ displayResult(result);
+}
 function confirmBattle(m){
  if(!online.active||typeof m.battleId!=='string'||!m.battleId)return;
  emitOnline({type:'battle_ack',battleId:m.battleId});
@@ -1580,6 +1604,7 @@ function confirmBattle(m){
  if(m.type!=='battle_return'&&!loss&&!groupHunt(m))return;
  const result=$('#battleResult');
  $('#toast').classList.remove('visible');
+ if(result.hidden||m.type!=='battle_return')$('#guardianResult').replaceChildren();
  result.dataset.defeat=String(!!loss);
  result.querySelector('b').textContent=loss?
   (m.type==='battle_return'?'✓ Połączono · Powrót do obozu':'Powrót do obozu'):'✓ Połączono · Wynik walki';
@@ -1595,9 +1620,7 @@ function confirmBattle(m){
   result.querySelector('small').textContent=h.cost?
     'Energia −'+h.cost+' ⚡  ·  Ryzyko po walce '+h.risk+' 🪙':'Potrzebujesz 5 energii';
  }
- result.hidden=false;
- clearTimeout(battleTimer);
- battleTimer=setTimeout(()=>{result.hidden=true},6500);
+ displayResult(result);
 }
 function showSaveDelay(delayed){
  const warning=$('#saveWarning');
@@ -1874,7 +1897,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true,groupHunt:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true,groupHunt:true,guardianReceipt:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -1963,6 +1986,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'mission_state':{
    if(!online.active)break;
    online.mission=m;updateMission();
+   if(m.paidNow&&journey.guardian)break;
    if(m.paidNow)toast('🏆 Strażnicy obozu! +'+m.bonus.coins+' monet i +'+m.bonus.xp+' XP');
    else if(m.finished)toast('🛡️ Drużyna obroniła obóz!');
    break}
@@ -2000,6 +2024,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'adv_progress':{
    if(!online.active)break;
    journeyUpdate(journey,m);
+   confirmGuardian(m);
    renderJourney();
    if(Number.isSafeInteger(m.coins)&&m.coins>=0)coins=m.coins;
    if(Number.isSafeInteger(m.xp)&&m.xp>=0)xp=m.xp;
@@ -2842,9 +2867,17 @@ function journeyUpdate(j,m){
  if(!e||![m.coins,m.xp,e.day,e.packs,e.left,e.rules?.pack].every(n=>Number.isSafeInteger(n)&&n>=0))return;
  const prev=j.before;
  j.before={coins:m.coins,xp:m.xp,day:e.day,left:e.left,packs:e.packs};
- if(!prev){j.first=m.coins;return}
- let delta=m.coins-prev.coins;
- let gain=m.xp-prev.xp;
+ // Server reports only the paid amount, including at the currency cap.
+ // An initial payout for an earlier contribution can arrive on first entry.
+ const bonus=m.guardianBonus;
+ let reward=null;
+ if(m.guardianId&&!j.guardian&&bonus&&[bonus.coins,bonus.xp].every(n=>Number.isSafeInteger(n)&&n>=0)){
+  reward=j.guardian={id:m.guardianId,coins:bonus.coins,xp:bonus.xp};
+  j.earned+=reward.coins;j.xp+=reward.xp;
+ }
+ if(!prev){j.first=m.coins-(reward?.coins||0);return}
+ let delta=m.coins-prev.coins-(reward?.coins||0);
+ let gain=m.xp-prev.xp-(reward?.xp||0);
  // Only reclassify the server-confirmed deduction. Another room can
  // have changed the same wallet during the interruption.
  if(m.lossId&&m.lossId!==j.lastLossId){
@@ -2930,6 +2963,7 @@ function renderJourney(){
   <div class="journey-money">
    <div><strong>Bilans wyprawy</strong><b id="journeyNet" class="${net<0?'minus':''}">${signed(net)} 🪙</b></div>
    ${row('Zdobyte monety','+'+j.earned,'journeyEarned')}
+   ${j.guardian?row('W tym Strażnicy obozu','+'+j.guardian.coins+' 🪙 · +'+j.guardian.xp+' XP','journeyGuardian'):''}
    ${row('Wydatki',signed(-j.spent),'journeySpent')}
    ${row('Straty po porażkach',signed(-j.lost),'journeyLost')}
    ${j.assists||j.finishes?row('Asysty',j.assists,'journeyAssists')+row('Ostatnie ciosy w grupie',j.finishes,'journeyFinishes'):''}

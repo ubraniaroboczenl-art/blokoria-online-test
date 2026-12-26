@@ -117,3 +117,29 @@ for(const delivered of [true,false]){
   assert.equal(trip.before.coins,trip.first+trip.earned+trip.other);
 }
 console.log('PASS assist, quest plus final blow, linked device and repeated hunt snapshots');
+
+for(const delivered of ['none','hunt','both']){
+ const trip=newJourney(),start=economy.state({});
+ const hunt={role:'assist',totalCoins:12,totalXp:9,cost:5,day:start.energy.day};
+ const win={...start,coins:37,xp:9,energy:{...start.energy,left:95},hunt,huntId:'hunt'};
+ const bonus={guardianId:'mission',guardianBonus:{coins:40,xp:25}};
+ update(trip,start);
+ if(delivered!=='none')update(trip,{...win,activity:'play'});
+ if(delivered==='both')update(trip,{...start,energy:win.energy,coins:77,xp:34,activity:'play',...bonus});
+ // Only the mission acknowledgement was lost in the last case.
+ const returned={...start,energy:win.energy,coins:69,xp:34,...bonus,
+                 ...(delivered==='both'?{}:{hunt,huntId:'hunt'})};
+ update(trip,returned);
+ update(trip,returned);
+ assert.deepEqual([trip.earned,trip.xp,trip.used,trip.assists,trip.other],[52,34,5,1,-8]);
+ assert.equal(trip.before.coins,trip.first+trip.earned+trip.other);
+}
+{
+ const start=economy.state({}),paid={...start,coins:65,xp:25},late=newJourney(),linked=newJourney();
+ update(late,{...paid,guardianId:'late',guardianBonus:{coins:40,xp:25}});
+ assert.deepEqual([late.first,late.earned,late.xp,late.before.coins],[25,40,25,65]);
+ update(linked,start);
+ update(linked,paid);
+ assert.deepEqual([linked.earned,linked.xp,linked.other,linked.guardian],[0,0,40,undefined]);
+}
+console.log('PASS Guardians bonus and hunt, partial delivery, linked wallet, late entry and repeats');

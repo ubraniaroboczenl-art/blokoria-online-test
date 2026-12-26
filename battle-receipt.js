@@ -1,5 +1,5 @@
 'use strict';
-// Transient delivery of an already settled fight. No profile, currency or
+// Transient delivery of a settled fight or mission. No profile, currency or
 // inventory writes. Keys are server-validated room/device/identity bindings.
 const {randomUUID}=require('node:crypto');
 const pending=new Map();

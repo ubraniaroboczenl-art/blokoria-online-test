@@ -111,3 +111,28 @@ function report(p) {
   );
   console.log('PASS old saves import without a claim and impossible counters do not grant an award');
 }
+
+{
+ const r=room(),a=join(r,'a'),b=join(r,'b');
+ a.guardianTag='guardian:one';b.guardianTag='guardian:two';
+ Object.assign(a.profile.progress,{coins:999993,xp:999997});
+ supply(r,a,b);
+ const sent=[];
+ mission.record(r,'defeated',[b],(member,msg,kind,privateFields)=>{
+   if(msg.type==='adv_progress')sent.push({member,privateFields});
+ });
+ assert.equal(sent.length,2);
+ const first=mission.resume(a.guardianTag,true),second=mission.resume(b.guardianTag,true);
+ assert.deepEqual(first.guardianBonus,{coins:7,xp:3});
+ assert.deepEqual(second.guardianBonus,{coins:40,xp:25});
+ assert.notEqual(first.guardianId,second.guardianId);
+ assert.deepEqual(sent.find(s=>s.member===a).privateFields,first);
+ assert.equal(mission.settle(a,a.profile.progress),null);
+ assert.deepEqual(mission.resume(a.guardianTag,true),first);
+ assert.equal(mission.resume('guardian:elsewhere',true),null);
+ assert.equal(mission.resume(a.guardianTag,false),null);
+ assert.equal(mission.resume(a.guardianTag,true),null);
+ assert.deepEqual(mission.resume(b.guardianTag,true),second);
+ mission.resume(b.guardianTag,false);
+}
+console.log('PASS private Guardians payouts use actual credited amounts and survive only verified returns');

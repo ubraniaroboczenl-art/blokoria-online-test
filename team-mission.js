@@ -2,6 +2,7 @@
 // One shared expedition per room. Only accepted actions from the game server
 // reach record(). The browser never supplies the counters, participants or prize.
 const economy = require('./online-economy');
+const receipts = require('./battle-receipt');
 const GOALS = Object.freeze({ mined: 8, placed: 6, defeated: 1 });
 const KEY = /^[a-f0-9]{64}$/;
 const known = (key) => typeof key === 'string' && KEY.test(key);
@@ -31,6 +32,23 @@ function online(room) {
 function grant(room, key, progress) {
   const m = ensure(room);
   return !!progress && complete(m) && m.helpers.includes(key) && economy.awardGuardians(progress);
+}
+
+// A fight and the mission can finish in the same tick. Keep their delivery
+// acknowledgements separate, even when both belong to the same device.
+function settle(member, progress) {
+  if (!progress) return null;
+  const { coins, xp } = progress;
+  if (!grant(member.room, member.guestKey, progress)) return null;
+  if (!member.guardianTag) return {};
+  const guardianBonus = { coins: progress.coins - coins, xp: progress.xp - xp };
+  const { battleId } = receipts.record(member.guardianTag, '', { guardianBonus });
+  return { guardianId: battleId, guardianBonus };
+}
+
+function resume(tag, returning) {
+  const item = receipts.onEntry(tag, returning);
+  return item ? { guardianId: item.battleId, guardianBonus: item.guardianBonus } : null;
 }
 
 // Send only counts and information about the recipient's own participation.
@@ -73,12 +91,13 @@ function record(room, kind, actors, send) {
     paid = new Set();
   if (finished)
     for (const member of room.members) {
-      if (grant(room, member.guestKey, member.profile?.progress)) {
+      const reward = settle(member, member.profile?.progress);
+      if (reward) {
         paid.add(member);
-        send(member, economy.state(member.profile));
+        send(member, economy.state(member.profile), 'play', reward);
       }
     }
   sync(room, send, { finished, paid });
   return true;
 }
-module.exports = { decode, grant, sync, record };
+module.exports = { decode, grant, sync, record, settle, resume };

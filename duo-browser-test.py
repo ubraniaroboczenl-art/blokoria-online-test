@@ -5,9 +5,12 @@ import os
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import tempfile
 from urllib.request import urlopen
 from playwright.async_api import async_playwright, expect
+
+GUARDIANS = "--guardians" in sys.argv
 
 async def run(browser, url, delayed):
     events=[[],[]]
@@ -36,13 +39,22 @@ async def run(browser, url, delayed):
         if os.getenv('TRIP_SHOTS'):
             await page.screenshot(path=str(Path(os.environ['TRIP_SHOTS'])/(name+'.png')))
     a,b=await asyncio.gather(player(0,delayed),player(1,url))
-    await a.tap('#onlineCreate')
+    if GUARDIANS:
+        await a.fill('#onlineCode','ABC123')
+        await a.tap('#onlineJoin')
+    else:
+        await a.tap('#onlineCreate')
     await expect(a.locator('#missionOpen')).to_be_visible(timeout=30000)
     code=messages(0,'welcome')[0]['code']
     await b.fill('#onlineCode',code)
     await b.tap('#onlineJoin')
     await expect(b.locator('#missionOpen')).to_be_visible(timeout=30000)
     print('Joined', [messages(i,'adv_progress')[0]['coins'] for i in range(2)],flush=True)
+    if GUARDIANS:
+        await b.tap('#missionOpen')
+        await expect(b.locator('#missionCard')).to_contain_text('6 / 6')
+        await shot(b,'goals')
+        await b.tap('#missionBack')
     async def forest(p):
         await p.tap('#missionOpen')
         await p.tap('#missionForest')
@@ -64,8 +76,12 @@ async def run(browser, url, delayed):
     await b.tap('#mine')
     await expect(a.locator('#returnTitle')).to_contain_text('Połączenie przerwane',timeout=8500)
     await expect(b.locator('#battleResult')).to_contain_text('Ostatni cios')
+    if GUARDIANS:
+        await expect(b.locator('#guardianResult')).to_contain_text('+40 monet · +25 XP')
     await asyncio.gather(shot(a,'lost'),shot(b,'finish'))
     await expect(a.locator('#battleResult')).to_be_visible(timeout=22000)
+    if GUARDIANS:
+        await expect(a.locator('#guardianResult')).to_contain_text('+40 monet · +25 XP')
     await shot(a,'assist')
     print('Recovered',await a.locator('#battleResult').inner_text(),flush=True)
     await expect(a.locator('#battleResult')).to_contain_text('Asysta')
@@ -81,16 +97,30 @@ async def run(browser, url, delayed):
     returns=messages(0,'battle_return')
     assert len(returns)==2 and len({m['battleId'] for m in returns})==1
     assert all(m['hunt']['role']=='assist' for m in returns) and not messages(1,'battle_return')
-    for i,(before,after) in enumerate([((25,0,100,0),(37,9,95,1)),((68,52,80,0),(80,61,75,1))]):
+    expected=[[(25,0,100,0),(37,9,95,1)],[(68,52,80,0),(80,61,75,1)]]
+    if GUARDIANS:
+        expected[0][-1]=(77,34,95,1)
+        expected[1].append((120,86,75,1))
+        ids=[[m['guardianId'] for m in messages(i,'adv_progress') if 'guardianId' in m] for i in range(2)]
+        assert len(ids[0])==2 and ids[0][0]==ids[0][1] and len(ids[1])==1 and ids[0][0]!=ids[1][0]
+        await a.tap('#missionOpen')
+        await expect(a.locator('#missionCard')).to_contain_text('Premia odebrana')
+        await shot(a,'won')
+        await a.tap('#missionBack')
+    for i in range(2):
         assert [m['code'] for m in messages(i,'welcome')]==[code]*(3 if i==0 else 1)
         states=[(m['coins'],m['xp'],m['energy']['left'],m['stats']['defeated']) for m in messages(i,'adv_progress')]
-        assert [v for k,v in enumerate(states) if not k or v!=states[k-1]]==[before,after],states
+        assert [v for k,v in enumerate(states) if not k or v!=states[k-1]]==expected[i],states
+        assert messages(i,'mission_state')[-1]['complete']==GUARDIANS
         assert messages(i,'mission_state')[-1]['defeated']==1
     async def summary(p,name,assist,start):
         await p.tap('#openMenu')
         await p.tap('#openJourney')
-        for field,value in dict(Assists=assist,Finishes=1-assist,Earned='+12',XP='+9',Used='5 ⚡',
-                                First=f'{start} 🪙',Balance=f'{start+12} 🪙').items():
+        coins,xp=(52,34) if GUARDIANS else (12,9)
+        if GUARDIANS:
+            await expect(p.locator('#journeyGuardian')).to_have_text('+40 🪙 · +25 XP')
+        for field,value in dict(Assists=assist,Finishes=1-assist,Earned=f'+{coins}',XP=f'+{xp}',Used='5 ⚡',
+                                First=f'{start} 🪙',Balance=f'{start+coins} 🪙').items():
             await expect(p.locator('#journey'+field)).to_have_text(str(value))
         await expect(p.locator('#journeyOther')).to_have_count(0)
         await shot(p,name)
@@ -106,12 +136,17 @@ async def main():
         env=dict(os.environ,PORT=str(port),BLOKORIA_DATA_DIR=directory,BLOKORIA_DATABASE_URL='',BLOKORIA_REGISTRY_URL='')
         subprocess.run(['node','-e',"""
           const {guestKey}=require('./room-storage'),{freshProgress}=require('./online-economy');
+          if(process.argv[1]==='guardians'){
+            const world=Buffer.from(require('./world-generator').createWorld()).toString('base64');
+            const guardians={mined:8,placed:6,defeated:0,helpers:[guestKey('ab'.repeat(32)),guestKey('cd'.repeat(32))]};
+            require('fs').writeFileSync(process.env.BLOKORIA_DATA_DIR+'/ABC123.json',JSON.stringify({code:'ABC123',version:1,world,security:{guardians}}));
+          }
           const a=freshProgress(),b=freshProgress();
           b.gear={blade:1};b.coins=68;b.xp=52;
           b.expedition={day:Math.floor(Date.now()/86400000),left:80,packs:0,loot:0};
           const players={[guestKey('ab'.repeat(32))]:a,[guestKey('cd'.repeat(32))]:b};
           require('fs').writeFileSync(process.env.BLOKORIA_DATA_DIR+'/player-progress.json',JSON.stringify(players));
-        """],env=env,check=True)
+        """, "guardians" if GUARDIANS else "hunt"],env=env,check=True)
         server=subprocess.Popen(['node','server.js'],env=env)
         relay=None
         try:
@@ -137,6 +172,7 @@ async def main():
             server.wait(timeout=12)
         saved=json.loads((Path(directory)/'player-progress.json').read_text())
         result=sorted((p['coins'],p['xp'],p['expedition']['left'],p['stats']['defeated']) for p in saved.values())
-        assert result==[(37,9,95,1),(80,61,75,1)],result
+        assert result==([(77,34,95,1),(120,86,75,1)] if GUARDIANS else [(37,9,95,1),(80,61,75,1)]),result
+        assert all(bool(player.get('guardiansClaimed'))==GUARDIANS for player in saved.values())
         print('PASS two hunters, two reconnects, one settlement per player',result)
 asyncio.run(main())

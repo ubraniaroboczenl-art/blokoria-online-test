@@ -51,7 +51,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-23';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-24';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -179,7 +179,10 @@ async function enter(ws,room,nick,token,expectedTag){
  room.members.add(ws);
  send(ws,{type:'welcome',...(ws.trialClient?{continued,trialClock:true,trialPause:!!roomStore.enabled}:{}),nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
- const paid=mission.grant(room,key,progress);
+ const guardianTag=resumeTag?'guardian:'+resumeTag:null;
+ ws.guardianTag=ws.guardianClient?guardianTag:null;
+ const pendingBonus=mission.resume(guardianTag,!!expectedTag&&ws.guardianClient);
+ const paid=mission.settle(ws,progress);
  // Pair the missed result with the returning device's first balance only.
  // Never copy this room's receipt into a linked device's journey.
  let recovered=null;
@@ -187,9 +190,10 @@ async function enter(ws,room,nick,token,expectedTag){
   recovered={lossId:receipt.battleId,recoveredLoss:receipt.defeat.loss};
  if(ws.journeyClient&&receipt?.hunt)
   recovered={huntId:receipt.battleId,hunt:receipt.hunt};
+ if(paid||pendingBonus)recovered={...recovered,...(paid||pendingBonus)};
  function initialState(peer,data){
   if(peer!==ws||data.type!=='adv_progress')return send(peer,data);
-  if(paid)return sendAction(peer,data,'play',recovered);
+  if(paid)return sendAction(peer,data,ws.guardianTag?'sync':'play',recovered);
   send(peer,recovered?{...data,...recovered}:data);
  }
  adventure.onEnter(ws,room,initialState,progress);
@@ -382,6 +386,7 @@ wss.on('connection',ws=>{
    ws.journeyClient=m.journey===true;
    ws.battleClient=m.battleReceipt===true;
    ws.huntClient=m.groupHunt===true;
+   ws.guardianClient=ws.journeyClient&&m.guardianReceipt===true;
    ws.trialClient=ws.heartClient&&ws.maneClient&&m.trial===true;
   }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
@@ -487,6 +492,7 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='guardian_ack')return battleReceipt.acknowledge(ws.guardianTag,m.guardianId);
   if(m.type==='battle_ack')return battleReceipt.acknowledge(ws.battleTag,m.battleId);
   if(m.type==='safety_list')return safetyState(ws);
   if(['safety_report','safety_block','safety_unblock','safety_appeal'].includes(m.type))return changeSafety(ws,m,now);

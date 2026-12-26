@@ -202,10 +202,10 @@ async function testSharedProgress(){
 async function testMission(){
  const keys=Array.from({length:4},()=>randomBytes(32).toString('hex'));
  const peers=[];
- async function connect(i,code){
+ async function connect(i,code,receipts=false){
   const peer=await Client.connect();
   peers.push(peer);
-  peer.send({type:code?'join':'create',nick:'Guard'+i,guestToken:keys[i],code});
+  peer.send({type:code?'join':'create',nick:'Guard'+i,guestToken:keys[i],code,journey:receipts,guardianReceipt:receipts});
   const welcome=await peer.until('welcome');
   const progress=await peer.until('adv_progress'),state=await peer.until('mission_state');
   assert.ok(!JSON.stringify(state).includes(storage.guestKey(keys[i])));
@@ -254,18 +254,32 @@ async function testMission(){
   assert.deepEqual(await watcher.peer.until('adv_progress'),watcher.progress);
   await stop();
   await start();
-  const elsewhere=await connect(0);
+  // A genuinely linked device watches the wallet in a different room.
+  const source=await connect(0);
+  source.peer.send({type:'link_issue'});
+  const pairing=await source.peer.until('link_code');
+  const linked=await Client.connect(),token=randomBytes(32).toString('hex');
+  peers.push(linked);
+  linked.send({type:'link_redeem',code:pairing.code,guestToken:token});
+  await linked.until('link_redeemed');
+  linked.send({type:'create',guestToken:token,nick:'Other',journey:true,guardianReceipt:true});
+  await linked.until('welcome');
+  const elsewhere={peer:linked,progress:await linked.until('adv_progress')};
   assert.deepEqual(elsewhere.progress,mined);
-  const late=await connect(0,a.code);
+  const late=await connect(0,a.code,true);
   assert.ok(late.state.complete&&late.state.paidNow&&late.state.helped);
   assert.equal(late.progress.coins,mined.coins+40);
   assert.equal(late.progress.xp,mined.xp+25);
-  assert.deepEqual(await elsewhere.peer.until('adv_progress'),late.progress);
+  const {guardianBonus,guardianId,activity,...shared}=late.progress;
+  assert.ok(guardianId&&activity==='sync');
+  assert.deepEqual(guardianBonus,{coins:40,xp:25});
+  assert.deepEqual(await elsewhere.peer.until('adv_progress'),shared);
+  assert.deepEqual(await source.peer.until('adv_progress'),shared);
   await stop();
   await start();
   const replay=await connect(0,a.code);
   assert.ok(replay.state.complete&&!replay.state.paidNow);
-  assert.deepEqual(replay.progress,late.progress);
+  assert.deepEqual(replay.progress,shared);
   console.log('PASS Guardians mission survives three restarts, grants once to each active player, syncs late reward across rooms and excludes spectators');
  }finally{
   for(const p of peers)p.close();

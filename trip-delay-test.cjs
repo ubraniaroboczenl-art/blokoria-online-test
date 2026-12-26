@@ -50,12 +50,17 @@ function interrupt(target, mode) {
     req.pipe(call);
   });
   const wss = new WebSocketServer({server, path:'/ws',perMessageDeflate:false});
+  let loseGuardianAck=mode==='assist';
   const defeat=mode==='defeat'||mode==='balance';
   let cut=false, loseAck=mode==='reward'||mode==='assist'||defeat;
   wss.on('connection',client=>{
     const real=new WebSocket('ws://127.0.0.1:'+target+'/ws');
     let hits=0, withheld=false;
     client.on('message',msg=>{
+      if(loseGuardianAck && JSON.parse(msg).type==='guardian_ack'){
+        loseGuardianAck=false;
+        return;
+      }
       if(loseAck && JSON.parse(msg).type==='battle_ack'){
         loseAck=false;
         return;
