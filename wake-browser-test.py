@@ -146,6 +146,24 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         page.wait_for_timeout(3000)
         assert requests.count('create') == 2
         print('PASS lost welcome, no duplicate room creation')
+        # Reloading triggers two automatic saves. Neither may overwrite a
+        # different solo world just imported or resurrect a deleted one.
+        page.reload()
+        saved = json.loads(page.evaluate("localStorage.getItem('blokoria_save_v1')"))
+        saved['coins'] = 77
+        page.once('dialog', lambda d: d.accept())
+        with page.expect_navigation(wait_until='load', timeout=20000):
+            page.locator('#saveFileInput').set_input_files({
+                'name': 'solo.json', 'mimeType': 'application/json',
+                'buffer': json.dumps(saved).encode(),
+            })
+        expect(page.locator('#coins')).to_contain_text('77')
+        page.once('dialog', lambda d: d.accept())
+        with page.expect_navigation(wait_until='load', timeout=20000):
+            page.locator('#resetWorld').evaluate('button => button.click()')
+        expect(page.locator('#startGame')).to_contain_text('ROZPOCZNIJ')
+        expect(page.locator('#coins')).to_contain_text('25')
+        print('PASS solo import and reset survive pagehide')
         assert not errors, errors
     finally:
         proc.send_signal(signal.SIGCONT)

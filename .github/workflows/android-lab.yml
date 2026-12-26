@@ -23,5 +23,20 @@ jobs:
         run: |
           bash android-lab/build.sh
           bash android-lab/tests/build.sh
-      - name: Exercise offline WebGL and LAB room in Android 15
-        run: bash android-lab/tests/emulator.sh
+      - name: Download Android 15 emulator
+        run: bash android-lab/tests/emulator.sh prepare
+      - name: Boot the virtual phone
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh boot
+      - name: Install game and instrumentation
+        timeout-minutes: 2
+        run: bash android-lab/tests/emulator.sh install
+      - name: Test offline WebGL and solo persistence
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh solo
+      - name: Join LAB room and resume
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh online
+      - name: Diagnostics and cleanup
+        if: always()
+        run: bash android-lab/tests/emulator.sh finish

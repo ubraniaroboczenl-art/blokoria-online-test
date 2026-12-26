@@ -1,36 +1,54 @@
 #!/usr/bin/env bash
-# Run only inside a fresh CI emulator, never on a connected user's phone.
+# Each phase runs on the same disposable Linux runner. Never target a phone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+: "${RUNNER_TEMP:?Use the CI runner}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-image="system-images;android-35;google_apis;x86_64"
-sdkmanager "$image" "emulator" > "$RUNNER_TEMP/sdk.log"
-echo no | avdmanager create avd --name blokoria_ci --package "$image" --device pixel_6 --force
-emulator -avd blokoria_ci -port 5554 -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -memory 3072 >"$RUNNER_TEMP/emulator.log" 2>&1 &
-emu=$!
 export ANDROID_SERIAL=emulator-5554
-trap 'kill "$emu" 2>/dev/null || true' EXIT
-trap 'tail -35 "$RUNNER_TEMP/emulator.log"; adb logcat -d -t 350 AndroidRuntime:E chromium:E "*:S" | tail -65' ERR
-timeout 150 adb wait-for-device
-for i in {1..100}; do
-  if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
-  sleep 2
-done
-adb shell input keyevent 82
-adb shell wm size 720x1440
-adb shell wm density 300
-adb install -r out/BLOKORIA-2.0-LAB.apk
-adb install -r out/tests.apk
-run_game_test() {
-  adb shell am instrument -w -e mode "$1" pl.blokoria.lab.tests/.LabTest | tee "$RUNNER_TEMP/test-$1.log"
-  grep -Fq "PASS-$1" "$RUNNER_TEMP/test-$1.log"
-}
-adb shell svc wifi disable
-adb shell svc data disable
-sleep 3
-run_game_test solo
-adb shell am force-stop pl.blokoria.lab
-adb shell svc wifi enable
-adb shell svc data enable
-sleep 10
-run_game_test online
+case "$1" in
+  prepare)
+    image="system-images;android-35;google_apis;x86_64"
+    timeout 240 sdkmanager "$image" "emulator" > "$RUNNER_TEMP/sdk.log"
+    echo no | timeout 30 avdmanager create avd --name blokoria_ci --package "$image" --device pixel_6 --force
+    emulator -accel-check
+    ;;
+  boot)
+    adb start-server
+    nohup emulator -avd blokoria_ci -port 5554 -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader -memory 3072 \
+      >"$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+    emu=$!
+    for i in {1..80}; do
+      kill -0 "$emu"
+      if [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then exit 0; fi
+      sleep 2
+    done
+    exit 1
+    ;;
+  install)
+    adb shell input keyevent 82
+    adb shell wm size 720x1440
+    adb shell wm density 300
+    timeout 45 adb install -r out/BLOKORIA-2.0-LAB.apk
+    timeout 45 adb install -r out/tests.apk
+    ;;
+  solo|online)
+    if [[ "$1" == solo ]]; then
+      adb shell svc wifi disable
+      adb shell svc data disable
+      sleep 3
+    else
+      adb shell am force-stop pl.blokoria.lab
+      adb shell svc wifi enable
+      adb shell svc data enable
+      sleep 10
+    fi
+    timeout 185 adb shell am instrument -w -e mode "$1" pl.blokoria.lab.tests/.LabTest | tee "$RUNNER_TEMP/test-$1.log"
+    grep -Fq "PASS-$1" "$RUNNER_TEMP/test-$1.log"
+    ;;
+  finish)
+    tail -30 "$RUNNER_TEMP/emulator.log" || true
+    timeout 8 adb logcat -d -t 800 AndroidRuntime:E chromium:E '*:S' | tail -65 || true
+    timeout 8 adb emu kill || true
+    ;;
+  *) exit 2 ;;
+esac
