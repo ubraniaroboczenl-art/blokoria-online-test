@@ -92,6 +92,31 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .mission-buttons button{flex:1;margin:0;padding:12px 5px;font-size:14px}
 @media(max-width:355px){.mission-head{padding-bottom:54px}.mission-goal label{font-size:12px}#missionCard{padding:0 13px}.mission-goal{gap:7px}}
 @media(max-height:500px){.mission-head{padding:10px 18px 26px}.mission-head svg{width:55%;left:auto}.tool #missionOpen{padding:4px}}
+.tool #openShop.low{border-color:#ffcd70;color:#ffe4a0;background:#3c3425}
+#panel:has(#energyPanel){max-width:412px;padding:16px;max-height:90dvh}
+#energyPanel{text-align:left;font-variant-numeric:tabular-nums}
+.energy-heading,.energy-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.energy-heading h2{margin:0;color:#fff0c6;font-size:23px}
+.energy-heading b{color:#ffdc89;font-size:15px}
+.energy-meter{margin-top:14px;padding:14px;border:1px solid #6be4bf65;border-radius:15px;background:linear-gradient(125deg,#194a4c,#133441)}
+.energy-meter strong{font-size:24px;color:#a6f7d8}
+.energy-meter span,.energy-offer small{font-size:12px;color:#c8e3e7}
+.energy-strip{background:#0b2836;border-radius:6px;position:relative;overflow:hidden;height:13px;margin:9px 0}
+.energy-strip div{height:100%;background:linear-gradient(90deg,#35bbab,#b3f6b6)}
+.energy-strip::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 3px),#133743 calc(10% - 3px) 10%)}
+.energy-table{margin:10px 0}
+.energy-table .energy-line{padding:7px 0;font-size:13px;border-bottom:1px solid #dfeffa20}
+.energy-table b{color:#b3f7de}
+#energyPanel p{font-size:13px;line-height:1.45;margin:8px 0}
+.energy-risk,.energy-offer{padding:12px 13px;border-radius:13px;margin:10px 0;font-size:14px}
+.energy-risk{background:#ffbb5b12;border-left:3px solid #edba79}
+.energy-risk strong{color:#ffd799}
+.energy-offer{border:1px solid #8cc9cf55;background:#0b2335}
+#energyPanel .energy-offer p{color:#ffe0a2}
+#energyPanel .energy-risk p{margin-bottom:0}
+#energyPanel button,#energyBack{display:block;width:100%;font-size:14px;margin:10px 0 0;padding:12px}
+#energyPanel button:disabled{opacity:.65}
+#energyPanel .energy-message{color:#abf6dc;font-weight:650}
 </style>
 </head>
 <body>
@@ -189,7 +214,7 @@ function lostTarget(){
 const creatureNames={goblin:'Goblin',golem:'Golem',slime:'Szlam',boss:'Boss'};
 function combatTarget(m){
  const fighters=m.fighters||[],mine=fighters.includes(online.id);
- const label=mine?'Twój cios ✓':'Użyj ATAK';
+ const label=online.energy?.left<5?'Bez monet i XP':mine?'Twój cios ✓':'Użyj ATAK';
  return (creatureNames[m.kind]||'Potwór')+' · '+m.hp+'/'+m.maxHp+' ♥ · '+label+(fighters.length>1?' · 👥 '+fighters.length:'');
 }
 const missionSteps=[['mined','⛏️','Wydobądźcie surowce'],['placed','🧱','Postawcie bloki'],['defeated','⚔️','Pokonajcie potwora']];
@@ -257,12 +282,18 @@ function adventureMenu(){
  const team=profile?.team||'none',pet=profile?.pet||'none';
  const people=online.active?roster.map(p=>`<div class="adventure-row"><span>${safeHTML(p.nick)} · ${p.team==='red'?'🔴':p.team==='blue'?'🔵':'⚪'} · ⭐${p.score} · PvP ${p.pvpKills}</span>${p.id!==online.id?`<button data-gift="${safeHTML(p.id)}">🎁 +1</button>`:''}</div>`).join(''):'<p>Uruchom pokój online, aby walczyć wspólnie, wybrać drużynę i podarować gwiazdkę znajomemu.</p>';
  const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(creatureNames[m.kind]||m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:'odradza się'}`).join(' · '):'Strażnicy lokalni';
- open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, dostaje pełną nagrodę.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
+ open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, ma zaliczony udział. Nagroda kosztuje 5 energii.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
  $('#adventureBack').onclick=close;
  if($('#missionLink')){$('#missionLink').onclick=missionMenu;updateMission()}
  $('#managePlots').onclick=openPlotsMenu;
+ if(online.active){
+  const btn=$('#dailyReward');
+  btn.previousElementSibling.previousElementSibling.textContent='⚡ Energia wypraw';
+  btn.previousElementSibling.textContent='Dzienna pula odnawia się bezpłatnie o północy UTC.';
+  btn.textContent='Zobacz energię i zasady';
+ }
  $('#dailyReward').onclick=()=>{
-  if(online.active){toast('🎁 Nagrody dzienne online będą przydzielane przez serwer w kolejnym etapie');return}
+  if(online.active)return energyMenu();
   const key='blokoria_2_daily';const today=new Date().toISOString().slice(0,10);
   try{if(localStorage.getItem(key)===today){toast('🎁 Dzisiejsza nagroda już odebrana');return}localStorage.setItem(key,today)}catch{return toast('Nie można zapisać nagrody')}
   coins+=15;xp+=10;updateUI();persist();close();toast('🎁 Nagroda dnia: +15 monet i +10 XP!');
@@ -356,7 +387,7 @@ function updateTeamRadar(){
  if(!online.peers.size){const t=document.createElement('div');t.textContent='Czekamy na znajomych…';el.append(t)}
  const home=document.createElement('button');home.className='radar-home';home.type='button';home.textContent='🏕️ WRÓĆ DO OBOZU';home.onclick=returnToCamp;el.append(home);
 }
-function onlineLabel(){updateMission();const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
+function onlineLabel(){renderEnergy();updateMission();const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
 const roomSwitchKey='blokoria_lab_switch_room';
 function switchRoom(){
  // Reload through the solo save so a failed join cannot leak online blocks
@@ -401,7 +432,7 @@ function onlineMenu(){
   <details class="reward-rules"><summary>Zasady nagród online</summary>
   <p><b>Raz dziennie za to samo miejsce</b> we wszystkich pokojach łącznie. Wydobycie lub skarb liczymy osobno od pierwszej budowy. Dzień zaczyna się o 00:00 UTC.</p>
   <p>Możesz dalej kopać bez nagrody. Skrzynia z odebranym już skarbem zostaje dla innych. Rozbiórka własnego bloku zwraca materiał.</p>
-  <p>Za pomoc w walce dostajesz pełną nagrodę. Traf potwora w ostatnich 20 sekundach walki i pozostań bliżej niż 10 bloków.</p>
+  <p>Na nagrodę za wygraną lub asystę potrzebujesz 5 energii. W sklepie sprawdzisz zasady odnowienia i ryzyko utraty monet. Traf potwora w ostatnich 20 sekundach walki i pozostań bliżej niż 10 bloków.</p>
   <p>Po wygranej na arenie odczekaj 12 sekund na kolejną nagrodę. Za tego samego potwora możesz dostać nagrodę po 20 sekundach, a za bossa po 40.</p>
   <p>Ciosy zatrzymują się na ścianach i pniach. Przez liście możesz walczyć.</p></details>
   <div class="room-actions"><button class="primary" id="onlineBack">WRÓĆ DO GRY ▶</button>
@@ -409,7 +440,8 @@ function onlineMenu(){
   <button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button>${online.recoveryAvailable?'<button class="secondary" id="setupRescue" style="margin-top:12px">🔑 Zapisz klucz ratunkowy</button>':''}<button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`
   <h2 style="margin-top:12px">🌍 Wspólna kraina</h2>
   <p id="onlineHint">Jedna postać we wszystkich pokojach online. Postępy z gry solo zapisują się oddzielnie.</p>
-  <div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>
+  <div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i opłat</div></div>
+  <p>⚡ 100 energii dziennie na nagrody. Porażka z potworem, którego zaatakujesz, może kosztować 20% niewydanych monet z dzisiejszych polowań, do 20 monet. Szczegóły w sklepie.</p>
   <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
@@ -546,7 +578,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
-   clearTimeout(timeout);online.active=true;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   clearTimeout(timeout);online.active=true;online.energy=null;energyPending=false;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
@@ -568,6 +600,9 @@ function connectOnline(mode){if(online.pending||online.active)return;
    break}
   case 'adv_state':applyAdventureState(m);break;
   case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;
+  case 'energy_result':{
+   energyPending=false;offer=null;energyNote=m.message;
+   renderEnergy();if(overlay.hidden)toast(m.message);break}
   case 'adv_progress':{
    if(!online.active)break;
    if(Number.isSafeInteger(m.coins)&&m.coins>=0)coins=m.coins;
@@ -576,6 +611,9 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(m.stats&&typeof m.stats==='object')stats={...stats,...m.stats};
    if(Number.isInteger(m.questStep))questStep=m.questStep;
    updateUI();
+   const previousEnergy=online.energy;
+   online.energy=m.energy;renderEnergy();
+   if(previousEnergy?.left>0&&m.energy?.left===0)toast('⚡ Energia wyczerpana. Masz dostęp do materiałów i misji.');
    online.guardiansClaimed=!!m.guardiansClaimed;
    online.progressReady=true;updateOnlineProfile();updateMission();
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
@@ -769,7 +807,50 @@ $('#saveFileInput').addEventListener('change',async e=>{
 });
 
 function craftMenu(){open(`<div class="tag">WYTWARZANIE PRZEDMIOTÓW</div><h2>🔨 Warsztat</h2><p>Łącz surowce, aby przygotować nowe materiały do budowy.</p><div class="products"><div class="product"><span>🟧</span><strong>4 deski</strong><small>Potrzeba: 2 drewna 🪵</small><button id="makePlank">Wytwórz</button></div><div class="product"><span>✨</span><strong>1 świetlny blok</strong><small>Potrzeba: 2 kryształy 💎 i 2 deski 🟧</small><button id="makeLight">Wytwórz</button></div></div><p class="note" id="matCount"></p><button class="primary" id="back">WRÓĆ DO GRY</button>`);$('#makePlank').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'planks'});return}if((inv[4]||0)<2){toast('Potrzebujesz 2 drewna');return}inv[4]-=2;inv[8]=(inv[8]||0)+4;stats.crafted+=4;earn(4);updateUI();craftMenu();toast('Wytworzono 4 deski!')};$('#makeLight').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'light'});return}if((inv[6]||0)<2||(inv[8]||0)<2){toast('Potrzebujesz 2 kryształów i 2 desek');return}inv[6]-=2;inv[8]-=2;inv[9]=(inv[9]||0)+1;stats.crafted++;earn(6);updateUI();craftMenu();toast('Masz świetlny blok!')};$('#back').onclick=close;$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`}
-function shopMenu(){const skinChoices=[['emerald','🌿','Leśny styl','Darmowy'],['amber','🟠','Złoty styl','40 monet'],['purple','🟣','Kosmiczny styl','100 monet']];open(`<div class="tag">SKLEP TESTOWY</div><h2>🛍️ Sklep w grze</h2><p>Monety zdobywasz za misje. Prawdziwe płatności i reklamy nie są jeszcze podłączone.</p><div class="pill" style="display:inline-block">🪙 ${coins} monet</div><div class="products">${skinChoices.map(([id,emoji,label,cost])=>`<div class="product"><span>${emoji}</span><strong>${label}</strong><small>${cost}</small><button data-skin="${id}">${skin===id?'Wybrany':'Wybierz / kup'}</button></div>`).join('')}<div class="product"><span>⚡</span><strong>Bonus 2× surowce</strong><small>50 monet • 3 min gry</small><button id="getBoost">Kup za monety</button></div><div class="product"><span>❤️</span><strong>Eliksir życia</strong><small>20 monet • +3 serca</small><button id="healPotion">Kup za monety</button></div><div class="product"><span>⚔️</span><strong>Wzmocnij miecz</strong><small>100 monet • stały bonus do ataku</small><button id="getSword">Ulepsz</button></div><div class="product"><span>👟</span><strong>Szybszy bieg</strong><small>80 monet • stałe przyspieszenie</small><button id="getSpeed">Ulepsz</button></div></div><div class="divider"></div><p class="note">💳 PAKIETY ZA EURO: w przygotowaniu • 📺 REKLAMY Z NAGRODĄ: w przygotowaniu.<br>W tej wersji nie pobieramy pieniędzy ani nie wyświetlamy reklam. Ulepszenia bojowe działają tylko solo; w online serwer kontroluje obrażenia.</p><button class="primary" id="back">WRÓĆ DO GRY</button>`);document.querySelectorAll('[data-skin]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.skin;let cost=id==='amber'?40:id==='purple'?100:0;let unlocked=JSON.parse(localStorage.getItem('blokoria_skins')||'["emerald"]');if(online.active&&cost>0){toast('Skórki za monety są na razie dostępne tylko solo');return}if(!unlocked.includes(id)){if(coins<cost){toast('Za mało monet!');return}coins-=cost;unlocked.push(id);localStorage.setItem('blokoria_skins',JSON.stringify(unlocked))}skin=id;updateUI();shopMenu();toast('Nowy wygląd aktywny!')});$('#getBoost').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<50){toast('Zbierz jeszcze trochę monet');return}coins-=50;boostUntil=gameTime+180;updateUI();shopMenu();toast('⚡ Bonus aktywny przez 3 minuty!')};$('#healPotion').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<20){toast('Za mało monet');return}if(hp>=maxHp){toast('Masz komplet serc');return}coins-=20;hp=Math.min(maxHp,hp+3);updateUI();shopMenu();persist();toast('❤️ Odnowiono zdrowie!')};$('#getSword').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(sword>=3){toast('Miecz jest już maksymalnie ulepszony');return}if(coins<100){toast('Za mało monet');return}coins-=100;sword++;updateUI();shopMenu();persist();toast('⚔️ Miecz poziom '+sword)};$('#getSpeed').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(travelSpeed>=1.55){toast('Bieg już ulepszony');return}if(coins<80){toast('Za mało monet');return}coins-=80;travelSpeed=1.55;updateUI();shopMenu();persist();toast('👟 Teraz poruszasz się szybciej!')};$('#back').onclick=close}
+let offer=null,energyPending=false,energyNote='';
+function energyMenu(){
+ offer=null;energyNote='';
+ open('<section id="energyPanel" aria-label="Energia online"></section><button class="secondary" id="energyBack">Wróć do gry</button>');
+ $('#energyBack').onclick=close;
+ renderEnergy();
+ emitOnline({type:'adv_progress_request'});
+}
+function renderEnergy(){
+ const e=online.energy,btn=$('#openShop');
+ btn.textContent=online.active&&e?'⚡ '+e.left+' · Sklep':'🛍️ Sklep';
+ btn.classList.toggle('low',!!(online.active&&e&&e.left<=e.rules.threshold));
+ const el=$('#energyPanel');
+ if(!el||overlay.hidden||!online.active)return;
+ if(!e){el.textContent='Wczytuję energię…';return}
+ const r=e.rules,price=r.price,amount=r.pack,limit=r.maxPacks;
+ const reason=!online.sharedProgress?'Wymagany zapis postaci.':e.packs>=limit?'Dzienny limit doładowań wykorzystany.':e.left>r.threshold?'Doładowanie dostępne przy '+r.threshold+' pkt energii lub mniej.':coins<price?'Potrzebujesz jeszcze '+(price-coins)+' monet.':'';
+ if(reason||offer&&(offer.day!==e.day||offer.packs!==e.packs||offer.balance!==coins||offer.left!==e.left))offer=null;
+ const html=`<div class="energy-heading"><h2>⚡ Energia wypraw</h2><b>🪙 ${coins} monet</b></div>
+ <div class="energy-meter">
+ <div class="energy-line"><strong>${e.left} / ${r.daily}</strong><span>Odnowienie o 00:00 UTC</span></div>
+ <div class="energy-strip" role="meter" aria-label="Pozostała energia" aria-valuenow="${e.left}" aria-valuemin="0" aria-valuemax="${r.daily}"><div style="width:${100*e.left/r.daily}%"></div></div>
+ <span>Codziennie ${r.daily} punktów za darmo. O północy UTC wygasa też energia z doładowań.</span></div>
+ ${offer?'':`<div class="energy-table">
+ <div class="energy-line"><span>Kopanie, budowa lub wytwarzanie</span><b>${r.action} ⚡</b></div>
+ <div class="energy-line"><span>Wygrana, asysta lub skrzynia</span><b>${r.prize} ⚡</b></div></div>
+ <p>Bez energii wciąż budujesz, walczysz i zbierasz materiały. Monety i XP dają wtedy tylko misje. Skrzynie czekają na odnowienie.</p>
+ <div class="energy-risk"><strong>Ryzyko porażki · ${e.risk} 🪙</strong>
+ <p>Gdy pokona Cię potwór trafiony przez Ciebie w ostatnich 20 s, tracisz ${r.lossPercent}% niewydanego łupu z dzisiejszych walk z potworami, do ${r.lossCap} monet. W PvP nic nie tracisz.</p></div>`}
+ <div class="energy-offer">
+ <div class="energy-line"><strong>+${amount} ⚡ za ${price} monet</strong><small>Dziś ${e.packs} / ${limit}</small></div>
+ <p>${reason||'Tylko monety z gry. Bez prawdziwych płatności.'}</p>
+ ${energyPending?'<small>Sprawdzam saldo…</small>':reason?'':offer?`<p>Po wymianie zostanie Ci ${coins-price} monet i ${e.left+amount} energii.</p><button class="primary" id="confirmEnergy">Potwierdzam wydatek ${price} monet</button><button class="secondary" id="cancelEnergy">Anuluj</button>`:'<button class="primary" id="chooseEnergy">Doładuj za monety z gry</button>'}
+ </div><div class="energy-message" role="status">${safeHTML(energyNote)}</div>`;
+ if(html===el.energyHtml)return;
+ el.innerHTML=html;el.energyHtml=html;
+ if($('#chooseEnergy'))$('#chooseEnergy').onclick=()=>{energyNote='';offer={day:e.day,packs:e.packs,price,amount,left:e.left,balance:coins};renderEnergy()};
+ if($('#cancelEnergy'))$('#cancelEnergy').onclick=()=>{offer=null;renderEnergy()};
+ if($('#confirmEnergy'))$('#confirmEnergy').onclick=()=>{
+  if(energyPending||!offer||!emitOnline({type:'energy_pack',...offer}))return;
+  energyPending=true;offer=null;renderEnergy();
+ };
+}
+function shopMenu(){if(online.active)return energyMenu();const skinChoices=[['emerald','🌿','Leśny styl','Darmowy'],['amber','🟠','Złoty styl','40 monet'],['purple','🟣','Kosmiczny styl','100 monet']];open(`<div class="tag">SKLEP TESTOWY</div><h2>🛍️ Sklep w grze</h2><p>Monety zdobywasz za misje. Prawdziwe płatności i reklamy nie są jeszcze podłączone.</p><div class="pill" style="display:inline-block">🪙 ${coins} monet</div><div class="products">${skinChoices.map(([id,emoji,label,cost])=>`<div class="product"><span>${emoji}</span><strong>${label}</strong><small>${cost}</small><button data-skin="${id}">${skin===id?'Wybrany':'Wybierz / kup'}</button></div>`).join('')}<div class="product"><span>⚡</span><strong>Bonus 2× surowce</strong><small>50 monet • 3 min gry</small><button id="getBoost">Kup za monety</button></div><div class="product"><span>❤️</span><strong>Eliksir życia</strong><small>20 monet • +3 serca</small><button id="healPotion">Kup za monety</button></div><div class="product"><span>⚔️</span><strong>Wzmocnij miecz</strong><small>100 monet • stały bonus do ataku</small><button id="getSword">Ulepsz</button></div><div class="product"><span>👟</span><strong>Szybszy bieg</strong><small>80 monet • stałe przyspieszenie</small><button id="getSpeed">Ulepsz</button></div></div><div class="divider"></div><p class="note">💳 PAKIETY ZA EURO: w przygotowaniu • 📺 REKLAMY Z NAGRODĄ: w przygotowaniu.<br>W tej wersji nie pobieramy pieniędzy ani nie wyświetlamy reklam. Ulepszenia bojowe działają tylko solo; w online serwer kontroluje obrażenia.</p><button class="primary" id="back">WRÓĆ DO GRY</button>`);document.querySelectorAll('[data-skin]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.skin;let cost=id==='amber'?40:id==='purple'?100:0;let unlocked=JSON.parse(localStorage.getItem('blokoria_skins')||'["emerald"]');if(online.active&&cost>0){toast('Skórki za monety są na razie dostępne tylko solo');return}if(!unlocked.includes(id)){if(coins<cost){toast('Za mało monet!');return}coins-=cost;unlocked.push(id);localStorage.setItem('blokoria_skins',JSON.stringify(unlocked))}skin=id;updateUI();shopMenu();toast('Nowy wygląd aktywny!')});$('#getBoost').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<50){toast('Zbierz jeszcze trochę monet');return}coins-=50;boostUntil=gameTime+180;updateUI();shopMenu();toast('⚡ Bonus aktywny przez 3 minuty!')};$('#healPotion').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<20){toast('Za mało monet');return}if(hp>=maxHp){toast('Masz komplet serc');return}coins-=20;hp=Math.min(maxHp,hp+3);updateUI();shopMenu();persist();toast('❤️ Odnowiono zdrowie!')};$('#getSword').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(sword>=3){toast('Miecz jest już maksymalnie ulepszony');return}if(coins<100){toast('Za mało monet');return}coins-=100;sword++;updateUI();shopMenu();persist();toast('⚔️ Miecz poziom '+sword)};$('#getSpeed').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(travelSpeed>=1.55){toast('Bieg już ulepszony');return}if(coins<80){toast('Za mało monet');return}coins-=80;travelSpeed=1.55;updateUI();shopMenu();persist();toast('👟 Teraz poruszasz się szybciej!')};$('#back').onclick=close}
 function mapMenu(){const t=townState();const progress=t.max?100:Math.max(0,Math.min(100,(t.current-t.prev)/(t.next-t.prev)*100));open(`<div class="tag">ODKRYWAJ I BUDUJ</div><h2>🧭 Mapa świata</h2><p style="margin-bottom:3px">🟡 Ty · 🔵 Znajomi · 🎁 Skarby · 🔴 Strażnicy</p><canvas id="mapCanvas" class="mapcanvas" width="320" height="320" aria-label="Mapa świata"></canvas><h2 style="font-size:19px;margin-top:8px">🏰 ${t.name}</h2><p>Postawione bloki: <strong>${t.current}</strong>${t.max?' · Maksymalny poziom':` · Następna osada przy ${t.next} blokach`}</p><div class="realmprogress"><i style="width:${progress}%"></i></div><div id="mapFriends" style="margin-top:10px"></div><div class="buttons" style="margin-top:14px"><button class="secondary" id="goTasks">🎯 Misje</button><button class="primary" id="mapBack">WRÓĆ DO GRY</button></div>`);
 const c=$('#mapCanvas'),cx=c.getContext('2d');cx.fillStyle='#132b35';cx.fillRect(0,0,320,320);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=surface(x,z),id=at(x,Math.max(0,h-1),z);cx.fillStyle=id===5?'#356f46':id===7?'#c5ad70':id===3?'#7c8793':id===4?'#746044':'#47764b';cx.fillRect(x*8,z*8,8,8)}
 for(let i=0;i<TREASURE_SPOTS.length;i++){if(openedChests.includes(i))continue;const [x,z]=TREASURE_SPOTS[i];cx.fillStyle='#ffe39c';cx.fillRect(x*8-2,z*8-2,12,12);cx.fillStyle='#4b2c10';cx.fillRect(x*8+2,z*8+1,4,4)}for(const e of (online.active?adventure.monsters:enemies)){if(e.dead||e.hp<=0)continue;cx.fillStyle='#ff5364';cx.beginPath();cx.arc(e.x*8,e.z*8,4,0,Math.PI*2);cx.fill()}cx.fillStyle='#ffef85';cx.beginPath();cx.arc(player.x*8,player.z*8,5,0,Math.PI*2);cx.fill();cx.strokeStyle='#25343b';cx.lineWidth=2;cx.stroke();

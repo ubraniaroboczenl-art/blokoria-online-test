@@ -4,6 +4,7 @@
 const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
+const energy=require('./expedition-energy.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
 const {hunt}=require('./monster-path');
@@ -67,8 +68,11 @@ function teleport(ws,send,portal){
   send(ws,{type:'teleported',x:portal.x,z:portal.z,message:'✨ Portal: '+portal.label});
 }
 function reward(ws,send,coins,xp,message,isMonster=true){
- economy.battleReward(ws.profile,coins,xp,isMonster);
- send(ws,economy.state(ws.profile));
+ const earned=economy.battleReward(ws.profile,coins,xp,isMonster);
+ const state=economy.state(ws.profile);
+ send(ws,state);
+ if(!earned)return sendNotice(ws,send,'Wygrana! Poniżej 5 energii walka nie daje monet ani XP.');
+ if(isMonster&&state.energy.risk)message+=' · Ryzykujesz '+state.energy.risk+' 🪙';
  send(ws,{type:'adv_reward',coins,xp,message});
 }
 function mobAttack(ws,m,send){
@@ -187,10 +191,15 @@ function tick(room,deltaMs,send){
       target.profile.hp=Math.max(0,target.profile.hp-1);
       send(target, {type:'adv_event',kind:'hurt',x:e.x,z:e.z,monster:e.kind,who:e.kind});
       if(target.profile.hp===0){
+        // A passive player or a bystander must not lose currency.
+        const hit=e.hits.get(target.pid);
+        const loss=hit!==undefined&&now-hit<ASSIST_MS?energy.lose(economy.ensure(target.profile),now):0;
+        e.hits.delete(target.pid);
         target.profile.hp=target.profile.maxHp;
         teleport(target,send,PORTALS.oboz);
         target.profile.shieldUntil=now+14000;
-        sendNotice(target,send,'💔 Pokonał Cię potwór. Odradzasz się w obozie.');
+        if(loss)send(target,economy.state(target.profile));
+        sendNotice(target,send,loss?'💔 Porażka. Z dzisiejszego łupu tracisz '+loss+' 🪙.':'💔 Wracasz do obozu. Monety są bezpieczne.');
       }
     }
   }

@@ -15,7 +15,7 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 - Platformy docelowe: Android i iOS, gra multiplayer online, wspólne budowanie, PvE i PvP.
 - Budżet uzgodniony: ~100 EUR startowo i do ~50 EUR miesięcznie.
 - Przed wydaniem: 1.5 pozostaje stabilna, nie scalać zmian LAB bez testów.
-- Monetyzacja docelowa: dobrowolne reklamy z nagrodami; 5 pierwszych dziennie jako podstawowy próg, następne tylko po świadomym włączeniu możliwości ich oglądania przez gracza; każda reklama odpalana osobno, bez przerywania rozgrywki, bez przewagi w PvP. Polityki reklam dla dzieci uwzględnić przed aktywacją. Żadnych realnych reklam w LAB.
+- Darmowy start i ograniczona dzienna pula nagród. W LAB doładowania wyłącznie za monety zdobyte w grze. Docelowo rozważamy płatne punkty i dobrowolne reklamy z nagrodami, bez przewagi w PvP.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
 
@@ -44,7 +44,9 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Pełne konta (np. passkeys lub logowanie platformowe).
 - [x] Centralny profil i zasoby niezależne od pokoju. Testy obejmują równoczesne wydanie ostatniego przedmiotu, synchronizację dwóch urządzeń, restart i odtworzenie wspólnego salda z zaszyfrowanej kopii.
 - [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji postaci; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
-- [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
+- [x] [Energia i ryzyko w LAB](ACCOUNT-BACKUP-2.0.md#energia-i-ryzyko-w-lab). Serwer rozlicza 100 energii dziennie, do dwóch doładowań po 40 za 80 monet każde oraz stratę 20% niewydanego dzisiejszego łupu z potworów do 20 monet za porażkę.
+- [ ] Podczas testów ustalić, na jak długo wystarcza darmowa energia przy różnych stylach gry. Zebrać opinie o stratach, wymianie monet i możliwości powrotu do gry.
+- [ ] Rozbudować misje, codzienne nagrody i sklep online. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
 - [x] Test zaszyfrowanego eksportu logicznego i odtworzenia do **oddzielnej pustej bazy CI**.
 - [ ] Wykonać oddzielny eksport rzeczywistej bazy Render, zaplanować przechowywanie poza Render i okresowo potwierdzać odtwarzanie.
@@ -90,7 +92,9 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.
 
 ## Etap 5 – MONETYZACJA PO SPEŁNIENIU WYMAGAŃ
-- [ ] Wyłącznie reklamy z nagrodami dobrowolnie uruchamiane przez użytkownika.
+- [ ] Przed sprzedażą punktów ustalić ceny i zasady wykorzystania zakupów. Oddzielić kupione punkty od wygasającej energii dziennej. Sprawdzić wymagania dotyczące wieku, prywatności i ochrony dzieci.
+- [ ] W wersji Android przygotować testowe zakupy Google Play Billing z weryfikacją po stronie serwera, ochroną przed podwójnym przyznaniem punktów i obsługą zwrotów.
+- [ ] Opcjonalne reklamy z nagrodami dobrowolnie uruchamiane przez użytkownika.
 - [ ] Domyślny próg 5 reklam dziennie; później osobne świadome odblokowanie kolejnych i każdorazowe uruchomienie.
 - [ ] Nagrody kosmetyczne / niezwiększające szans PvP; brak nagłego wyświetlania reklam.
 - [ ] Zasady dla użytkowników niepełnoletnich i wymagania reklamowe, możliwości wyłączenia.

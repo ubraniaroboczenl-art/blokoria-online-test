@@ -11,6 +11,7 @@ const recovery=require('./recovery');
 const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
+const energy=require('./expedition-energy.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
 const protection=require('./block-protection.js');
@@ -279,6 +280,14 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='energy_pack'){
+   const error=ws.guestKey?energy.purchase(economy.ensure(ws.profile),m,now):'Doładowanie wymaga zapisanego profilu.';
+   const state=economy.state(ws.profile);
+   if(!error){roomStore.schedule(ws.room);sendAction(ws,state)}
+   else send(ws,state);
+   send(ws,{type:'energy_result',ok:!error,message:error||'Energia doładowana za monety z gry.'});
+   return;
+  }
   if(m.type==='adv_progress_request'){send(ws,economy.state(ws.profile));return}
   if(m.type==='plot_state_request'){send(ws,plots.state(ws.room,ws));return}
   if(['plot_claim','plot_grant','plot_revoke','plot_release'].includes(m.type)){
@@ -362,6 +371,11 @@ wss.on('connection',ws=>{
     return;
    }
    const progress=economy.ensure(ws.profile);
+   if(chest&&energy.view(progress,now).left<energy.rules.prize){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'notice',message:'Skrzynia wymaga 5 energii. Skarb zostaje na miejscu.'});
+    return;
+   }
    const minedReward=mining&&limits.claimCell(progress,'mined',k);
    if(chest&&!minedReward){
     send(ws,{type:'block_reject',x,y,z,id:old});
@@ -396,7 +410,18 @@ wss.on('connection',ws=>{
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
-let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const now=Date.now(),dt=now-lastAdventureTick;lastAdventureTick=now;for(const room of ROOMS.values())adventure.tick(room,dt,send)},500);
+function sendTick(ws,data){
+ if(data.type==='adv_progress')roomStore.schedule(ws.room);
+ sendAction(ws,data);
+}
+let currentDay=energy.day(Date.now());
+let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const now=Date.now(),dt=now-lastAdventureTick;lastAdventureTick=now;
+ if(energy.day(now)!==currentDay){
+  currentDay=energy.day(now);
+  for(const ws of wss.clients)if(ws.room&&ws.profile)send(ws,economy.state(ws.profile));
+ }
+ for(const room of ROOMS.values())adventure.tick(room,dt,sendTick)
+},500);
 const storageInterval=setInterval(()=>{if(roomStore.enabled)for(const room of ROOMS.values())if(room.members.size)roomStore.schedule(room)},5000);
 storageInterval.unref?.();
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);

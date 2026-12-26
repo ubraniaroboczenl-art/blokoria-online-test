@@ -36,9 +36,17 @@ Serwer zapisuje czas ostatniego uznanego trafienia dla każdej pary gracz–potw
 
 Moduł `monster-path.js` szuka pozycji, z której potwór może trafić gracza. Sprawdza sąsiednie pola w czterech kierunkach, do 12 kroków i w promieniu 9 bloków od miejsca odrodzenia. Omija obóz i arenę. Różnica wysokości między polami wynosi najwyżej jeden blok. Jeżeli nie ma osiągalnego celu, potwór próbuje wrócić do miejsca odrodzenia. Zabudowanie wszystkich wyjść może zatrzymać potwora do czasu otwarcia przejścia.
 
+## Energia i straty w walce
+
+Wspólny profil zawiera pole `expedition` z numerem dnia UTC, stanem energii, liczbą doładowań i pozostałą kwotą dzisiejszego łupu z potworów. Kopia wspólnego profilu obejmuje te dane. Starsze zapisy bez tego pola rozpoczynają z pełną pulą i zerowym ryzykiem. Zmiana dnia zeruje ryzyko i licznik doładowań.
+
+Serwer oblicza stratę po śmiertelnym ciosie potwora na podstawie ostatniego uznanego trafienia tego samego przeciwnika. Po odrodzeniu gracza usuwa to trafienie. Naliczanie ryzyka uwzględnia wyłącznie faktyczny przyrost salda z walk z potworami. Premie za misje i PvP pozostają poza tą kwotą.
+
+Serwer porównuje dzień, liczbę doładowań, cenę, ilość energii i oba salda z potwierdzoną ofertą. Zmienia saldo w pamięci jednego procesu gry i planuje zapis. Test PostgreSQL obejmuje równoczesne próby z dwóch sesji, zmienioną cenę, zachowanie skrzyni i ponowne użycie oferty po restarcie. To mechanizm na monety z gry. Prawdziwe płatności wymagają osobnego trwałego rejestru transakcji.
+
 ## Strażnicy obozu
 
-Moduł `team-mission.js` otrzymuje wyłącznie zaakceptowane przez serwer akcje z nagrodą. Przy pokonaniu potwora serwer przekazuje wszystkich nagrodzonych graczy razem, aby asysty liczyły się także przy ostatnim celu. Każde zwycięstwo zwiększa licznik tylko raz. Pierwsze dwie różne postacie muszą zaliczyć wkład. Udział wymaga przynajmniej dwóch rozpoznanych postaci w pokoju w chwili akcji.
+Moduł `team-mission.js` otrzymuje wyłącznie akcje spełniające serwerowe warunki misji, również po wyczerpaniu energii. Przy pokonaniu potwora serwer przekazuje wszystkich nagrodzonych graczy razem, aby asysty liczyły się także przy ostatnim celu. Każde zwycięstwo zwiększa licznik tylko raz. Pierwsze dwie różne postacie muszą zaliczyć wkład. Udział wymaga przynajmniej dwóch rozpoznanych postaci w pokoju w chwili akcji.
 
 W polu `room_security.guardians` są trzy liczniki i prywatna lista identyfikatorów uczestników. Klient dostaje liczbę uczestników i potwierdzenie własnego udziału. Wspólny profil zapisuje `guardiansClaimed` razem z saldem. Uczestnik, który wróci po ukończeniu misji, otrzyma premię przy wejściu, jeśli jeszcze jej nie dostał. Brak pól w starszych zapisach oznacza pusty postęp tej wyprawy i brak wypłaty.
 

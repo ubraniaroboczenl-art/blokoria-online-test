@@ -266,9 +266,63 @@ async function testMission(){
   for(const p of peers)p.close();
  }
 }
+async function testEnergy(){
+ const guestToken=randomBytes(32).toString('hex'),identity=storage.guestKey(guestToken);
+ const db=new pg.Client({connectionString:DATABASE_URL});
+ const clients=[];
+ async function join(code){
+  const peer=await Client.connect();clients.push(peer);
+  peer.send({type:code?'join':'create',code,guestToken,nick:'Energy'});
+  const welcome=await peer.until('welcome');
+  const progress=await peer.until('adv_progress');
+  return {peer,code:welcome.code,progress};
+ }
+ await db.connect();
+ try{
+  const p=economy.freshProgress();
+  p.coins=200;
+  p.expedition={day:Math.floor(Date.now()/86400000),packs:0,left:0,loot:110};
+  await db.query('INSERT INTO blokoria_player_progress(principal_key,progress) VALUES ($1,$2)',[identity,p]);
+  const a=await join(),b=await join();
+  assert.deepEqual(a.progress,b.progress);
+  const offer={type:'energy_pack',price:80,amount:40,day:p.expedition.day,packs:0,balance:200,left:0};
+  a.peer.send({...offer,price:0,amount:10000});
+  assert.equal((await a.peer.until('energy_result')).ok,false);
+  assert.deepEqual(await a.peer.until('adv_progress'),a.progress);
+  const chest={type:'block',x:23,y:4,z:23,id:0};
+  await delay(320);
+  a.peer.send({type:'player',x:22.5,y:5.62,z:22.5,yaw:0});
+  a.peer.send(chest);
+  await a.peer.until('block_reject',m=>m.x===23&&m.id===10);
+  for(const {peer} of [a,b])peer.send(offer);
+  const results=await Promise.all([a,b].map(({peer})=>peer.until('energy_result')));
+  assert.equal(results.filter(m=>m.ok).length,1);
+  for(const {peer} of [a,b]){
+   const updated=await peer.until('adv_progress',m=>m.energy.left===40);
+   assert.equal(updated.coins,120);
+   assert.equal(updated.energy.loot,30);
+   assert.equal(updated.energy.risk,6);
+  }
+  a.peer.send(chest);
+  const after=await a.peer.until('adv_progress',m=>m.stats.treasures===1);
+  assert.equal(after.energy.left,35);
+  assert.equal(after.coins,155);
+  await stop();await start();
+  const back=await join(a.code);
+  assert.deepEqual(back.progress,after);
+  back.peer.send(offer);
+  assert.equal((await back.peer.until('energy_result')).ok,false);
+  assert.deepEqual(await back.peer.until('adv_progress'),after);
+  console.log('PASS energy charged once on concurrent devices, empty chest attempt preserved, replay and forged offer refused after restart');
+ }finally{
+  for(const c of clients)c.close();
+  await db.end();
+ }
+}
 let a,b,c,d,e,f,g,h,i,j;
 try{
  await start();
+ await testEnergy();
  await testSharedProgress();
  await testMission();
  a=await Client.connect();

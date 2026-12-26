@@ -25,7 +25,7 @@ Limity dotyczą jednej postaci na wszystkich jej urządzeniach. Zaczynają dzia�
 
 Wybierz **Przygody** w pokoju online. Przy celowaniu zobaczysz nazwę potwora i stan jego zdrowia. **Twój cios ✓** oznacza, że serwer zaliczył trafienie. Ikona dwóch osób pokazuje liczbę uczestników, gdy w walce bierze udział więcej niż jeden gracz. Po chwilowej utracie celu przycisk **CELUJ** zapobiega przypadkowemu kopaniu. Aby od razu wrócić do kopania, obróć postać w innym kierunku.
 
-Gdy potwór padnie, liczy się przynajmniej jedno trafienie w ostatnich 20 sekundach i odległość mniejsza niż 10 bloków w poziomie. Każdy spełniający warunki otrzymuje pełną nagrodę, o ile minęła jego przerwa między nagrodami. Osoba, która pomogła, zobaczy komunikat **Asysta!**. Kolor drużyny i kolejność trafień nie wpływają na wysokość nagrody.
+Gdy potwór padnie, liczy się przynajmniej jedno trafienie w ostatnich 20 sekundach i odległość mniejsza niż 10 bloków w poziomie. Gdy minie indywidualna przerwa między nagrodami, każdy uczestnik otrzymuje punkty w pokoju. Monety i XP otrzymują uczestnicy, którzy mają co najmniej 5 energii. Osoba, która pomogła i otrzymała monety, zobaczy komunikat **Asysta!**. Kolor drużyny i kolejność trafień nie wpływają na wysokość nagrody.
 
 | Przeciwnik | Monety | XP | Punkty w pokoju |
 | --- | ---: | ---: | ---: |
@@ -33,6 +33,22 @@ Gdy potwór padnie, liczy się przynajmniej jedno trafienie w ostatnich 20 sekun
 | Boss | 40 | 28 | 50 |
 
 Za samo przebywanie w pobliżu ani za cios zatrzymany przez ścianę nie dostajesz nagrody. Wyjście z pokoju kończy udział w trwającej walce. Po odrodzeniu potwora każdy zaczyna od nowa.
+
+### Energia i ryzyko w LAB
+
+W pokoju online wybierz **⚡ Sklep**. Zobaczysz pozostałą energię i liczbę monet, które możesz stracić w walce. Każda postać ma wspólną pulę na wszystkich urządzeniach i we wszystkich pokojach. O północy UTC otrzymujesz 100 energii. Niewykorzystana energia, w tym z doładowań, wygasa.
+
+| Zdarzenie | Koszt nagrody w energii |
+| --- | ---: |
+| Wydobycie, pierwsza budowa w danym miejscu lub wytworzenie przedmiotów | 1 |
+| Zwycięstwo, asysta lub otwarcie skrzyni | 5 |
+| Premia za misję osobistą albo drużynową | 0 |
+
+Jeśli zabraknie energii, możesz dalej walczyć, zbierać materiały, budować, wytwarzać przedmioty i wykonywać misje. Zwykłe akcje bez wystarczającej energii nie dają monet ani XP. Nadal obowiązują limity pól i walk. Nagrody za wcześniejsze akcje nie są doliczane po doładowaniu. Skrzynia zostaje na miejscu, jeśli masz mniej niż 5 energii.
+
+Jeżeli pokona Cię potwór, którego udało Ci się trafić w ostatnich 20 sekundach, tracisz 20% niewydanych monet z dzisiejszych walk z potworami. Wynik zaokrąglamy w dół do pełnej monety. Limit wynosi 20 monet za porażkę. Na przykład z 50 monet łupu stracisz 10, nawet jeśli masz też 500 monet z poprzednich dni. W PvP nie ma takiej straty. Zachowujesz XP, ekwipunek, budowle i nagrody za misje.
+
+Gdy masz najwyżej 10 energii, możesz wymienić 80 monet z gry na 40 energii, maksymalnie dwa razy dziennie. Najpierw wydajesz monety zagrożone utratą. Sprawdź saldo po wymianie i potwierdź albo anuluj. LAB nie pobiera pieniędzy.
 
 ### Strażnicy obozu
 
