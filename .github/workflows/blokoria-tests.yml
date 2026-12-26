@@ -55,7 +55,7 @@ jobs:
   browser:
     name: Slow startup and room entry in Chrome
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -86,6 +86,11 @@ jobs:
           python -u reconnect-browser-test.py
       - name: First trip with delayed touch controls, combat reward and restart
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --lag
+
+      - name: Drop the winning hit response before the updated balance
+        run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-hit
+      - name: Lose reward after balance update and lose acknowledgement on resume
+        run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-reward
 
   postgres:
     name: PostgreSQL restart recovery

@@ -575,6 +575,16 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 .trip-item b{color:#fff3d4;font-size:16px}
 #tripNote:not(:empty){font-size:13px;color:#ffdd97;margin-top:9px}
 @media(max-width:350px),(max-height:430px){#panel:has(#firstTrip){padding:12px}#firstTrip ol{margin:8px 0}#firstTrip p{margin:7px 0}#firstTrip li b{display:inline-block;margin:0 4px 0 0}}
+#battleResult{
+ position:absolute;z-index:20;top:36%;left:50%;transform:translate(-50%,-50%);
+ width:max-content;max-width:min(90vw,330px);text-align:center;pointer-events:none;
+ padding:10px 15px;border:1px solid #65dcc3;border-radius:14px;background:#082333f7;
+ box-shadow:0 6px 22px #04132766;color:#ffe1a0;font-size:14px;line-height:1.35;font-weight:650
+}
+#battleResult b{display:block;color:#89f4dd;font-size:13px;margin-bottom:3px}
+@media(orientation:landscape) and (max-height:550px){
+ #battleResult{max-width:43vw;font-size:12px;padding:6px 9px;top:33%}
+}
 /* Keep the goblin's face clear while the hunting compass is visible. */
 @media(orientation:portrait) and (min-height:560px){
  .hud.guided:not(.friends-open) #huntCompass.ready:not([hidden])~.target.active-fight{
@@ -611,6 +621,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
   <span class="direction"><strong id="compassGoal"></strong><span id="compassHint"></span></span>
  </button>
  <button id="maneHud" hidden disabled aria-live="polite"><strong></strong><small></small></button>
+ <div id="battleResult" role="status" hidden><b>✓ Połączono · Wynik walki</b><span></span></div>
  <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
  <div class="hotbar" id="hotbar" aria-label="Ekwipunek"></div>
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
@@ -1553,12 +1564,28 @@ function redeemDeviceLink(recovering){
 // Rejoin only an established session. No action queue: the server supplies
 // the authoritative world and progress even if a purchase reply was lost.
 const reconnect={locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
+let lastBattleId=null,battleTimer;
+function confirmBattle(m){
+ if(!online.active||typeof m.battleId!=='string'||!m.battleId)return;
+ emitOnline({type:'battle_ack',battleId:m.battleId});
+ if(lastBattleId===m.battleId)return;
+ lastBattleId=m.battleId;
+ if(m.type!=='battle_return')return;
+ const result=$('#battleResult');
+ $('#toast').classList.remove('visible');
+ result.querySelector('span').textContent=m.message;
+ result.hidden=false;
+ clearTimeout(battleTimer);
+ battleTimer=setTimeout(()=>{result.hidden=true},6500);
+}
 function showSaveDelay(delayed){
  const warning=$('#saveWarning');
  if(!delayed&&!warning.hidden)toast('✓ Zapis znów działa');
  warning.hidden=!delayed;
 }
 function detachSocket(){
+ $('#battleResult').hidden=true;
+ clearTimeout(battleTimer);
  trackJourney(false,true);
  finishCheck();
  $('#saveWarning').hidden=true;
@@ -1826,7 +1853,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -1850,7 +1877,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(resuming&&(m.code!==code||m.resumeTag!==reconnect.tag)){failed(4001);return}
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.107;player.pitch=.195}
-   if(!resuming){journey=newJourney();setGuide('auto')}
+   if(!resuming){lastBattleId=null;journey=newJourney();setGuide('auto')}
    reconnect.tag=m.resumeTag;
    online.safety=m.safety===true;online.liveSafety=m.liveSafety===true;online.limited=false;online.blocked=[];online.decisions=[];
    const renamed=m.nick&&m.nick!==online.nick;
@@ -1973,7 +2000,8 @@ function startRoomSocket(mode,nick,code,resuming){
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
-  case 'adv_reward':online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
+  case 'battle_return':confirmBattle(m);break;
+  case 'adv_reward':confirmBattle(m);online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
   case 'adv_event':if(m.kind==='blocked')toast('🛡️ Zbroja zablokowała cios potwora!');else if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!'+(m.power>1?' −'+m.power+' ♥':''));else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
   case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,applyPeerProfile(m.player));onlineLabel();refreshRoster();toast('👋 Dołączył gracz: '+m.player.nick)}break;
   case 'move':if(Array.isArray(m.pos)&&m.pos.length===5)movePeer(...m.pos,m.snap);break;
@@ -1993,7 +2021,7 @@ function startRoomSocket(mode,nick,code,resuming){
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    updateHeart();renderTrip();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
-  case 'notice':toast(m.message||'Wiadomość serwera');break;
+  case 'notice':confirmBattle(m);toast(m.message||'Wiadomość serwera');break;
   case 'left':if(online.peers.delete(m.id)){
    adventure.profiles.delete(m.id);
    for(const label of $('#peerLabels').children)if(label.dataset.pid===m.id)label.remove();

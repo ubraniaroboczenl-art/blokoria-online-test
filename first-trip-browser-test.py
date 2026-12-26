@@ -1,5 +1,6 @@
 """First trip through a real local WebSocket server in a temporary directory."""
 import math
+import select
 import sys
 import json
 import os
@@ -11,7 +12,8 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 
-DELAYED = '--lag' in sys.argv
+DROP = next((mode for mode in ('hit','reward') if '--drop-'+mode in sys.argv), None)
+DELAYED = DROP or '--lag' in sys.argv
 
 def fight(page, requests, profiles, received, shot, restart, origin):
     # Drive only the visible compass, touch joystick, camera and action button.
@@ -65,6 +67,34 @@ def fight(page, requests, profiles, received, shot, restart, origin):
     for n in (1,2):
         expect(page.locator('#mine')).to_contain_text('ATAK')
         page.tap('#mine')
+        if n==2 and DROP:
+            expect(page.locator('#returnTitle')).to_contain_text('Połączenie przerwane',timeout=8000)
+            assert select.select([relay.stdout], [], [], 3)[0]
+            assert relay.stdout.readline().strip()=='cut '+DROP+' 12 9'
+            shot('lost')
+            assert len(hits())==(1 if DROP=='hit' else 2)
+            assert profiles[-1]['stats']['defeated']==(0 if DROP=='hit' else 1)
+            assert not any(m['type']=='adv_reward' for m in received)
+            result=page.locator('#battleResult')
+            expect(result).to_be_visible(timeout=22000)
+            expect(result).to_contain_text('Pokonano potwora! +12 monet, +9 XP')
+            assert profiles[-1]['stats']['defeated']==1
+            print('Return message:',result.inner_text(),flush=True)
+            shot('restored')
+            # Interrupt again. In reward mode even the first acknowledgement
+            # was lost, so the client must suppress an identical repeat.
+            page.wait_for_timeout(600)
+            page.context.set_offline(True)
+            expect(page.locator('#returnTitle')).to_contain_text('Brak internetu')
+            page.context.set_offline(False)
+            expect(page.locator('#overlay')).to_be_hidden(timeout=22000)
+            page.wait_for_timeout(800)
+            expect(result).to_be_hidden()
+            reports=[m['battleId'] for m in received if m['type']=='battle_return']
+            assert len(reports)==(2 if DROP=='reward' else 1) and len(set(reports))==1
+            assert [m['battleId'] for m in requests if m['type']=='battle_ack']==reports
+            print('PASS second reconnect, receipts',len(reports),'one visible result',flush=True)
+            break
         start=time.monotonic()
         while len(hits())<n and time.monotonic()-start<5:
             page.wait_for_timeout(80)
@@ -100,9 +130,10 @@ def fight(page, requests, profiles, received, shot, restart, origin):
     expect(page.locator('#onlineIndicator')).to_be_visible(timeout=30000)
     page.wait_for_timeout(1100)
     assert len(profiles)>before
-    assert [r['code'] for r in received if r['type']=='welcome']==[code,code]
+    assert [r['code'] for r in received if r['type']=='welcome']==[code]*(4 if DROP else 2)
     for p in profiles[before:]:
         assert balance(p)==balance(saved) and p['inv']==saved['inv'] and p['stats']==saved['stats']
+    expect(page.locator('#battleResult')).to_be_hidden()
     shot('return')
     print('PASS two hits, single reward and same-room rejoin',balance(profiles[-1]),flush=True)
 
@@ -115,14 +146,14 @@ def play(page, origin, restart):
     def observe(ws):
         def sent(data):
             message=json.loads(data)
-            if message['type'] in ('player','adv_mob_attack','block','gear_upgrade'):
+            if message['type'] in ('player','adv_mob_attack','block','gear_upgrade','battle_ack'):
                 requests.append(message)
         ws.on('framesent',sent)
         def receive(data):
             message=json.loads(data)
             if message['type']=='welcome':
                 received.append(dict(type='welcome',code=message['code']))
-            elif message['type'] in ('adv_event','position_fix'):
+            elif message['type'] in ('adv_event','position_fix','adv_reward','battle_return'):
                 received.append(message)
             if message['type']=='adv_progress':
                 profiles.append(message)
@@ -239,7 +270,7 @@ with tempfile.TemporaryDirectory() as directory:
     try:
         restart()
         if DELAYED:
-            relay=subprocess.Popen(['node','trip-delay-test.cjs',str(port),'150'],stdout=subprocess.PIPE,text=True)
+            relay=subprocess.Popen(['node','trip-delay-test.cjs',str(port),'150',DROP or ''],stdout=subprocess.PIPE,text=True)
             base=f'http://127.0.0.1:{int(relay.stdout.readline())}/'
         with sync_playwright() as pw:
             browser = pw.chromium.launch(

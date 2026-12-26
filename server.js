@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
+const battleReceipt = require('./battle-receipt.js');
 const adventure = require('./adventure.js');
 const healing=require('./camp-healing.js');
 const recovery=require('./recovery');
@@ -50,7 +51,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-20';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-21';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -171,6 +172,8 @@ async function enter(ws,room,nick,token,expectedTag){
  ws.mask=other=>ws.hides(other)||safety?.restricted(other);
  const prev=[...room.members].filter(p=>!ws.hides(p.guestKey)).map(p=>p.state);
  ws.expeditionTag=ws.trialClient?resumeTag:null;
+ ws.battleTag=ws.battleClient?resumeTag:null;
+ const receipt=battleReceipt.onEntry(resumeTag,!!expectedTag&&ws.battleClient);
  // Only a validated automatic return can continue an abandoned attempt.
  const continued=expedition.resume(room,expectedTag&&ws.expeditionTag,Date.now());
  room.members.add(ws);
@@ -178,6 +181,7 @@ async function enter(ws,room,nick,token,expectedTag){
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
+ if(receipt)send(ws,receipt);
  if(ws.heartClient)send(ws,heart.state(room));
  mission.sync(room,send,{paid:paid?new Set([ws]):undefined});
  send(ws,plots.state(room,ws));
@@ -364,6 +368,7 @@ wss.on('connection',ws=>{
    ws.liveSafety=m.liveSafety===true;
    ws.heartClient=m.heart===true;ws.maneClient=m.mane===true;
    ws.journeyClient=m.journey===true;
+   ws.battleClient=m.battleReceipt===true;
    ws.trialClient=ws.heartClient&&ws.maneClient&&m.trial===true;
   }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
@@ -469,6 +474,7 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='battle_ack')return battleReceipt.acknowledge(ws.battleTag,m.battleId);
   if(m.type==='safety_list')return safetyState(ws);
   if(['safety_report','safety_block','safety_unblock','safety_appeal'].includes(m.type))return changeSafety(ws,m,now);
   if(['adv_gift','adv_pvp_attack','teleport_to','plot_grant'].includes(m.type)){

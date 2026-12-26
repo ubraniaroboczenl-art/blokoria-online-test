@@ -35,3 +35,22 @@ Przykład dotyczy świeżego pokoju, bez wcześniejszego odbioru nagród i dodat
 - `python3 first-trip-browser-test.py` używa lokalnego serwera, Playwright i Chromium. Przechodzi od utworzenia pokoju do kompasu, sprawdza także anulowanie zakupu oraz układ ekranu. Zmienna `TRIP_SHOTS` może wskazywać katalog na zrzuty.
 - `python3 first-trip-browser-test.py --lag` dodaje lokalny przekaźnik z opóźnieniem od 150 do 215 ms w każdym kierunku. Wbudowana kolejka zachowuje kolejność danych. Test używa przycisków, ekranowego joysticka i gestów kamery w Chromium. Sprawdza namierzanie, dwa ciosy, pojedynczą nagrodę, zatrzymanie i ponowne uruchomienie lokalnego serwera z zapisem na dysku oraz powrót do tego samego pokoju. Nie symuluje zaniku zasięgu ani utraty pakietów.
 - `node aim-test.mjs` sprawdza trafienie celownika w model goblina z pięciu pozycji. Obejmuje też anulowanie gestu, zmianę przeciwnika, przeszkodę, blokadę połączenia i zniknięcie celu.
+
+## LAB 21 · Utrata połączenia przy ostatnim ciosie
+
+Jeżeli serwer rozliczył walkę z potworem, a połączenie urwało się przed odebraniem wyniku, zaczekaj na automatyczny powrót do pokoju. Gra odczyta aktualny stan postaci i pokaże brakujący wynik. Nie trzeba powtarzać ciosu. Gdy zabrakło energii, zobaczysz informację o wygranej bez monet i XP.
+
+### Jak to działa
+
+- Gra osobno potwierdza odebranie wyniku. Ponowne przesłanie tego samego wyniku po zgubieniu potwierdzenia nie przyznaje nagrody, nie zużywa energii i nie wyświetla kolejnego komunikatu.
+- Serwer przechowuje tylko ostatni niepotwierdzony wynik danej postaci, urządzenia i pokoju w pamięci, do 5 minut. Limit wynosi 2048 wpisów dla całego procesu. Po przekroczeniu limitu wypada najstarszy wpis. Powrót musi nastąpić w tej samej sesji gry.
+- Restart serwera lub ręczne wejście z menu może spowodować utratę komunikatu. Nagroda podlega zwykłym zasadom zapisu profilu. W przypadku utraty połączenia przed dotarciem ciosu do serwera klient nie dopisuje wygranej.
+
+### Powtarzalne próby lokalne
+
+Oba testy używają Chromium, prawdziwego lokalnego serwera gry i opóźnionego połączenia. Wymagają pakietu Playwright z Pythona i zależności Node. Ustaw zmienną CHROMIUM, jeśli przeglądarka znajduje się poza /usr/bin/chromium.
+
+- `python3 first-trip-browser-test.py --drop-hit` zatrzymuje komunikaty od drugiego trafienia i zrywa połączenie po wykryciu nagrody. Telefon nie dostał jeszcze nowego salda.
+- `python3 first-trip-browser-test.py --drop-reward` przepuszcza nowe saldo i zatrzymuje sam komunikat o nagrodzie. Przy pierwszym powrocie gubi także potwierdzenie odbioru.
+
+W obu próbach następuje jeszcze jedno rozłączenie i automatyczny powrót. Ostatni krok obejmuje restart serwera, ręczne wejście z menu i kontrolę salda, ekwipunku, statystyk oraz energii. W pierwszej wyprawie po zakupie miecza oczekujemy przejścia z 23 monet, 52 XP i 92 energii do 35 monet, 61 XP i 87 energii. Jedno zwycięstwo i dwa wysłane ciosy.

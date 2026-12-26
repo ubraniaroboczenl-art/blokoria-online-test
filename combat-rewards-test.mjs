@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import receipt from './battle-receipt.js';
 import adventure from './adventure.js';
 import combat from './combat-geometry.js';
 import economy from './online-economy.js';
@@ -149,3 +150,43 @@ function strike(player, enemy, type = 'adv_mob_attack') {
   }
   console.log('PASS every original chest and monster can be reached from a nearby cell');
 }
+{
+  const tag='room/device A';
+  const first=receipt.record(tag,'first');
+  const second=receipt.record(tag,'second');
+  assert.deepEqual(receipt.record(null,'legacy'),{});
+  assert.equal(receipt.onEntry('room/device B',true),undefined);
+  receipt.acknowledge('room/device B',second.battleId);
+  receipt.acknowledge(tag,first.battleId);
+  const replay=receipt.onEntry(tag,true);
+  assert.deepEqual(replay,{...second,type:'battle_return',message:'second'});
+  assert.deepEqual(receipt.onEntry(tag,true),replay);
+  receipt.acknowledge(tag,second.battleId);
+  assert.equal(receipt.onEntry(tag,true),undefined);
+  receipt.record(tag,'expired');
+  assert.equal(receipt.onEntry(tag,true,Date.now()+300001),undefined);
+  receipt.record(tag,'fresh session');
+  assert.equal(receipt.onEntry(tag,false),undefined);
+  assert.equal(receipt.onEntry(tag,true),undefined);
+  console.log('PASS isolated battle receipts, late and lost acknowledgements, timeout, fresh join');
+}
+for (const low of [false,true]) {
+  const room=createRoom(), p=economy.freshProgress();
+  const a=join(room,'a',5.8,5.5,p);
+  a.battleTag='own';
+  const goblin=room.adventure.monsters[0];
+  Object.assign(goblin,{x:7.2,z:5.5,hp:1});
+  if(low)p.expedition={day:Math.floor(Date.now()/86400000),left:4,packs:0,loot:0};
+  else Object.assign(p,{coins:999995,xp:999998});
+  strike(a,goblin.id);
+  const saved=structuredClone(p);
+  const result=receipt.onEntry(a.battleTag,true);
+  assert.match(result.message,low?/Poniżej 5 energii/:/\+5 monet, \+2 XP/);
+  assert.equal(a.inbox.filter(m=>m.battleId===result.battleId).length,1);
+  receipt.acknowledge(a.battleTag,result.battleId);
+  assert.deepEqual(p,saved);
+  assert.equal(p.stats.defeated,1);
+  assert.equal(p.coins,low?25:1000000);
+  assert.equal(p.xp,low?0:1000000);
+}
+console.log('PASS truthful battle results at balance caps and without energy');

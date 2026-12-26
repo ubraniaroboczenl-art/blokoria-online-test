@@ -102,21 +102,26 @@ function craft(profile,recipe){
  }else return false;
  advance(p);return true;
 }
-function battleReward(profile,coins,xp,isMonster=true){
+function settleBattle(profile,coins,xp,isMonster=true){
  const p=ensure(profile);
  const earned=energy.spend(p,energy.rules.prize);
+ const before=p.coins,previousXp=p.xp;
  if(earned){
-  const before=p.coins;
   increase(p,coins,xp);
   if(isMonster)p.expedition.loot+=p.coins-before;
  }
  if(isMonster)p.stats.defeated++;
+ // Capture the capped combat grant before any separate quest payout.
+ const result={earned,coins:p.coins-before,xp:p.xp-previousXp};
  advance(p);
- return earned;
+ return result;
+}
+function battleReward(profile,coins,xp,isMonster=true){
+ return settleBattle(profile,coins,xp,isMonster).earned;
 }
 function state(profile){
  const p=ensure(profile);
  return {type:'adv_progress',gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep,guardiansClaimed:!!p.guardiansClaimed};
 }
-module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,state};
+module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,settleBattle,state};

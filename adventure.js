@@ -1,6 +1,7 @@
 'use strict';
 // BLOKORIA 2.0 LAB — wspólna logika przygody. Wszystkie obrażenia i punkty walki
 // są liczone na serwerze. To wersja testowa, nie system kont ani płatności.
+const battleReceipt=require('./battle-receipt.js');
 const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
@@ -93,13 +94,17 @@ function teleport(ws,send,portal,where){
   ws.profile.shieldUntil=Date.now()+3500;
   send(ws,{type:'teleported',x:portal.x,z:portal.z,portal:where,message:'✨ Portal: '+portal.label});
 }
-function reward(ws,send,coins,xp,message,isMonster=true){
- const earned=economy.battleReward(ws.profile,coins,xp,isMonster);
+function reward(ws,send,coins,xp,title,isMonster=true){
+ const grant=economy.settleBattle(ws.profile,coins,xp,isMonster);
  const state=economy.state(ws.profile);
  send(ws,state);
- if(!earned)return sendNotice(ws,send,'Wygrana! Poniżej 5 energii walka nie daje monet ani XP.');
+ const summary=!grant.earned?'Wygrana! Poniżej 5 energii walka nie daje monet ani XP.':
+   isMonster?title+' +'+grant.coins+' monet, +'+grant.xp+' XP':title;
+ const receipt=isMonster?battleReceipt.record(ws.battleTag,summary):{};
+ if(!grant.earned)return send(ws,{type:'notice',message:summary,...receipt});
+ let message=summary;
  if(isMonster&&state.energy.risk)message+=' · Ryzykujesz '+state.energy.risk+' 🪙';
- send(ws,{type:'adv_reward',coins,xp,message});
+ send(ws,{type:'adv_reward',coins:grant.coins,xp:grant.xp,message,...receipt});
 }
 function mobAttack(ws,m,send){
   const a=ensure(ws.room), profile=ws.profile, now=Date.now();
@@ -147,7 +152,7 @@ function mobAttack(ws,m,send){
       p.mobKills++;p.score+=enemy.kind==='boss'?50:10;
       const coins=enemy.kind==='boss'?40:energy.rules.monsterCoins,xp=enemy.kind==='boss'?28:9;
       const title=member!==ws?'🤝 Asysta!':enemy.kind==='boss'?'👑 Pokonano bossa!':'🏆 Pokonano potwora!';
-      reward(member,send,coins,xp,title+' +'+coins+' monet, +'+xp+' XP');
+      reward(member,send,coins,xp,title);
     }
     mission.record(ws.room,'defeated',credited,send);
   }
