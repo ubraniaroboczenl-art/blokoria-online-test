@@ -1,0 +1,45 @@
+'use strict';
+// A protected block is one a player has placed since protection was enabled.
+// Hashes of guest tokens are never sent to other clients.
+// Tombstones (null map values) persist after a block is removed, preventing
+// repeated placement/demolition from generating rewards.
+const KEY=/^[a-f0-9]{64}$/,MAX_CELLS=40*19*40;
+function ensure(room){
+ room.blockMarks??=new Map();
+ room.ownerKey??=null;
+ return room.blockMarks;
+}
+function decode(raw){
+ const ownerKey=KEY.test(raw?.ownerKey||'')?raw.ownerKey:null;
+ const marks=new Map();
+ const data=raw?.marks;
+ if(data&&typeof data==='object'&&!Array.isArray(data)){
+  for(const [k,v] of Object.entries(data).slice(0,MAX_CELLS)){
+   const idx=Number(k);
+   if(!Number.isInteger(idx)||idx<0||idx>=MAX_CELLS)continue;
+   if(v===null||typeof v==='string'&&KEY.test(v))marks.set(idx,v);
+  }
+ }
+ return {ownerKey,blockMarks:marks};
+}
+function encode(room){
+ const marks=ensure(room);
+ return {ownerKey:room.ownerKey,marks:Object.fromEntries(marks)};
+}
+function actorKey(ws){return ws.guestKey||null}
+function protectedBy(room,index){return ensure(room).get(index)||null}
+function canBreak(room,index,ws){
+ const owner=protectedBy(room,index);
+ return owner===null||owner===actorKey(ws)||room.ownerKey&&room.ownerKey===actorKey(ws);
+}
+function everPlaced(room,index){return ensure(room).has(index)}
+function placed(room,index,ws){
+ const marks=ensure(room),fresh=!marks.has(index);
+ marks.set(index,actorKey(ws));
+ return fresh;
+}
+function removed(room,index){
+ // Keep the tombstone even after removing a player-built block.
+ ensure(room).set(index,null);
+}
+module.exports={ensure,encode,decode,canBreak,protectedBy,everPlaced,placed,removed};
