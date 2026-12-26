@@ -86,7 +86,9 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Powrót do pokoju po utracie internetu](ACCOUNT-BACKUP-2.0.md#powrót-do-pokoju-po-utracie-internetu). Test lokalny w Chromium obejmuje przerwaną odpowiedź po zakupie, brak sieci, restart serwera i świadome wyjście. Uruchom `python3 reconnect-browser-test.py` z zainstalowanymi Playwright dla Pythona i Chromium. Zmienna `CHROMIUM` pozwala wskazać plik przeglądarki.
 - [ ] Sprawdzić wybudzenie usługi Render po dłuższej bezczynności oraz przełączanie Wi-Fi i sieci komórkowej na fizycznych telefonach.
 - [ ] Testy wydajności i sterowania na Androidzie, iPhonie oraz słabszych urządzeniach.
-- [ ] Testy obciążeniowe wielu pokoi i czterech graczy w każdym.
+- [x] Mniejszy ruch sieciowy. Przeglądarka pomija powtarzające się pozycje, a serwer wysyła krótkie aktualizacje ruchu i zegara. Nowy klient rozpoznaje też pełne wiadomości. W tym samym pokoju nadal mogą grać osoby ze starszą otwartą kartą. Ruch modeli poza areną jest wygładzany przez maksymalnie 110 ms. Serwer nadal sprawdza prędkość, teren oraz zasięg ciosów.
+- [x] Lokalny test 10 pokoi po 4 graczy z opóźnionymi seriami ruchów w obozie. Polecenie `node network-load-test.mjs` uruchamia serwer w pamięci, sprawdza końcowe pozycje, aktualizacje drużyny i niezależność pokoi. Test jest częścią `npm test`.
+- [ ] Dłuższy test wielu pokoi z walką, budową i zapisami do testowej bazy PostgreSQL. Krótka symulacja ruchu w obozie nie wyznacza limitu graczy na Render.
 - [ ] Kontrola limitów użycia serwera i budżetu.
 
 ## Etap 4 – PRZYGOTOWANIE DO SKLEPÓW

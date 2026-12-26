@@ -16,6 +16,7 @@ const energy=require('./expedition-energy.js');
 const equipment=require('./equipment.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
+const stream=require('./room-stream');
 const protection=require('./block-protection.js');
 const plots=require('./plot-claims.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
@@ -47,7 +48,7 @@ server.on('upgrade',(req,socket,head)=>{
  if(pathname!=='/ws'){socket.write('HTTP/1.1 404 Not Found\r\n\r\n');return socket.destroy();}
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
 });
-function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
+function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(data.type==='adv_state'?stream.adventurePacket(ws,data):JSON.stringify(data))}catch{}}
 // Only the same character's connected devices receive their private balances.
 function sendAction(ws,data){
  send(ws,data);
@@ -185,6 +186,7 @@ wss.on('connection',ws=>{
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
   if(ws.readyState!==WebSocket.OPEN)return;
   if(ws.connecting&&['create','join','link_redeem','recovery_redeem'].includes(m.type))return;
+  if((m.type==='join'||m.type==='create')&&!ws.room)ws.compact=m.compact===true;
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
    const device=guestKey(m.guestToken);
    if(bindingDevices.has(device))return fail(ws,'Trwa przypisywanie postaci. Spróbuj ponownie.');
@@ -341,12 +343,21 @@ wss.on('connection',ws=>{
    return;
   }
   if(m.type==='player'){
+   const previous=ws.state;
    if(!positionOkay(m)||!movement.move(ws,m,now)){
     const {x,y,z}=ws.state;
     send(ws,{type:'position_fix',x,y,z});
     return;
    }
-   broadcast(ws.room,{type:'player',player:ws.state},ws);return;
+   // Always validate movement first. A relocation creates a new state
+   // outside this path, so its first report still reaches other players.
+   const changed=ws.reportedState!==previous||!stream.samePosition(previous,ws.state);
+   ws.reportedState=ws.state;
+   if(changed){
+    const small=stream.motionPacket(ws.state),full={type:'player',player:ws.state};
+    for(const peer of ws.room.members)if(peer!==ws)send(peer,peer.compact?small:full);
+   }
+   return;
   }
   // Teleportacja działa wyłącznie do postaci w tym samym pokoju; cel wybiera serwer.
   if(m.type==='teleport_to'||m.type==='teleport_camp'){
