@@ -19,6 +19,11 @@ Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
 
 ## Etap 1 – TRWAŁY ZAPIS ŚWIATA (najwyższy priorytet)
 
+**Postęp 26.12.2026 — przenoszenie postaci między urządzeniami:** wdrożono `device-links.js` i bezpieczny serwerowy mechanizm parowania przez jednorazowe kody ważne 10 minut (80 bitów losowości; kod przechowywany tylko jako SHA-256). Nowe powiązania urządzeń przechowuje PostgreSQL, a każde wejście do pokoju rozpoznaje kanoniczną tożsamość — dotychczasowe budowle, działki, monety/XP i zasoby odzyskuje się na nowym urządzeniu po wejściu do tego samego pokoju. CI potwierdził zakaz ponownego użycia kodu, blokadę dwóch sesji w jednym pokoju i zachowanie powiązania po restarcie. To **nie jest jeszcze pełne konto**: nie ma odzyskiwania po utracie wszystkich urządzeń ani globalnych sald między pokojami.
+
+**Postęp 26.12.2026 — zaszyfrowana kopia i test odzyskania:** `encrypted-backup.mjs` eksportuje wszystkie pokoje, profile i uprawnienia oraz powiązania urządzeń w formacie AES-256-GCM z wyprowadzaniem klucza przez scrypt i może przywrócić tylko do pustej bazy po dodatkowym potwierdzeniu. `backup-roundtrip-test.mjs` w GitHub Actions przetestował eksport i odtworzenie w **oddzielnej jednorazowej bazie PostgreSQL**, odrzucenie błędnego hasła i odmowę nadpisania istniejących danych. **Prawdziwa baza Render nie została jeszcze wyeksportowana poza dostawcę; nie ma automatycznego niezależnego harmonogramu ani składowania.** Instrukcja i ograniczenia: `ACCOUNT-BACKUP-2.0.md`.
+
+
 **Postęp – serwerowo kontrolowane postępy (26.12.2026):** dodano `online-economy.js`, który na serwerze nalicza monety, XP, poziomy oraz surowce za faktycznie zaakceptowane kopanie, budowanie i walki z potworami; sprawdza dostępność składników przed budowaniem i wytwarzaniem przedmiotów. Stan `progress` jest zapisywany wraz z prywatnym profilem gościa w PostgreSQL. Klient online otrzymuje `adv_progress` i nie nalicza już samodzielnie nagród za bloki lub potwory; codzienne nagrody i płatne skórki są na razie zablokowane online, dopóki serwer nie kontroluje tych transakcji. Solo nadal używa dotychczasowego osobnego zapisu.
 
 Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwipunku po restarcie, kontrolę receptur, odmowę budowania bez materiałów oraz brak możliwości dopisania monet przez fałszywą wiadomość protokołu. Publiczny test pamięci świata po wdrożeniu nadal przeszedł pomyślnie. To **pierwszy etap**, nie ostateczny system kont i anty-cheat.
@@ -32,11 +37,13 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 - [x] Serwerowy adapter `postgres-room-storage.js` i test PostgreSQL w jednorazowej bazie CI.
 - [x] Utworzenie i podłączenie prawdziwej bazy Render PostgreSQL w regionie Frankfurt.
 - [x] Automatyczny test publicznej gry po ponownym wdrożeniu: budowle i profil gościa wracają.
-- [ ] Pełna identyfikacja właściciela świata, uprawnienia do edycji i bezpieczne ponowne łączenie sesji.
+- [x] Identyfikator gościa, pierwsze powiązanie dwóch urządzeń jednorazowym kodem, dziedziczenie uprawnień do działek w ramach pokoi.
+- [ ] Pełne konta i odzyskanie po utracie urządzeń (np. passkeys/platformowe logowanie), centralny profil i zasoby niezależne od pokoju.
 - [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji w obrębie pokoju; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
 - [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
-- [ ] Wykonać oddzielny eksport logiczny, zaplanować przechowywanie poza Render i sprawdzić odtworzenie z kopii w odizolowanej bazie.
+- [x] Test zaszyfrowanego eksportu logicznego i odtworzenia do **oddzielnej pustej bazy CI**.
+- [ ] Wykonać oddzielny eksport rzeczywistej bazy Render, zaplanować przechowywanie poza Render i okresowo potwierdzać odtwarzanie.
 - [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI
@@ -77,4 +84,4 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Zabezpieczyć tworzenie mapy po stronie serwera, wdrożyć konto/gracza niezależnego od jednego pokoju i urządzenia, oraz przygotować **oddzielną kopię bazy poza Render** i test odzyskiwania. Później poprawić wygodę edycji działek i zarządzanie współbudowniczymi offline. Nie uruchamiać nowych płatnych zasobów bez zgody właściciela.
+Ustalić bezpieczną trasę eksportu rzeczywistej bazy Render do osobnego, zaszyfrowanego magazynu, bez ujawniania poświadczeń i bez nowych płatnych usług bez zgody właściciela. Następnie zabezpieczyć generowanie mapy po stronie serwera, rozbudować odzyskiwanie tożsamości (passkeys lub konta platformowe) i wprowadzić centralny profil postaci/ekonomię między pokojami. Przed produkcyjnym udostępnieniem przetestować na fizycznych urządzeniach.
