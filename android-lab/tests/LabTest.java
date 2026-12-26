@@ -70,9 +70,14 @@ public final class LabTest extends Instrumentation {
                 check("solo", "document.getElementById('overlay').hidden", 5);
                 runOnMainSync(app::onBackPressed);
                 check("Android back", "!document.getElementById('overlay').hidden && document.getElementById('startGame')", 8);
-                check("solo save", "window.blokoriaBack()===false && JSON.parse(localStorage.getItem('blokoria_save_v1')).w.length===40536", 8);
+                check("solo save", "JSON.parse(localStorage.getItem('blokoria_save_v1')).w.length===40536", 8);
+                // Simulate leaving via Android Back. Let WebView flush its on-disk
+                // store before instrumentation forcibly terminates this process.
+                runOnMainSync(app::onBackPressed);
+                SystemClock.sleep(7500);
             } else {
-                check("solo reload", "localStorage.getItem('blokoria_save_v1') && document.getElementById('resetWorld')", 8);
+                check("solo reload from disk", "localStorage.getItem('blokoria_save_v1')", 8);
+                check("world restored", "document.getElementById('resetWorld')", 8);
                 // Only the existing synthetic CI profile and room from live-persistence-test.mjs.
                 js("localStorage.setItem('blokoria_lab_guest_token_v1','cd'.repeat(32))");
                 click("goOnline");

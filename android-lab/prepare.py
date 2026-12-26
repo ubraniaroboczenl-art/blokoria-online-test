@@ -37,11 +37,13 @@ replace_section('  const blob=new Blob([data]', "\n}",
   if(answer)toast(answer);""")
 # Reuse game handlers. Never bypass a blocked session or dismiss a recovery key.
 replace_section('let hadSave=recover();', 'if(!hadSave)generate();', """
+document.addEventListener('freeze',persist);
 window.blokoriaBack=()=>{
  if(checking||reconnect.locked||$('#activateRescue')||$('#recoverNow'))return true;
  if(entry){leaveEntry(entry);return true}
  if(!overlay.hidden&&$('#startGame')){persist();return false}
  if(!overlay.hidden&&$('#entryBack')){$('#entryBack').click();return true}
+ persist();
  menu(false);
  return true;
 };
