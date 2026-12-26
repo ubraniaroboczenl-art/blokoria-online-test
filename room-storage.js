@@ -7,6 +7,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const economy=require('./online-economy.js');
+const protection=require('./block-protection.js');
 const WORLD_BYTES=40*19*40;
 const ROOM_LIMIT=40, PROFILE_LIMIT=100;
 const VALID_CODE=/^[A-F0-9]{6}$/;
@@ -48,6 +49,7 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
     rooms.push({
      code,world:Uint8Array.from(bytes),members:new Set(),
      guestProfiles:new Map(entries.map(([id,p])=>[id,sanitizeProfile(p)])),
+     ...protection.decode(data.security),
      createdAt:Number.isSafeInteger(data.createdAt)?data.createdAt:Date.now()
     });
    }catch(e){console.error('[room-storage] ignored invalid snapshot '+name+': '+e.message)}
@@ -63,6 +65,7 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
   return {
    version:1,code:room.code,createdAt:room.createdAt||Date.now(),
    updatedAt:Date.now(),world:Buffer.from(room.world).toString('base64'),
+   security:protection.encode(room),
    guestProfiles:Object.fromEntries([...room.guestProfiles].slice(0,PROFILE_LIMIT).map(([id,p])=>[id,sanitizeProfile(p)]))
   };
  }
