@@ -71,6 +71,7 @@ public final class LabTest extends Instrumentation {
                 click("dataSummary");
                 click("startGame");
                 check("solo", "document.getElementById('overlay').hidden", 5);
+                check("camp status clears the toolbar", "document.getElementById('shield').getBoundingClientRect().bottom <= document.getElementById('openCraft').getBoundingClientRect().top", 5);
                 runOnMainSync(app::onBackPressed);
                 check("Android back", "!document.getElementById('overlay').hidden && document.getElementById('startGame')", 8);
                 check("solo save", "JSON.parse(localStorage.getItem('blokoria_save_v1')).w.length===40536", 8);

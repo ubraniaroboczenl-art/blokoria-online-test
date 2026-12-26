@@ -25,6 +25,27 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 @media (max-width:390px){.top{gap:4px;left:8px;right:8px}.pill{padding:7px 6px;font-size:10px}.stats{gap:3px;max-width:54vw}.brand{padding:7px 6px}.brand strong{font-size:12px}.brand small{font-size:7px;letter-spacing:0}.tool button{padding:7px;font-size:11px}.quest{max-width:67vw;font-size:10px}.quest small{font-size:10px}}
 @media(orientation:landscape) and (max-height:550px){.tool{right:7px;top:50px;gap:3px}.tool button{font-size:10px;padding:5px}.quest{max-width:49vw}.stats{max-width:60vw}.panel{padding:15px 20px}.guide{margin:8px 0}}
 
+/* Keep the camp status above the quest and tool buttons on phones. */
+@media(max-width:700px){
+ .top{left:8px;right:8px;gap:6px}
+ .menuBtn{flex:none}
+ .brand{padding:9px 8px;max-width:123px}
+ .brand strong{font-size:13px;letter-spacing:1px;white-space:nowrap}
+ .brand small{font-size:8px;letter-spacing:.5px}
+ .stats{flex:1;max-width:none;gap:4px;align-items:flex-start}
+ .stats .pill{font-size:11px;line-height:15px;padding:5px 7px}
+}
+@media(max-width:520px){
+ .stats{display:grid;grid-template-columns:repeat(3,max-content);justify-items:center}
+ #shield{grid-column:1/-1}
+}
+@media(max-width:457px){.brand{display:none}}
+@media(max-width:360px){.stats .pill{font-size:10px;padding:5px 4px}}
+@media(orientation:landscape) and (max-height:550px) and (max-width:700px){
+ .top .brand{display:none}
+ .stats .pill{font-size:10px;padding:3px 5px;line-height:13px}
+}
+
 /* BLOKORIA 1.5: pomoc w odnajdywaniu znajomych, dostępna też na małych ekranach. */
 #teamRadar {position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 165px);width:min(270px,67vw);max-height:174px;overflow:auto;z-index:18;border:1px solid #7be8d48a;border-radius:13px;background:rgba(9,31,43,.9);padding:8px;color:#edffff;pointer-events:auto;font-size:12px;box-shadow:0 6px 22px #0005}
 #teamRadar[hidden],#peerLabels[hidden]{display:none}
