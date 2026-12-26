@@ -55,7 +55,7 @@ jobs:
   browser:
     name: Slow startup and room entry in Chrome
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     permissions:
       contents: read
     steps:
@@ -74,6 +74,8 @@ jobs:
         run: |
           export CHROMIUM="$(command -v google-chrome)"
           python -u privacy-browser-test.py
+      - name: Solo backups, import failure and restore on mobile
+        run: CHROMIUM="$(command -v google-chrome)" python -u solo-save-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

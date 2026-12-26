@@ -84,6 +84,8 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         room = badge.inner_text().split()[1]
         solo = page.evaluate("localStorage.getItem('blokoria_save_v1')")
         assert solo
+        backup = page.evaluate("localStorage.getItem('blokoria_solo_copy_v1')")
+        assert backup and json.loads(backup)['w'] == json.loads(solo)['w']
         page.tap('#openCraft')
         page.tap('#reviewGear')
         page.tap('#confirmGear')
@@ -199,6 +201,8 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         page.tap('#openMenu')
         page.tap('#goOnline')
         assert page.evaluate("localStorage.getItem('blokoria_save_v1')") == solo
+        assert page.evaluate("localStorage.getItem('blokoria_solo_copy_v1')") == backup
+        assert page.locator('#soloCopies').count() == 0
         page.tap('#onlineLeave')
         expect(page.locator('#startGame')).to_be_visible()
         count = len(requests)

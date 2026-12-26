@@ -245,6 +245,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .forge button:disabled{opacity:.68;cursor:default}
 .forge .gear-info .missing-text{margin:7px 0 0;color:#ffca9d}
 @media(max-width:350px){#panel:has(.forge){padding:12px}.gear-slots svg{width:60px;height:60px}.gear-info{padding:11px}.forge-heading h2{font-size:21px}}
+#soloCopies{display:block;width:100%;margin:8px 0 0;padding:12px;background:#133e47;border:1px solid #49877d}
+.solo-status{font-size:14px;line-height:1.45;color:#ffe9ae;background:#483b2d;padding:10px;border-radius:12px}
+#soloPanel .safeCard{font-variant-numeric:tabular-nums}
+#soloPanel .safeCard p{margin:5px 0}
 #saveWarning{position:fixed;pointer-events:none;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4px);max-width:96vw;width:max-content;text-align:center;padding:5px 12px;background:#3a2815f7;color:#ffe4a3;border:1px solid #e8ad4c;border-radius:12px;font-size:12px;font-weight:650;line-height:1.35;box-shadow:0 3px 14px #0006}
 body:has(#saveWarning:not([hidden])) .footnote{visibility:hidden}
 body:has(#saveWarning:not([hidden])) .overlay{bottom:calc(env(safe-area-inset-bottom) + 36px)}
@@ -696,7 +700,7 @@ function dataGuide(){
  <svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 2 20 5V12Q20 18 11 22Q2 18 2 12V5Z"/><path d="m6.5 11 3 3 6-6"/></svg>
  Prywatność i zapisy</summary>
  <section><h3>Solo na tym urządzeniu</h3>
- <p>Świat i ekwipunek zostają tutaj. Aplikacja i przeglądarka mają osobne zapisy. W menu wybierz „Pobierz zapis”, aby zachować kopię. „Nowy świat” zastępuje zapis solo. Pobrany plik usuwasz osobno.</p></section>
+ <p>Świat i ekwipunek zostają tutaj. Aplikacja i przeglądarka mają osobne zapisy. W menu wybierz „Pobierz zapis”, aby zachować kopię. W „Zapisy solo i kopia” możesz przywrócić wcześniejszy świat. „Nowy świat” usuwa oba zapisy solo. Pobrany plik usuwasz osobno.</p></section>
  <section><h3>Postać online</h3>
  <p>Losowy identyfikator pozwala wrócić do postaci. Serwer LAB na Render zapisuje postępy, budowle, działki i powiązania urządzeń. Podczas gry przesyłasz też ruchy i działania postaci.</p>
  <p>Gracze w pokoju widzą m.in. Twój pseudonim, postać i budowle. Pseudonim może zostać przy działce po wyjściu. Kod pokoju dawaj tylko zaufanym osobom.</p></section>
@@ -1228,8 +1232,10 @@ function connectOnline(mode){if(online.pending||online.active)return;
  // GitHub Pages jest stroną statyczną; server Node.js uruchamiamy osobno.
  if(location.hostname.endsWith('github.io')){toast('Tryb online uruchomimy na adresie serwera Render');return}
  // Stan solo jest zapisywany przed rozpoczęciem sesji online.
- persist();online.pending=true;online.nick=nick;
+ if(!persist()&&!confirm('Nie udało się zapisać świata solo. Po przejściu online możesz stracić ostatnie zmiany. Przejść mimo to?'))return;
  reconnect.token=getGuestToken();
+ if(!reconnect.token){toast('Nie można zapisać identyfikatora postaci. Sprawdź pamięć urządzenia.');return}
+ online.pending=true;online.nick=nick;
  entry={mode,nick,code,start:Date.now(),attempts:0,sent:false};
  entryPanel(entry);
  entry.clock=setInterval(updateEntry,1000);
@@ -1574,18 +1580,194 @@ function reloadSolo(){
  replacingSoloSave=true;
  location.reload();
 }
-function persist(){if(replacingSoloSave||online.wasOnline||online.active||online.pending)return;try{const bytes=blocks;let raw='';const lim=0x2000;for(let i=0;i<bytes.length;i+=lim)raw+=String.fromCharCode.apply(null,bytes.subarray(i,i+lim));const data={version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,contentVersion:2};localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('Nie udało się zapisać:',e)}}
-function recover(){try{let d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d||d.version!==1)return false;const raw=atob(d.w);if(raw.length!==blocks.length)return false;for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;inv={...inv,...d.inv};selected=Number(d.selected)||4;coins=Number(d.coins)||0;xp=Number(d.xp)||0;stats={...stats,...d.stats};questStep=d.questStep||0;boostUntil=d.boostUntil||0;skin=d.skin||'emerald';gameTime=d.gameTime||0;hp=Number.isFinite(d.hp)?d.hp:5;maxHp=Number.isFinite(d.maxHp)?d.maxHp:5;sword=Number(d.sword)||1;travelSpeed=Number(d.travelSpeed)||1;openedChests=Array.isArray(d.openedChests)?d.openedChests:[];seedCreatures();if(Array.isArray(d.enemies)){for(let i=0;i<enemies.length;i++){if(d.enemies[i]){enemies[i].dead=!!d.enemies[i].dead;enemies[i].hp=Number(d.enemies[i].hp)||3}}}if(!d.contentVersion)addTreasures();dirty=true;return true}catch(e){console.warn(e);return false}}
+const COPY_KEY='blokoria_solo_copy_v1',COPY_INTERVAL=180000;
+let lastPrimary=null,lastCopyAt=0,soloProblem='',soloRecovered=false,soloBlocked=false;
+function localOnly(){
+ return !replacingSoloSave&&!online.wasOnline&&!online.active&&!online.pending;
+}
+function soloWarning(message){
+ if(soloProblem!==message&&message&&!document.hidden)toast(message);
+ soloProblem=message;
+ const note=$('#soloStatus');
+ if(note){note.hidden=!message&&!soloRecovered;note.textContent=message||'Odzyskano świat z kopii na tym urządzeniu.'}
+}
+// Validate the entire record before changing even one cell of the live world.
+// LAB 1–8 share the v1 envelope. A newer format must survive a downgrade.
+function readSolo(text){
+ if(!text||text.length>150000)return null;
+ try{
+  const d=JSON.parse(text),object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  if(!object(d)||d.version!==1||![undefined,1,2].includes(d.contentVersion)||
+    typeof d.w!=='string'||d.w.length!==40536||!object(d.player)||
+    !['x','y','z','yaw','pitch'].every(k=>Number.isFinite(d.player[k]))||
+    !object(d.inv)||!object(d.stats)||!Object.values(d.inv).every(count)||!Object.values(d.stats).every(count)||
+    !count(d.coins)||!count(d.xp)||!count(d.questStep)||d.questStep>TASKS.length||
+    ![2,3,4,5,6,7,8,9].includes(d.selected))return null;
+  for(const k of ['hp','maxHp','sword','travelSpeed','boostUntil','gameTime','savedAt']){
+   if(d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<0))return null;
+  }
+  if(d.openedChests!==undefined&&(!Array.isArray(d.openedChests)||!d.openedChests.every(count)))return null;
+  if(d.enemies!==undefined&&(!Array.isArray(d.enemies)||d.enemies.some(e=>!object(e)||!Number.isFinite(e.hp))))return null;
+  if(d.skin!==undefined&&!['emerald','amber','purple'].includes(d.skin))return null;
+  const raw=atob(d.w);
+  if(raw.length!==blocks.length||/[^\x00-\x0a]/.test(raw))return null;
+  return {d,raw};
+ }catch{return null}
+}
+function soloData(){
+ let raw='';
+ for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
+ return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,contentVersion:2,savedAt:Date.now()});
+}
+function currentPrimary(){
+ const current=localStorage.getItem(SAVE_KEY);
+ if(current!==lastPrimary){
+  soloBlocked=true;
+  soloWarning('Zapis zmienił się w innym oknie. Pobierz ten świat do pliku i odśwież grę.');
+  return false;
+ }
+ return true;
+}
+function persist(){
+ if(!localOnly()||soloBlocked)return false;
+ try{
+  if(!currentPrimary())return false;
+  const next=soloData();
+  if(!readSolo(next))throw Error();
+  const previous=readSolo(lastPrimary);
+  if(previous&&Date.now()-lastCopyAt>=COPY_INTERVAL){
+   try{
+    localStorage.setItem(COPY_KEY,lastPrimary);
+    lastCopyAt=Date.now();
+   }catch{
+    // Do not sacrifice a working primary save just because the second slot is full.
+    localStorage.setItem(SAVE_KEY,next);lastPrimary=next;
+    soloWarning('Świat zapisany bez nowej kopii. Pobierz zapis do pliku.');
+    return true;
+   }
+  }
+  localStorage.setItem(SAVE_KEY,next);lastPrimary=next;
+  if(!previous&&!readSolo(localStorage.getItem(COPY_KEY))){
+   try{localStorage.setItem(COPY_KEY,next);lastCopyAt=Date.now()}
+   catch{soloWarning('Świat zapisany bez nowej kopii. Pobierz zapis do pliku.');return true}
+  }
+  soloWarning('');
+  return true;
+ }catch{soloWarning('Nie zapisano postępu. Pobierz zapis do pliku i sprawdź wolne miejsce.');return false}
+}
+function recover(){
+ let value;
+ try{
+  lastPrimary=localStorage.getItem(SAVE_KEY);
+  value=readSolo(lastPrimary);
+  const copy=localStorage.getItem(COPY_KEY);
+  if(!value){
+   // Never roll an unsupported future version back to an older checkpoint.
+   let future=false;
+   try{const item=JSON.parse(lastPrimary);future=item?.version>1||item?.contentVersion>2}catch{}
+   if(!future)value=readSolo(copy);
+   if(value)soloRecovered=true;
+   else if(lastPrimary!==null||copy!==null){
+    soloBlocked=true;
+    soloProblem=future?'Zapis pochodzi z nowszej gry. Zaktualizuj aplikację. Zapis jest chroniony.':'Nie można odczytać zapisu. Gra tymczasowa nie nadpisze Twoich danych. Wczytaj plik albo wybierz nowy świat.';
+   }
+  }
+  if(!value)return false;
+  // Keep the checkpoint across immediate restarts, especially after import.
+  if(readSolo(copy)&&value.d.savedAt)lastCopyAt=Date.now();
+ }catch{
+  soloBlocked=true;soloProblem='Pamięć urządzenia jest niedostępna. Postępy zachowaj w pliku.';
+  return false;
+ }
+ const {d,raw}=value;
+ for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
+ player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;
+ inv={...inv,...d.inv};selected=d.selected;coins=d.coins;xp=d.xp;stats={...stats,...d.stats};questStep=d.questStep;
+ boostUntil=d.boostUntil||0;skin=d.skin||'emerald';gameTime=d.gameTime||0;
+ hp=d.hp??5;maxHp=d.maxHp??5;sword=d.sword||1;travelSpeed=d.travelSpeed||1;openedChests=d.openedChests||[];
+ seedCreatures();
+ if(d.enemies)for(let i=0;i<enemies.length;i++){
+  if(d.enemies[i]){enemies[i].dead=!!d.enemies[i].dead;enemies[i].hp=d.enemies[i].hp}
+ }
+ if(!d.contentVersion)addTreasures();
+ dirty=true;return true;
+}
+function soloSummary(d){
+ if(!d)return '<p>Brak poprawnej kopii.</p>';
+ const time=d.savedAt?new Date(d.savedAt).toLocaleString('pl-PL'):'Zapis ze starszego wydania';
+ return `<p>${safeHTML(time)}</p><strong>🪙 ${d.coins} · ⭐ ${d.xp} XP · 🧱 ${d.stats.placed||0}</strong>`;
+}
+function replaceSolo(text,fromCopy){
+ if(!localOnly())return;
+ const value=readSolo(text);
+ if(!value){alert('Nieprawidłowy zapis. Twój świat pozostaje bez zmian.');return}
+ try{
+  if(!currentPrimary())return;
+  const priorCopy=localStorage.getItem(COPY_KEY);
+  if(fromCopy&&priorCopy!==text)return soloWarning('Kopia się zmieniła. Otwórz panel ponownie.');
+  // Two atomic writes in this order keep a good primary if storage is full.
+  const next=JSON.stringify({...value.d,savedAt:Date.now()});
+  const old=soloBlocked?null:soloData();
+  if(old&&readSolo(old))localStorage.setItem(COPY_KEY,old);
+  try{localStorage.setItem(SAVE_KEY,next)}
+  catch(e){
+   if(priorCopy===null)localStorage.removeItem(COPY_KEY);
+   else localStorage.setItem(COPY_KEY,priorCopy);
+   throw e;
+  }
+  reloadSolo();
+ }catch{alert('Nie udało się zmienić zapisu. Sprawdź pamięć urządzenia.')}
+}
+function copyMenu(){
+ if(!localOnly())return;
+ let text;
+ try{text=localStorage.getItem(COPY_KEY)}catch{}
+ const copy=readSolo(text);
+ open(`<section class="safety" id="soloPanel">
+  <div class="tag">NA TYM URZĄDZENIU</div><h2>Zapisy solo</h2>
+  <div class="safeCard"><strong>Aktualny świat</strong><p>🪙 ${coins} · ⭐ ${xp} XP · 🧱 ${stats.placed||0}</p></div>
+  <h3>Kopia zapasowa</h3><div class="safeCard">${soloSummary(copy?.d)}</div>
+  <p>Gra zachowuje jedną wcześniejszą wersję świata. Kopia może się zmienić po 3 minutach gry lub po wczytaniu pliku.</p>
+  <p>Odinstalowanie gry lub wyczyszczenie danych może usunąć oba zapisy. Przed aktualizacją pobierz plik. Postać online pozostaje osobno.</p>
+  <p class="safetyMsg" id="soloStatus" role="status" hidden></p>
+  <button class="primary" id="saveFileNow">Pobierz aktualny świat</button>
+  <button class="secondary" id="restoreCopy" ${!copy||soloBlocked?'disabled':''}>Przywróć kopię</button>
+  <button class="secondary" id="copyBack">Wróć do menu</button>
+ </section>`);
+ soloWarning(soloProblem);
+ $('#copyBack').onclick=()=>menu(false);
+ $('#saveFileNow').onclick=exportSave;
+ $('#restoreCopy').onclick=()=>{
+  if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
+ };
+}
 function open(html){running=false;panel.innerHTML=html;panel.scrollTop=0;overlay.hidden=false}
 function close(){overlay.hidden=true;running=true;lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${isNew?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
- $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;$('#exportSave').onclick=exportSave;$('#importSave').onclick=()=>$('#saveFileInput').click();if($('#resetWorld'))$('#resetWorld').onclick=()=>{if(confirm('Usunąć zapis i stworzyć nowy świat?')){localStorage.removeItem(SAVE_KEY);reloadSolo()}}}
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+ <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
+ <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+ $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
+ if(!localOnly())return;
+ soloWarning(soloProblem);
+ $('#soloCopies').onclick=copyMenu;
+ $('#exportSave').onclick=exportSave;
+ $('#importSave').onclick=()=>$('#saveFileInput').click();
+ if($('#resetWorld'))$('#resetWorld').onclick=()=>{
+  if(!confirm('Usunąć świat solo i jego kopię z tego urządzenia? Postać online pozostanie bez zmian.'))return;
+  try{
+   if(!currentPrimary())return;
+   localStorage.removeItem(COPY_KEY);localStorage.removeItem(SAVE_KEY);reloadSolo();
+  }catch{toast('Nie udało się usunąć zapisu.')}
+ };
+}
 
 function exportSave(){
-  persist();
-  let data;try{data=localStorage.getItem(SAVE_KEY)}catch(e){toast('Przeglądarka zablokowała dostęp do zapisu.');return}
-  if(!data){toast('Najpierw rozpocznij grę.');return}
+  if(!localOnly())return;
+  const data=soloData();
+  if(!readSolo(data)){toast('Nie można przygotować zapisu.');return}
+  if(!$('#soloPanel'))persist();
   const blob=new Blob([data],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download='BLOKORIA_zapis_'+new Date().toISOString().slice(0,10)+'.json';
@@ -1596,10 +1778,10 @@ $('#saveFileInput').addEventListener('change',async e=>{
   const f=e.target.files?.[0];e.target.value='';if(!f)return;
   if(f.size>150000){alert('Plik zapisu jest zbyt duży.');return}
   try{
-    const raw=await f.text();const data=JSON.parse(raw);
-    if(data.version!==1||typeof data.w!=='string'||data.w.length>100000||atob(data.w).length!==N*Y*N||typeof data.player!=='object'||!data.player){throw new Error('Zły format zapisu')}
-    if(!confirm('Wczytać zapis z pliku? Aktualny zapis tego urządzenia zostanie zastąpiony.'))return;
-    localStorage.setItem(SAVE_KEY,raw);reloadSolo();
+    const raw=await f.text();
+    if(!readSolo(raw))throw Error();
+    if(!localOnly()||!confirm('Wczytać świat z pliku? Zastąpi to zapis solo na tym urządzeniu.'))return;
+    replaceSolo(raw,false);
   }catch(err){alert('Nie udało się odczytać tego pliku jako zapisu BLOKORII.')}
 });
 
@@ -1912,7 +2094,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
-$('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
+$('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();

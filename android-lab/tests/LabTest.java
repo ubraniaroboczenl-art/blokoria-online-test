@@ -65,11 +65,27 @@ public final class LabTest extends Instrumentation {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             runOnMainSync(() -> game = find(app.getWindow().getDecorView()));
             check("WebGL menu", "document.getElementById('goOnline') && document.getElementById('game').getContext('webgl')", 45);
-            if ("solo".equals(mode)) {
+            if ("previous".equals(mode)) {
+                check("LAB 8 baseline", "!document.getElementById('soloCopies') && !localStorage.blokoria_save_v1", 5);
+                click("goCraft");
+                click("makePlank");
+                click("back");
+                js("document.dispatchEvent(new Event('freeze'))");
+                check("old workshop save", "JSON.parse(localStorage.blokoria_save_v1).inv[8]===4 && JSON.parse(localStorage.blokoria_save_v1).xp===4", 10);
+                // Public CI fixture only. Do not copy real device identities to the runner.
+                js("localStorage.setItem('blokoria_lab_guest_token_v1','cd'.repeat(32));localStorage.setItem('ciPriorWorld',localStorage.blokoria_save_v1)");
+                SystemClock.sleep(7500);
+            } else if ("solo".equals(mode)) {
+                check("in-place update", "document.getElementById('soloCopies') && document.getElementById('resetWorld') && localStorage.ciPriorWorld", 12);
+                check("saved solo world after update", "JSON.parse(localStorage.ciPriorWorld).w===JSON.parse(localStorage.blokoria_save_v1).w && JSON.parse(localStorage.blokoria_save_v1).inv[8]===4 && JSON.parse(localStorage.blokoria_save_v1).coins===26 && JSON.parse(localStorage.blokoria_save_v1).xp===4", 8);
+                check("identity survived installation", "localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
+                click("soloCopies");
+                check("solo inventory in memory", "document.getElementById('soloPanel').innerText.includes('26') && document.getElementById('soloPanel').innerText.includes('4 XP')", 8);
+                click("copyBack");
                 click("dataSummary");
-                check("offline data guide", "document.getElementById('dataGuide').open && !localStorage.getItem('blokoria_lab_guest_token_v1')", 5);
+                check("offline data guide", "document.getElementById('dataGuide').open && localStorage.getItem('blokoria_lab_guest_token_v1')==='cd'.repeat(32)", 5);
                 click("privacyPage");
-                check("offline privacy text", "document.getElementById('offlinePrivacy').open && document.getElementById('offlinePrivacy').innerText.includes('Jak usunąć postać?') && document.getElementById('erasePage').href===location.origin+'/usun-postac.html' && !localStorage.getItem('blokoria_lab_guest_token_v1')", 5);
+                check("offline privacy text", "document.getElementById('offlinePrivacy').open && document.getElementById('offlinePrivacy').innerText.includes('Jak usunąć postać?') && document.getElementById('erasePage').href===location.origin+'/usun-postac.html' && localStorage.getItem('blokoria_lab_guest_token_v1')==='cd'.repeat(32)", 5);
                 click("dataSummary");
                 click("startGame");
                 check("solo", "document.getElementById('overlay').hidden", 5);
@@ -77,6 +93,7 @@ public final class LabTest extends Instrumentation {
                 runOnMainSync(app::onBackPressed);
                 check("Android back", "!document.getElementById('overlay').hidden && document.getElementById('startGame')", 8);
                 check("solo save", "JSON.parse(localStorage.getItem('blokoria_save_v1')).w.length===40536", 8);
+                check("backup after upgrade", "JSON.parse(localStorage.blokoria_solo_copy_v1).w===JSON.parse(localStorage.ciPriorWorld).w", 8);
                 // Simulate leaving via Android Back. Let WebView flush its on-disk
                 // store before instrumentation forcibly terminates this process.
                 runOnMainSync(app::onBackPressed);
@@ -85,7 +102,8 @@ public final class LabTest extends Instrumentation {
                 check("solo reload from disk", "localStorage.getItem('blokoria_save_v1')", 8);
                 check("world restored", "document.getElementById('resetWorld')", 8);
                 // Only the existing synthetic CI profile and room from live-persistence-test.mjs.
-                js("localStorage.setItem('blokoria_lab_guest_token_v1','cd'.repeat(32))");
+                check("retained online identity", "localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 6);
+                js("window.joins=0;window.checked=false;const original=WebSocket.prototype.send;WebSocket.prototype.send=function(m){const t=JSON.parse(m).type;if(t==='join'){window.joins++;window.roomSocket=this}if(t==='session_check')window.checked=true;return original.call(this,m)}");
                 click("goOnline");
                 js("document.getElementById('onlineNick').value='CIProbe';document.getElementById('onlineCode').value='72DE0A'");
                 click("dataSummary");
@@ -93,7 +111,10 @@ public final class LabTest extends Instrumentation {
                 click("dataSummary");
                 click("onlineJoin");
                 check("LAB room", "!document.getElementById('onlineIndicator').hidden && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 120);
-                js("window.checked=false;const original=WebSocket.prototype.send; WebSocket.prototype.send=function(m){if(JSON.parse(m).type==='session_check')window.checked=true;return original.call(this,m)}");
+                js("window.beforeDrop=localStorage.blokoria_save_v1; window.roomSocket.close()");
+                check("reconnection after socket loss", "window.joins>=2 && document.getElementById('overlay').hidden && !document.getElementById('onlineIndicator').hidden && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 35);
+                check("no cross-save or identity change", "window.beforeDrop===localStorage.blokoria_save_v1 && localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
+                js("window.checked=false");
                 runOnMainSync(() -> { callActivityOnPause(app); callActivityOnResume(app); });
                 check("resume", "window.checked && !document.querySelector('.hud').inert && !document.getElementById('onlineIndicator').hidden", 20);
                 click("openMenu");

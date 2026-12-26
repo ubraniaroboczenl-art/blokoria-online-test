@@ -1,6 +1,6 @@
 # BLOKORIA LAB • przygotowanie zamkniętego testu Androida
 
-Wersja 2.0-lab.8, pakiet `pl.blokoria.lab`. Materiał roboczy. Nie wysłano wydania do Google Play. Status konta w Play Console nie został ustalony.
+Wersja 2.0-lab.9, pakiet `pl.blokoria.lab`. Materiał roboczy. Nie wysłano wydania do Google Play. Status konta w Play Console nie został ustalony.
 
 ## Przed zaproszeniem testerów
 
@@ -17,6 +17,8 @@ Wersja 2.0-lab.8, pakiet `pl.blokoria.lab`. Materiał roboczy. Nie wysłano wyda
 ## Zasada 12 osób i 14 dni
 
 Dla osobistych kont deweloperskich utworzonych po 13 listopada 2023 r. Google wymaga co najmniej 12 testerów uczestniczących bez przerwy przez co najmniej 14 dni w teście zamkniętym. Potwierdź wymóg w Play Console. Właściciel może zaprosić kilka dodatkowych osób na wypadek rezygnacji. Osoba, która opuści test i ponownie dołączy, liczy ciągłość od nowa. Pobranie APK, test wewnętrzny i testy automatyczne nie rozpoczynają tego okresu. Nie trzeba grać przez całą dobę.
+
+Przed testem zamkniętym sprawdź na telefonie i tablecie aktualizację LAB 8 do LAB 9 z tego samego źródła. Użyj świata testowego. Wytwórz deski, pobierz zapis i zapisz stan monet oraz XP. Zainstaluj aktualizację bez odinstalowywania. W trybie samolotowym porównaj świat i ekwipunek. Sprawdź „Zapisy solo i kopia”, przywrócenie, powrót do poprzedniego stanu i import z pliku. Online zmień sieć w pokoju i sprawdź postać po powrocie. Przerwij próbę w razie konfliktu podpisów.
 
 Po przygotowaniu aplikacji i kanału pomocy udostępnij test w Play Console. Dzień 1 licz od osiągnięcia wymaganego składu uczestników. Miarodajny jest status w konsoli. Po spełnieniu wymagań można złożyć wniosek o dostęp do produkcji. Przygotuj rzeczywiste informacje o rekrutacji, aktywności, odbiorcach, korzyściach dla graczy, opiniach, wprowadzonych poprawkach i ryzykach. Publikacja nie następuje automatycznie.
 
