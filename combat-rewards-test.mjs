@@ -190,3 +190,46 @@ for (const low of [false,true]) {
   assert.equal(p.xp,low?0:1000000);
 }
 console.log('PASS truthful battle results at balance caps and without energy');
+
+// A separate wallet, eligibility, receipt and energy budget for each hunter.
+for(const exhausted of [false,true]){
+  const room=createRoom();
+  const a=join(room,'a',5.8,5.5), b=join(room,'b',5.5,5.5);
+  a.battleTag='assist';b.battleTag='finish';
+  const pa=a.profile.progress,pb=b.profile.progress;
+  if(exhausted)pa.expedition={day:Math.floor(Date.now()/86400000),left:4,packs:0,loot:0};
+  pb.coins=68;
+  const g=room.adventure.monsters[0];
+  Object.assign(g,{x:7.2,z:5.5,hp:2});
+  strike(a,g.id);strike(b,g.id);
+  const ar=receipt.onEntry(a.battleTag,true),br=receipt.onEntry(b.battleTag,true);
+  assert.notEqual(ar.battleId,br.battleId);
+  assert.equal(ar.hunt.role,'assist');
+  assert.equal(br.hunt.role,'finish');
+  assert.equal(ar.hunt.cost,exhausted?0:5);
+  assert.equal(ar.hunt.coins,exhausted?0:12);
+  assert.deepEqual([pa.coins,pa.xp,pa.expedition.left],exhausted?[25,0,4]:[37,9,95]);
+  assert.deepEqual([pb.coins,pb.xp,pb.expedition.left],[80,9,95]);
+  assert(!a.inbox.some(m=>m.battleId===br.battleId));
+  assert(!b.inbox.some(m=>m.battleId===ar.battleId));
+  const other=structuredClone(pb);
+  receipt.acknowledge(a.battleTag,br.battleId);
+  assert.deepEqual(receipt.onEntry(a.battleTag,true),ar);
+  receipt.acknowledge(a.battleTag,ar.battleId);
+  assert.equal(receipt.onEntry(a.battleTag,true),undefined);
+  assert.deepEqual(receipt.onEntry(b.battleTag,true),br);
+  receipt.acknowledge(b.battleTag,br.battleId);
+  // One more encounter. Only the assisting player gets knocked out.
+  const next=room.adventure.monsters[1];
+  Object.assign(next,{x:6.5,z:5.5,hp:3});
+  a.profile.hp=1;
+  strike(a,next.id);
+  adventure.tick(room,0,send);
+  const loss=receipt.onEntry(a.battleTag,true);
+  assert.equal(loss.defeat.loss,exhausted?0:2);
+  assert.equal(pa.coins,exhausted?25:35);
+  assert.equal(receipt.onEntry(b.battleTag,true),undefined);
+  assert.deepEqual(pb,other);
+  receipt.acknowledge(a.battleTag,loss.battleId);
+}
+console.log('PASS two hunters, separate earnings, receipts, energy and subsequent defeat');

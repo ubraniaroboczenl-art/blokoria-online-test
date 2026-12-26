@@ -1570,13 +1570,14 @@ function redeemDeviceLink(recovering){
 // the authoritative world and progress even if a purchase reply was lost.
 const reconnect={locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
 let lastBattleId=null,battleTimer;
+function groupHunt(m){return m.hunt?.role==='assist'||m.hunt?.role==='finish'}
 function confirmBattle(m){
  if(!online.active||typeof m.battleId!=='string'||!m.battleId)return;
  emitOnline({type:'battle_ack',battleId:m.battleId});
  if(lastBattleId===m.battleId)return;
  lastBattleId=m.battleId;
  const loss=m.defeat;
- if(m.type!=='battle_return'&&!loss)return;
+ if(m.type!=='battle_return'&&!loss&&!groupHunt(m))return;
  const result=$('#battleResult');
  $('#toast').classList.remove('visible');
  result.dataset.defeat=String(!!loss);
@@ -1586,6 +1587,14 @@ function confirmBattle(m){
   'Strata po porażce  −'+loss.loss+' 🪙':'Bez straty monet';
  result.querySelector('small').textContent=!loss?'':!loss.engaged?'Brak trafienia w ostatnich 20 s':
   'Łup '+loss.loot+(loss.loss?' → '+(loss.loot-loss.loss):'')+' 🪙  ·  Saldo po walce '+loss.balance+' 🪙';
+ if(groupHunt(m)){
+  const h=m.hunt;
+  result.querySelector('b').textContent=(m.type==='battle_return'?'✓ Połączono':'Wspólne polowanie')+
+    (h.role==='assist'?' · Asysta':' · Ostatni cios');
+  result.querySelector('span').textContent=h.cost?'+'+h.coins+' monet   ·   +'+h.xp+' XP':'Za mało energii na nagrodę';
+  result.querySelector('small').textContent=h.cost?
+    'Energia −'+h.cost+' ⚡  ·  Ryzyko po walce '+h.risk+' 🪙':'Potrzebujesz 5 energii';
+ }
  result.hidden=false;
  clearTimeout(battleTimer);
  battleTimer=setTimeout(()=>{result.hidden=true},6500);
@@ -1865,7 +1874,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true,groupHunt:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -2013,7 +2022,7 @@ function startRoomSocket(mode,nick,code,resuming){
    break;
   }
   case 'battle_return':confirmBattle(m);break;
-  case 'adv_reward':confirmBattle(m);online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
+  case 'adv_reward':confirmBattle(m);online.focusUntil=0;if(!groupHunt(m))toast(m.message||'🏆 Nagroda z przygody!');break;
   case 'adv_event':if(m.kind==='blocked')toast('🛡️ Zbroja zablokowała cios potwora!');else if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!'+(m.power>1?' −'+m.power+' ♥':''));else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
   case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,applyPeerProfile(m.player));onlineLabel();refreshRoster();toast('👋 Dołączył gracz: '+m.player.nick)}break;
   case 'move':if(Array.isArray(m.pos)&&m.pos.length===5)movePeer(...m.pos,m.snap);break;
@@ -2029,11 +2038,14 @@ function startRoomSocket(mode,nick,code,resuming){
    if(!Number.isFinite(m.x)||!Number.isFinite(m.z))break;
    online.focusUntil=0;guide.next=0;
    if(m.portal==='dolina'){player.yaw=Math.atan2(17.5-m.x,m.z-33.25);player.pitch=-.267;setGuide('off');if(!overlay.hidden&&$('#heartCard'))close()}
-   if(m.portal==='las'&&guide.mode==='auto'&&huntOpen())setGuide('on');
+   if(m.portal==='las'){
+    player.yaw=Math.atan2(10.5-m.x,m.z-17.5);player.pitch=-.24;
+    if(guide.mode==='auto'&&huntOpen())setGuide('on');
+   }
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    updateHeart();renderTrip();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
-  case 'notice':confirmBattle(m);if(!m.defeat)toast(m.message||'Wiadomość serwera');break;
+  case 'notice':confirmBattle(m);if(!m.defeat&&!groupHunt(m))toast(m.message||'Wiadomość serwera');break;
   case 'left':if(online.peers.delete(m.id)){
    adventure.profiles.delete(m.id);
    for(const label of $('#peerLabels').children)if(label.dataset.pid===m.id)label.remove();
@@ -2818,7 +2830,7 @@ function sparkPlay(){
 // balance, never a reward. Untagged changes can come from another device.
 function newJourney(){
  return {before:null,first:0,earned:0,spent:0,lost:0,other:0,xp:0,used:0,added:0,
-         synced:false,days:0,elapsed:0,since:null,until:0};
+         assists:0,finishes:0,synced:false,days:0,elapsed:0,since:null,until:0};
 }
 function journeyClock(j,now,playing,input=false){
  if(j.since!==null)j.elapsed+=Math.max(0,Math.min(now,j.until)-j.since);
@@ -2832,7 +2844,7 @@ function journeyUpdate(j,m){
  j.before={coins:m.coins,xp:m.xp,day:e.day,left:e.left,packs:e.packs};
  if(!prev){j.first=m.coins;return}
  let delta=m.coins-prev.coins;
- const gain=m.xp-prev.xp;
+ let gain=m.xp-prev.xp;
  // Only reclassify the server-confirmed deduction. Another room can
  // have changed the same wallet during the interruption.
  if(m.lossId&&m.lossId!==j.lastLossId){
@@ -2845,7 +2857,19 @@ function journeyUpdate(j,m){
  const rollover=e.day!==prev.day;
  if(rollover)j.days++;
  const added=(e.packs-(rollover?0:prev.packs))*e.rules.pack;
- const used=(rollover?e.rules.daily:prev.left)+added-e.left;
+ let used=(rollover?e.rules.daily:prev.left)+added-e.left;
+ // The same server receipt can arrive with the original balance, the first
+ // snapshot after reconnect, or both. Never credit another device's changes.
+ const h=m.hunt;
+ if(m.huntId&&j.lastHuntId!==m.huntId&&h&&
+    [h.totalCoins,h.totalXp,h.cost,h.day].every(n=>Number.isSafeInteger(n)&&n>=0)){
+  j.lastHuntId=m.huntId;
+  if(h.role==='assist')j.assists++;
+  if(h.role==='finish')j.finishes++;
+  j.earned+=h.totalCoins;j.xp+=h.totalXp;j.used+=h.cost;
+  delta-=h.totalCoins;gain-=h.totalXp;
+  if(h.day===e.day)used-=h.cost;
+ }
  // The server identifies local changes. Never infer a purchase from a
  // reconnect, a refreshed shop, or a balance pushed from another room.
  if(m.activity==='play'&&delta>=0&&gain>=0&&used>=0&&!added){
@@ -2908,6 +2932,7 @@ function renderJourney(){
    ${row('Zdobyte monety','+'+j.earned,'journeyEarned')}
    ${row('Wydatki',signed(-j.spent),'journeySpent')}
    ${row('Straty po porażkach',signed(-j.lost),'journeyLost')}
+   ${j.assists||j.finishes?row('Asysty',j.assists,'journeyAssists')+row('Ostatnie ciosy w grupie',j.finishes,'journeyFinishes'):''}
   </div>
   <div class="journey-wallet">
    ${row('Saldo na początku',j.first+' 🪙','journeyFirst')}

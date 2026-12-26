@@ -95,6 +95,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-defeat
       - name: Deliver defeat balance but lose notice and first acknowledgement
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-balance
+      - name: Two hunters and a lost assist response
+        run: CHROMIUM="$(command -v google-chrome)" python -u duo-browser-test.py
 
   postgres:
     name: PostgreSQL restart recovery

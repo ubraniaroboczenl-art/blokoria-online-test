@@ -12,15 +12,15 @@ function discard(tag){
  clearTimeout(old.timer);
  pending.delete(tag);
 }
-function record(tag,message,defeat){
+function record(tag,message,details={}){
  if(!tag)return {};
  discard(tag);
  if(pending.size>=capacity)discard(pending.keys().next().value);
  const id=randomUUID();
  const timer=setTimeout(()=>discard(tag),lifetime);
  timer.unref();
- pending.set(tag,{id,message,defeat,timer,expires:Date.now()+lifetime});
- return defeat?{battleId:id,defeat}:{battleId:id};
+ pending.set(tag,{id,message,details,timer,expires:Date.now()+lifetime});
+ return {battleId:id,...details};
 }
 function acknowledge(tag,id){
  if(tag&&id&&pending.get(tag)?.id===id)discard(tag);
@@ -29,6 +29,6 @@ function onEntry(tag,resuming,now=Date.now()){
  const item=pending.get(tag);
  if(!item)return;
  if(!resuming||now>=item.expires)return discard(tag);
- return {type:'battle_return',battleId:item.id,message:item.message,...(item.defeat?{defeat:item.defeat}:{})};
+ return {type:'battle_return',battleId:item.id,message:item.message,...item.details};
 }
 module.exports={record,acknowledge,onEntry};

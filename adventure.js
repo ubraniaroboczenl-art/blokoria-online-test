@@ -94,13 +94,19 @@ function teleport(ws,send,portal,where){
   ws.profile.shieldUntil=Date.now()+3500;
   send(ws,{type:'teleported',x:portal.x,z:portal.z,portal:where,message:'✨ Portal: '+portal.label});
 }
-function reward(ws,send,coins,xp,title,isMonster=true){
+function reward(ws,send,coins,xp,title,role=null){
+ const isMonster=role!==null;
+ const {coins:before,xp:previousXp}=economy.ensure(ws.profile);
  const grant=economy.settleBattle(ws.profile,coins,xp,isMonster);
  const state=economy.state(ws.profile);
- send(ws,state);
  const summary=!grant.earned?'Wygrana! Poniżej 5 energii walka nie daje monet ani XP.':
    isMonster?title+' +'+grant.coins+' monet, +'+grant.xp+' XP':title;
- const receipt=isMonster?battleReceipt.record(ws.battleTag,summary):{};
+ // Include a quest paid by the same progress update in the journey totals,
+ // but show only the actual combat grant in the combat notification.
+ const hunt={role,coins:grant.coins,xp:grant.xp,cost:grant.earned?energy.rules.prize:0,
+  totalCoins:state.coins-before,totalXp:state.xp-previousXp,day:state.energy.day,risk:state.energy.risk};
+ const receipt=isMonster?battleReceipt.record(ws.battleTag,summary,{hunt}):{};
+ send(ws,state,'play',receipt.battleId?{huntId:receipt.battleId,hunt}:null);
  if(!grant.earned)return send(ws,{type:'notice',message:summary,...receipt});
  let message=summary;
  if(isMonster&&state.energy.risk)message+=' · Ryzykujesz '+state.energy.risk+' 🪙';
@@ -149,10 +155,15 @@ function mobAttack(ws,m,send){
         continue;
       }
       credited.push(member);
+    }
+    for(const member of credited){
+      const p=member.profile;
       p.mobKills++;p.score+=enemy.kind==='boss'?50:10;
       const coins=enemy.kind==='boss'?40:energy.rules.monsterCoins,xp=enemy.kind==='boss'?28:9;
-      const title=member!==ws?'🤝 Asysta!':enemy.kind==='boss'?'👑 Pokonano bossa!':'🏆 Pokonano potwora!';
-      reward(member,send,coins,xp,title);
+      const together=credited.some(other=>other!==member&&!member.hides?.(other.guestKey));
+      const role=!together?'solo':member===ws?'finish':'assist';
+      const title=role==='assist'?'🤝 Asysta!':enemy.kind==='boss'?'👑 Pokonano bossa!':'🏆 Pokonano potwora!';
+      reward(member,send,coins,xp,title,role);
     }
     mission.record(ws.room,'defeated',credited,send);
   }
@@ -175,7 +186,7 @@ function pvpAttack(ws,m,send){
   for(const w of ws.room.members)if(!w.hides?.(ws.guestKey)&&!w.hides?.(other.guestKey))send(w,{type:'adv_event',kind:'pvp',x:other.state.x,z:other.state.z,who:ws.nick,target:other.nick});
   if(q.hp===0){
     if(limits.claimFight(economy.ensure(p),'pvp',now,PVP_RESPAWN_MS)){
-      p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!',false);
+      p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!');
     }else sendNotice(ws,send,'Pojedynek wygrany. Kolejna nagroda po przerwie.');
 
     q.hp=q.maxHp;q.mobWounds=0;teleport(other,send,PORTALS.oboz);
@@ -200,8 +211,18 @@ function handle(ws,m,send,broadcast){
     const valley=m.where==='dolina';
     if(valley&&ws.room.heartAwake!==true){sendNotice(ws,send,'Obrońcie Serce BLOKORII w obozie');return true}
     if(!valley&&(typeof m.where!=='string'||!Object.hasOwn(PORTALS,m.where)))return true;
-    const dest=valley?{x:17.5,z:36.5,label:'Kryształowa Dolina'}:PORTALS[m.where];
+    const dest=valley?{x:17.5,z:36.5,label:'Kryształowa Dolina'}:{...PORTALS[m.where]};
     if(Date.now()-(ws.lastTeleportAt||0)<5000){sendNotice(ws,send,'⚡ Poczekaj 5 sekund na kolejny portal');return true}
+    if(m.where==='las'&&ws.huntClient){
+      // Avoid stacking players inside each other's view at the forest gate.
+      const world=ws.room.world;
+      for(const x of [9.5,10.5,11.5,8.5,12.5]){
+        const place={x,z:dest.z};
+        if([...ws.room.members].some(p=>p!==ws&&!ws.hides?.(p.guestKey)&&near(p.state,place)<.85))continue;
+        if(!combat.canWalk(world,dest,place)||!combat.canWalk(world,place,dest))continue;
+        dest.x=x;break;
+      }
+    }
     if(valley&&ws.maneClient){
       const lion=ensure(ws.room).monsters.find(e=>e.kind==='mane');
       // Keep new arrivals clear of each other's line of sight on the original map.
@@ -268,7 +289,7 @@ function tick(room,deltaMs,send){
         const loot=energy.view(progress,now).loot;
         const loss=engaged?energy.lose(progress,now):0;
         const message=loss?'💔 Porażka. Z dzisiejszego łupu tracisz '+loss+' 🪙.':'💔 Wracasz do obozu. Monety są bezpieczne.';
-        const receipt=battleReceipt.record(target.battleTag,message,{engaged,loot,loss,balance:progress.coins});
+        const receipt=battleReceipt.record(target.battleTag,message,{defeat:{engaged,loot,loss,balance:progress.coins}});
         e.hits.delete(target.pid);
         target.profile.hp=target.profile.maxHp;target.profile.mobWounds=0;
         teleport(target,send,PORTALS.oboz);

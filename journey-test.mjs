@@ -96,3 +96,24 @@ for (const delivered of [true,false]) {
   }
 }
 console.log('PASS missed and repeated losses with independent wallet changes');
+
+for(const delivered of [true,false]){
+  const trip=newJourney();
+  const start=economy.state({});
+  const hunt={role:'assist',totalCoins:12,totalXp:9,cost:5,day:start.energy.day};
+  const settled={...start,coins:37,xp:9,energy:{...start.energy,left:95},hunt,huntId:'first'};
+  update(trip,start);
+  if(delivered)update(trip,{...settled,activity:'play'});
+  // A linked device spent 8 coins. Its spending stays out of this trip.
+  const returned={...settled,coins:29};
+  update(trip,returned);
+  update(trip,returned);
+  assert.deepEqual([trip.earned,trip.xp,trip.used,trip.assists,trip.finishes,trip.other],[12,9,5,1,0,-8]);
+  const next={...returned,huntId:'second',activity:'play',coins:71,xp:38,
+    energy:{...start.energy,left:90},hunt:{...hunt,role:'finish',totalCoins:42,totalXp:29}};
+  update(trip,next);
+  update(trip,next);
+  assert.deepEqual([trip.earned,trip.xp,trip.used,trip.assists,trip.finishes,trip.other],[54,38,10,1,1,-8]);
+  assert.equal(trip.before.coins,trip.first+trip.earned+trip.other);
+}
+console.log('PASS assist, quest plus final blow, linked device and repeated hunt snapshots');

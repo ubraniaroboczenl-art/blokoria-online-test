@@ -51,7 +51,7 @@ function interrupt(target, mode) {
   });
   const wss = new WebSocketServer({server, path:'/ws',perMessageDeflate:false});
   const defeat=mode==='defeat'||mode==='balance';
-  let cut=false, loseAck=mode==='reward'||defeat;
+  let cut=false, loseAck=mode==='reward'||mode==='assist'||defeat;
   wss.on('connection',client=>{
     const real=new WebSocket('ws://127.0.0.1:'+target+'/ws');
     let hits=0, withheld=false;
@@ -67,6 +67,7 @@ function interrupt(target, mode) {
     real.on('message',msg=>{
       const m=JSON.parse(msg);
       if(!cut && m.type==='adv_event' && m.kind==='hit' && ++hits===2 && mode==='hit')withheld=true;
+      if(!cut && mode==='assist' && m.type==='adv_progress' && m.stats.defeated===1)withheld=true;
       if(!cut && mode==='defeat' && m.type==='adv_progress' && m.activity==='defeat')withheld=true;
       if(!cut && (defeat?m.type==='notice' && m.defeat:m.type==='adv_reward' && hits===2)){
         cut=true;
