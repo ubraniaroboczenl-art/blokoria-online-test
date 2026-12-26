@@ -65,6 +65,7 @@ try{
  console.log('PASS portals and PvE');
  await delay(5100);a.send({type:'adv_portal',where:'arena'});b.send({type:'adv_portal',where:'arena'});
  await a.until('teleported',m=>m.x===34);await b.until('teleported',m=>m.x===34);
+ a.send({type:'player',x:35,y:3.62,z:34,yaw:-1.57});
  await delay(3600);a.send({type:'adv_pvp_attack',id:joined.id});
  await b.until('adv_event',m=>m.kind==='pvp');await a.until('adv_state',s=>s.profiles.some(p=>p.id===joined.id&&p.hp===4));
  console.log('PASS PvP');

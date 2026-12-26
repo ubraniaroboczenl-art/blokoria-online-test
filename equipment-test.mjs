@@ -83,7 +83,7 @@ const room = {
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) room.world[index(x, 0, z)] = 3;
 const send = (peer, m) => peer.inbox.push(m);
 function join(pid, progress, x, z) {
-  const ws = { pid, nick: pid, guestKey: pid, state: { x, z, y: 2.62 }, room, inbox: [] };
+  const ws = { pid, nick: pid, guestKey: pid, state: { x, z, y: 2.62, yaw: pid === 'rival' ? -Math.PI / 2 : Math.PI / 2 }, room, inbox: [] };
   room.members.add(ws);
   adventure.onEnter(ws, room, send, progress);
   ws.profile.shieldUntil = 0;
@@ -107,7 +107,7 @@ assert.equal(visible.blade, 2);
 assert.equal(visible.armor, 2);
 assert.equal(visible.gear, undefined);
 assert.equal(visible.inv, undefined);
-equipped.state = { x: 32.5, z: 34.5, y: 2.62 };
+equipped.state = { yaw: Math.PI / 2, x: 32.5, z: 34.5, y: 2.62 };
 const other = join('rival', economy.freshProgress(), 34.5, 34.5);
 p.gear.charge = 2;
 equipped.profile.lastAttack = 0;

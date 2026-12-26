@@ -16,7 +16,7 @@ function join(r, id, progress = economy.freshProgress()) {
     nick: id,
     messages: [],
     room: r,
-    state: { x: 10.5, y: 4.62, z: 15.5 },
+    state: { yaw: Math.PI, x: 10.5, y: 4.62, z: 15.5 },
   };
   r.members.add(p);
   adventure.onEnter(p, r, send, progress);

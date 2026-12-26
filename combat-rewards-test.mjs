@@ -34,7 +34,7 @@ function createRoom() {
 const send = (peer, m) => peer.inbox.push(m);
 const point = (x, z) => ({ x, z, y: 2.62 });
 function join(room, id, x, z, shared) {
-  const peer = { pid: id, nick: id, state: point(x, z), room, inbox: [] };
+  const peer = { pid: id, nick: id, state: { ...point(x, z), yaw: Math.PI / 2 }, room, inbox: [] };
   room.members.add(peer);
   adventure.onEnter(peer, room, send, shared);
   peer.profile.shieldUntil = 0;

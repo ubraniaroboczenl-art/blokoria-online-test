@@ -78,6 +78,7 @@ try{
  await delay(5100);
  a.send({type:'adv_portal',where:'arena'});b.send({type:'adv_portal',where:'arena'});
  await a.until('teleported',m=>m.x===34);await b.until('teleported',m=>m.x===34);
+ a.send({type:'player',x:35,y:3.62,z:34,yaw:-1.57});
  await delay(3600);
  a.send({type:'adv_pvp_attack',id:bw.id});
  assert.match((await a.until('notice',m=>m.message.includes('drużyny'))).message,/drużyny/);

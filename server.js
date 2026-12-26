@@ -487,10 +487,12 @@ wss.on('connection',ws=>{
    }
    // Always validate movement first. A relocation creates a new state
    // outside this path, so its first report still reaches other players.
+   const relocated=!!ws.reportedState&&ws.reportedState!==previous;
    const changed=ws.reportedState!==previous||!stream.samePosition(previous,ws.state);
    ws.reportedState=ws.state;
    if(changed){
     const small=stream.motionPacket(ws.state),full={type:'player',player:ws.state};
+    if(relocated)small.snap=full.snap=true;
     for(const peer of ws.room.members)if(peer!==ws&&!peer.hides(ws.guestKey))send(peer,peer.compact?small:full);
    }
    return;

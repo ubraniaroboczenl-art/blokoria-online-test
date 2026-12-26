@@ -38,7 +38,7 @@ case "$1" in
     adb shell wm density 300
     timeout 45 adb install "$RUNNER_TEMP/previous/android-lab/out/BLOKORIA-2.0-LAB.apk"
     timeout 45 adb install -r out/tests.apk
-    adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=8 '
+    adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=9 '
     timeout 135 adb shell am instrument -w -e mode previous pl.blokoria.lab.tests/.LabTest | tee "$RUNNER_TEMP/test-previous.log"
     grep -Fq PASS-previous "$RUNNER_TEMP/test-previous.log"
     adb shell am force-stop pl.blokoria.lab
@@ -47,7 +47,7 @@ case "$1" in
     timeout 90 java -jar out/bundletool.jar install-apks --apks=out/BLOKORIA-2.0-LAB.apks \
       --adb="$ANDROID_HOME/platform-tools/adb" --device-id="$ANDROID_SERIAL"
     adb shell pm path pl.blokoria.lab | grep -F 'base.apk'
-    adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=9 '
+    adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=10 '
     echo 'PASS installed APKs selected from the Android App Bundle'
     timeout 45 adb install -r out/tests.apk
     ;;

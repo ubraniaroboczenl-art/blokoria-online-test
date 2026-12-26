@@ -27,10 +27,10 @@ jobs:
           bash android-lab/init-upload.sh
           bash android-lab/bundle.sh
           bash android-lab/tests/build.sh
-      - name: Rebuild LAB 8 with the same disposable test key
+      - name: Rebuild LAB 9 with the same disposable test key
         run: |
           mkdir -p "$RUNNER_TEMP/previous"
-          git archive 43a94adbb907395c74d4dfd63ec887af86d6f069 android-lab icons index.html combat-geometry.js prywatnosc.html | tar -x -C "$RUNNER_TEMP/previous"
+          git archive cf78a3996b8de73af8603cb117e12818438456f6 android-lab icons index.html combat-geometry.js prywatnosc.html | tar -x -C "$RUNNER_TEMP/previous"
           bash "$RUNNER_TEMP/previous/android-lab/build.sh"
 
       - name: Download Android 15 emulator
@@ -38,10 +38,10 @@ jobs:
       - name: Boot the virtual phone
         timeout-minutes: 4
         run: bash android-lab/tests/emulator.sh boot
-      - name: Install LAB 8 and save a solo world on the emulator
+      - name: Install LAB 9 and save a solo world on the emulator
         timeout-minutes: 4
         run: bash android-lab/tests/emulator.sh previous
-      - name: Upgrade in place from LAB 8 to the current bundle
+      - name: Upgrade in place from LAB 9 to the current bundle
         timeout-minutes: 2
         run: bash android-lab/tests/emulator.sh install
       - name: Verify upgraded world, equipment, identity and offline play

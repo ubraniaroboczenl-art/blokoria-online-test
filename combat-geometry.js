@@ -70,6 +70,55 @@
     if (Math.hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2]) > reach) return false;
     return clear(world, from, to);
   }
+  // The phone sends yaw rounded to hundredths of a radian. Use the same
+  // horizontal aiming cone for picking a target and authorizing a strike.
+  // Keep this separate from canHit: the compass plans routes in all directions.
+  function aimScore(from, to, kind) {
+    if (!inside(from) || !inside(to) || !Number.isFinite(from.yaw)) return -1;
+    const dx = to.x - from.x, dz = to.z - from.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < 0.01) return -1;
+    const yaw = +from.yaw.toFixed(2);
+    const dot = (dx * Math.sin(yaw) - dz * Math.cos(yaw)) / distance;
+    return dot >= (kind === 'pvp' ? 0.35 : 0.42) ? dot : -1;
+  }
+
+  // Render only confirmed positions. A late packet never projects a player
+  // beyond its endpoint. Name labels and avatars sample the same segment.
+  function displayed(p, now) {
+    const a = p.motion;
+    if (!a) return p;
+    const t = Math.max(0, (now - a.at) / a.duration);
+    if (t >= 1) {
+      p.motion = null;
+      return p;
+    }
+    return { ...p, x: a.x + (p.x - a.x) * t, y: a.y + (p.y - a.y) * t, z: a.z + (p.z - a.z) * t };
+  }
+
+  function moveAvatar(world, peer, next, now, snap) {
+    if (!inside(next) || !Number.isFinite(next.y) || !Number.isFinite(next.yaw)) return;
+    if (!snap && next.x === peer.x && next.z === peer.z && next.y === peer.y) {
+      peer.yaw = next.yaw;
+      return;
+    }
+    const from = displayed(peer, now);
+    const gap = now - peer.movedAt;
+    const distance = Math.hypot(next.x - from.x, next.z - from.z);
+    const blend = !snap && distance < 2.4 && Math.abs(next.y - from.y) < 1.5 &&
+      canWalk(world, from, next);
+    // Ignore back-to-back packets when estimating the normal arrival interval.
+    // After an idle period, start fresh instead of replaying the pause.
+    let cadence = peer.cadence || 110;
+    if (!blend || gap > 500) cadence = 110;
+    else if (gap >= 45) cadence = cadence * 0.55 + Math.min(gap, 240) * 0.45;
+    const duration = Math.min(240, Math.max(80, cadence, distance * 140));
+    peer.motion = blend ? { at: now, x: from.x, y: from.y, z: from.z, duration } : null;
+    peer.cadence = cadence;
+    peer.movedAt = now;
+    Object.assign(peer, { x: next.x, y: next.y, z: next.z, yaw: next.yaw });
+  }
+
   function canOpen(world, player, x, y, z) {
     const to = [x + 0.5, y + 0.5, z + 0.5];
     if (!inside(player) || !inside({ x: to[0], z: to[2] }) || !Number.isInteger(y) || y < 0 || y >= Y)
@@ -165,7 +214,7 @@
     }
     return null;
   }
-  const api = { canHit, canOpen, surface, canWalk, bearing, approach };
+  const api = { aimScore, displayed, moveAvatar, canHit, canOpen, surface, canWalk, bearing, approach };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.BlokoriaCombat = api;
 })();

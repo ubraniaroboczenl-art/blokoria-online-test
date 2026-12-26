@@ -66,7 +66,7 @@ public final class LabTest extends Instrumentation {
             runOnMainSync(() -> game = find(app.getWindow().getDecorView()));
             check("WebGL menu", "document.getElementById('goOnline') && document.getElementById('game').getContext('webgl')", 45);
             if ("previous".equals(mode)) {
-                check("LAB 8 baseline", "!document.getElementById('soloCopies') && !localStorage.blokoria_save_v1", 5);
+                check("LAB 9 baseline", "document.getElementById('soloCopies') && !localStorage.blokoria_save_v1", 5);
                 click("goCraft");
                 click("makePlank");
                 click("back");
@@ -76,7 +76,7 @@ public final class LabTest extends Instrumentation {
                 js("localStorage.setItem('blokoria_lab_guest_token_v1','cd'.repeat(32));localStorage.setItem('ciPriorWorld',localStorage.blokoria_save_v1)");
                 SystemClock.sleep(7500);
             } else if ("solo".equals(mode)) {
-                check("in-place update", "document.getElementById('soloCopies') && document.getElementById('resetWorld') && localStorage.ciPriorWorld", 12);
+                check("in-place update", "typeof window.BlokoriaCombat.moveAvatar==='function' && document.getElementById('soloCopies') && document.getElementById('resetWorld') && localStorage.ciPriorWorld", 12);
                 check("saved solo world after update", "JSON.parse(localStorage.ciPriorWorld).w===JSON.parse(localStorage.blokoria_save_v1).w && JSON.parse(localStorage.blokoria_save_v1).inv[8]===4 && JSON.parse(localStorage.blokoria_save_v1).coins===26 && JSON.parse(localStorage.blokoria_save_v1).xp===4", 8);
                 check("identity survived installation", "localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
                 click("soloCopies");

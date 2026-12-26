@@ -108,7 +108,7 @@ for (const key of ['hp', 'balance', 'price', 'hearts', 'id']) {
   assert.equal(ws.profile.hp, 4);
   assert.equal(ws.profile.mobWounds, 1);
   assert.ok(healing.offer(ws).reason);
-  const other = enter('other', { x: 32.5, z: 34.5, y: 2.62 });
+  const other = enter('other', { yaw: Math.PI / 2, x: 32.5, z: 34.5, y: 2.62 });
   ws.state = arena;
   adventure.handle(other, { type: 'adv_pvp_attack', id: ws.pid }, send);
   assert.equal(ws.profile.hp, 3);

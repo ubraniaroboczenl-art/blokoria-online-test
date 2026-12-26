@@ -22,6 +22,7 @@ function join(r, pid, x, z) {
   return p;
 }
 function attack(p, mob) {
+  p.state.yaw = Math.atan2(mob.x - p.state.x, p.state.z - mob.z);
   p.profile.lastAttack = 0;
   adventure.handle(p, { type: 'adv_mob_attack', id: mob.id }, send);
 }

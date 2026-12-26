@@ -103,7 +103,7 @@ for (const mode of ['passive', 'expired', 'engaged']) {
     pid: 'tester',
     nick: 'tester',
     room,
-    state: { x: 5.5, z: 5.5, y: 2.62, yaw: 0 },
+    state: { x: 5.5, z: 5.5, y: 2.62, yaw: Math.PI / 2 },
     inbox: [],
   };
   room.members.add(player);

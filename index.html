@@ -375,16 +375,27 @@ function raycastPeer(blockHit=null,maxDistance=6){
  }
  return hit;
 }
-function nearestPvpOpponent(){
- if(!online.active||!isArena())return null;
- const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);let result=null,best=3.25;
- for(const p of online.peers.values()){
-  const d=peerDistance(p);if(d<=.01||d>best||!isArena(p.x,p.z))continue;
-  if(alliedPeer(p)||!window.BlokoriaCombat?.canHit(blocks,player,p,'pvp'))continue;
-  if(((p.x-player.x)*fx+(p.z-player.z)*fz)/d<.35)continue;
-  result=p;best=d;
+// A tab controlled by the previous offline cache may still have LAB 9 geometry.
+const aimScore=window.BlokoriaCombat?.aimScore||((p,t,kind)=>{
+ const dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);
+ const dot=(dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))/d;
+ return d>=.01&&dot>=(kind==='pvp'?.35:.42)?dot:-1;
+});
+function aimedTarget(candidates,kind,eligible){
+ let best=null,score=-1,dist=Infinity;
+ for(const target of candidates){
+  const next=aimScore(player,target,kind);
+  if(next<0||next<score)continue;
+  const d=peerDistance(target);
+  if(d>3.45||(next===score&&d>=dist)||!eligible(target))continue;
+  best=target;score=next;dist=d;
  }
- return result;
+ return best;
+}
+function nearestPvpOpponent(person){
+ if(!online.active||!isArena())return null;
+ const candidates=person?[person.peer]:online.peers.values();
+ return aimedTarget(candidates,'pvp',p=>isArena(p.x,p.z)&&!alliedPeer(p)&&window.BlokoriaCombat?.canHit(blocks,player,p,'pvp'));
 }
 function lostTarget(){
  return online.active&&performance.now()<(online.focusUntil||0)&&Math.cos(player.yaw-online.focusYaw)>.8;
@@ -604,21 +615,12 @@ function sendPlayerOnline(force=false){
 
 // Interpolate only the visible model and its name. Never extrapolate, or
 // delay aiming on the arena. All game rules use the latest server position.
-function visiblePeer(p,now){
- const a=p.motion;
- if(!a)return p;
- const t=clamp((now-a.at)/110,0,1);
- if(t>=1){p.motion=null;return p}
- return {...p,x:a.x+(p.x-a.x)*t,y:a.y+(p.y-a.y)*t,z:a.z+(p.z-a.z)*t};
-}
-function movePeer(id,x,y,z,yaw){
+function visiblePeer(p,now){return window.BlokoriaCombat?.displayed?.(p,now)||p}
+function movePeer(id,x,y,z,yaw,snap=false){
  const p=online.peers.get(id);
  if(!p||![x,y,z,yaw].every(Number.isFinite))return;
- const at=performance.now(),from=visiblePeer(p,at);
- // Long discontinuities and teleports must snap, not slide through walls.
- const blend=!isArena(x,z)&&!isArena(p.x,p.z)&&Math.hypot(x-from.x,z-from.z)<1.6&&Math.abs(y-from.y)<1.5;
- p.motion=blend?{at,x:from.x,y:from.y,z:from.z}:null;
- Object.assign(p,{x,y,z,yaw});
+ if(!window.BlokoriaCombat?.moveAvatar){Object.assign(p,{x,y,z,yaw});return}
+ window.BlokoriaCombat.moveAvatar(blocks,p,{x,y,z,yaw},performance.now(),snap||isArena(x,z)||isArena(p.x,p.z));
 }
 
 const TEAM_DIRECTIONS=['przed Tobą','z przodu po prawej','po prawej','z tyłu po prawej','za Tobą','z tyłu po lewej','po lewej','z przodu po lewej'];
@@ -1374,8 +1376,8 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'adv_reward':online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
   case 'adv_event':if(m.kind==='blocked')toast('🛡️ Zbroja zablokowała cios potwora!');else if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!'+(m.power>1?' −'+m.power+' ♥':''));else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
   case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,applyPeerProfile(m.player));onlineLabel();if($('#safetyPanel'))safetyMenu();toast('👋 Dołączył gracz: '+m.player.nick)}break;
-  case 'move':if(Array.isArray(m.pos))movePeer(...m.pos);break;
-  case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id)){online.peers.set(m.player.id,applyPeerProfile(m.player))}break;
+  case 'move':if(Array.isArray(m.pos)&&m.pos.length===5)movePeer(...m.pos,m.snap);break;
+  case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id)){const {id,x,y,z,yaw}=m.player;movePeer(id,x,y,z,yaw,m.snap)}break;
   case 'position_fix':{
    if(!online.active||![m.x,m.y,m.z].every(Number.isFinite))break;
    player.x=m.x;player.z=m.z;player.y=surface(m.x,m.z)+1.62;
@@ -1429,7 +1431,7 @@ function canEnemyHit(e){
   if(!running||e.dead||inSafeCamp()||gameTime<shieldUntil)return false;
   const dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);
   if(d>=1.02||d<.01)return false;
-  const front=(dx*Math.sin(player.yaw)-dz*Math.cos(player.y))/d;
+  const front=(dx*Math.sin(player.yaw)-dz*Math.cos(player.yaw))/d;
   return front>.15&&visibleEnemy(e);
 }
 function updateSafetyUI(){
@@ -1459,7 +1461,10 @@ function damage(v){
     $('#revive').onclick=close;
   }else toast('💔 Strażnik zaatakował! -1 serce');
 }
-function nearestEnemy(){if(online.active&&(inSafeCamp()||isArena()))return null;const candidates=online.active?adventure.monsters.filter(e=>e.hp>0).map(e=>({...e,dead:false})):enemies;let fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw),best=null,dist=3.45;for(const e of candidates){if(e.dead||!visibleEnemy(e))continue;let dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);if(d>=dist||d<.01)continue;let dot=(dx*fX+dz*fZ)/d;if(dot>.42){best=e;dist=d}}return best}
+function nearestEnemy(){
+ if(online.active&&(inSafeCamp()||isArena()))return null;
+ return aimedTarget(online.active?adventure.monsters:enemies,'mob',e=>(online.active?e.hp>0:!e.dead)&&visibleEnemy(e));
+}
 function attack(e){
  if(online.active){
   const now=performance.now();
@@ -2001,7 +2006,8 @@ function mine(){if(!running)return;
  let h=raycast(),person=raycastPeer(h);
  if(person){
   if(alliedPeer(person.peer))toast('🛡️ To członek Twojej drużyny. Nie kop przez sojusznika.');
-  else if(isArena()&&isArena(person.peer.x,person.peer.z)&&window.BlokoriaCombat?.canHit(blocks,player,person.peer,'pvp')){sendPlayerOnline(true);emitOnline({type:'adv_pvp_attack',id:person.peer.id})}
+  else if(nearestPvpOpponent(person)){sendPlayerOnline(true);emitOnline({type:'adv_pvp_attack',id:person.peer.id})}
+  else if(isArena()&&isArena(person.peer.x,person.peer.z))toast('Zrób krok w tył i wyceluj w przeciwnika');
   else toast('👤 Gracz zasłania blok. Wyceluj obok niego.');
   return;
  }
@@ -2049,14 +2055,14 @@ function updatePeerLabels(vp){
 }
 function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}drawEntities();updatePeerLabels(vp);target=raycast();
 const playerHit=raycastPeer(target),allyHit=playerHit&&alliedPeer(playerHit.peer);
-const foe=nearestPvpOpponent(),enemy=playerHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
+const foe=nearestPvpOpponent(playerHit),enemy=playerHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
 drawGuide(enemy,playerHit);
 const tag=$('#target');
 tag.classList.toggle('active-fight',online.active&&!!enemy);
 tag.classList.toggle('credited',online.active&&!!enemy?.fighters?.includes(online.id));
 const actionMode=allyHit?'ally':canAttack?'attack':lostTarget()?'aim':'mine';
 if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':actionMode==='aim'?'<span>🎯</span>CELUJ':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
-if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':online.active?combatTarget(enemy):'⚔️ POTWÓR · użyj ATAK';else if(playerHit)tag.textContent='👤 '+playerHit.peer.nick+' · Gracz';else if(actionMode==='aim')tag.textContent='🎯 Namierz cel lub obróć się, by kopać'
+if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ '+foe.nick+' · '+peerDistance(foe).toFixed(1).replace('.',',')+' m':online.active?combatTarget(enemy):'⚔️ POTWÓR · użyj ATAK';else if(playerHit)tag.textContent=isArena()&&peerDistance(playerHit.peer)<.5?'Zrób krok w tył i wyceluj':'👤 '+playerHit.peer.nick+' · Gracz';else if(actionMode==='aim')tag.textContent='🎯 Namierz cel lub obróć się, by kopać'
 }
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
  function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}

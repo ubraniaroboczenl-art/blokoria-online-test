@@ -86,6 +86,7 @@ function mobAttack(ws,m,send){
   if(inCamp(ws.state)){sendNotice(ws,send,'Najpierw wyjdź z bezpiecznego obozu');return true}
   if(inArena(ws.state)){sendNotice(ws,send,'Wyjdź z areny, żeby walczyć z potworami');return true}
   if(!combat.canHit(ws.room.world,ws.state,enemy,'mob')){sendNotice(ws,send,'Podejdź bliżej potwora i omiń przeszkodę');return true}
+  if(combat.aimScore(ws.state,enemy,'mob')<0){sendNotice(ws,send,'Obróć się w stronę potwora i wyceluj');return true}
   // Only a server-verified blow earns credit for this life of the monster.
   enemy.hits.set(ws.pid,now);
   const power=equipment.power(profile.progress,enemy.kind);enemy.hp=Math.max(0,enemy.hp-power);
@@ -122,6 +123,7 @@ function pvpAttack(ws,m,send){
   if(p.team!=='none'&&p.team===q.team){sendNotice(ws,send,'Nie możesz atakować członka swojej drużyny');return true}
   if(now<p.shieldUntil||now<q.shieldUntil){sendNotice(ws,send,'Chwilowa ochrona po teleportacji');return true}
   if(!combat.canHit(ws.room.world,ws.state,other.state,'pvp')){sendNotice(ws,send,'Podejdź bliżej przeciwnika i omiń przeszkodę');return true}
+  if(combat.aimScore(ws.state,other.state,'pvp')<0){sendNotice(ws,send,'Zrób krok w tył i wyceluj w przeciwnika');return true}
   q.hp=Math.max(0,q.hp-1);
   sendNotice(other,send,'❤️ Otrzymano cios PvP: '+q.hp+'/'+q.maxHp+' serc');
   for(const w of ws.room.members)if(!w.hides?.(ws.guestKey)&&!w.hides?.(other.guestKey))send(w,{type:'adv_event',kind:'pvp',x:other.state.x,z:other.state.z,who:ws.nick,target:other.nick});

@@ -29,17 +29,17 @@ Automatyzacja w [GitHub Actions](../.github/workflows/android-lab.yml) uruchamia
 
 ## Pakiet AAB
 
-Wersja `2.0-lab.9` ma numer 9 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
+Wersja `2.0-lab.10` ma numer 10 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
 
 1. Ustaw `BLOKORIA_UPLOAD_KEYS` na bezwzględną ścieżkę prywatnego katalogu poza repozytorium. Tylko przy pierwszej konfiguracji utwórz nowy katalog poleceniem `bash android-lab/init-upload.sh`. Nie zastępuj istniejącego klucza. Zachowaj niezależną zabezpieczoną kopię klucza i osobno hasła. Do udostępnienia służy wyłącznie publiczny certyfikat `upload.pem`.
 2. Uruchom `bash android-lab/bundle.sh` z głównego katalogu repozytorium. Oprócz narzędzi do APK potrzebne są curl, unzip i sha256sum. Skrypt pobiera narzędzie bundletool 1.18.3 z wydania Google, weryfikuje sumę SHA-256 i podpisuje AAB kluczem przesyłania. Opcjonalnie `BUNDLETOOL_JAR` wskazuje lokalną kopię tego samego narzędzia.
 3. Wyniki w `android-lab/out` obejmują AAB, jego sumę kontrolną, publiczny certyfikat i zestaw APKS do testów. Instalacje poza sklepem używają klucza testowego. W GitHub Actions oba klucze są tworzone tylko na czas zadania. Prywatne dane podpisu lokalnego pozostają poza GitHubem.
 4. Przed kolejnym wydaniem zwiększ numer wersji w manifeście aplikacji. Przed pierwszym przesłaniem potwierdź docelowy identyfikator produktu, konto deweloperskie i konfigurację Play App Signing. Ten proces nie wysyła aplikacji do sklepu ani nie rozpoczyna testów zamkniętych.
 
-## Aktualizacja z LAB 8
+## Aktualizacja z LAB 9
 
-Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 9 na wersji 8 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
+Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 10 na wersji 9 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
 
 „Zapisy solo i kopia” pokazuje bieżący stan i jedną lokalną kopię. Gra może ją odświeżyć przy zapisie po trzech minutach oraz po imporcie. Przywracanie zamienia stany po potwierdzeniu. Gdy odczyt obu zapisów się nie uda, gra zatrzymuje automatyczne zapisywanie. Przeniesienie postaci online nie przenosi zapisu solo. Usunięcie danych aplikacji może skasować oba zapisy.
 
-Test w GitHub Actions odtwarza wersję 8 z przypiętego commitu i aktualizuje ją pakietami z AAB przy użyciu tego samego tymczasowego klucza testowego. Po zmianie wersji sprawdź też numery testowanych pakietów w tests/emulator.sh. Na fizycznym telefonie sprawdź dodatkowo import z pliku i przełączanie Wi-Fi na sieć komórkową.
+Test w GitHub Actions odtwarza wersję 9 z przypiętego commitu i aktualizuje ją pakietami z AAB przy użyciu tego samego tymczasowego klucza testowego. Po zmianie wersji sprawdź też numery testowanych pakietów w tests/emulator.sh. Na fizycznym telefonie sprawdź dodatkowo import z pliku i przełączanie Wi-Fi na sieć komórkową.
