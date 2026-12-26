@@ -96,6 +96,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Krótka przerwa w zapisie PostgreSQL](SECURITY-BACKUP-2.0.md#krótka-przerwa-w-zapisie-postgresql). Test sprawdza przerwanie bezczynnej sesji i aktywnej transakcji, wolną bazę, zagubioną odpowiedź na COMMIT, dwie sesje postaci, ochronę przed podwójnym wydatkiem oraz przywrócenie zapisu w trakcie zamykania serwera.
 - [x] [Pierwsze wejście przy wolnym starcie serwera](wake-browser-test.py). Po wcześniejszym pobraniu gry przeglądarka może po 3 sekundach otworzyć zapisane menu. Podczas wejścia gra sprawdza gotowość serwera przez maksymalnie 90 sekund. Po wysłaniu prośby o pokój czeka do 25 sekund na odpowiedź i nie ponawia prośby automatycznie. Anulowanie przywraca nazwę i kod. Błąd pokoju pojawia się od razu.
   - Test w Chrome na GitHubie zatrzymuje lokalny proces Node i wznawia go po przekroczeniu dawnego limitu 15 sekund. Sprawdza też brak internetu, anulowanie, błędny kod, tymczasowy błąd HTTP, stronę startową z kodem 200, upływ limitu i utratę odpowiedzi po utworzeniu pokoju. Uruchomienie lokalne na Linuksie wymaga Node, Chromium i biblioteki Playwright dla Pythona. Polecenie `python3 wake-browser-test.py`. Test nie usypia publicznej gry na Render.
+- [x] [Stan gry i kontrola PostgreSQL w LAB 11.2](MONITORING-2.0.md). Panel mobilny, wykrywanie opóźnienia zapisu, ponowienie kontroli po błędzie, historia prób i niezależny odczyt HTTPS.
 - [ ] Kontrola limitów użycia serwera i budżetu.
 
 ## Etap 4 – PRZYGOTOWANIE DO SKLEPÓW

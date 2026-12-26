@@ -256,7 +256,17 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    }
   }finally{await pool.end()}
  }
- return {enabled:true,mode:'postgres',safety,get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
+ // Readiness only. No account data, no synthetic write and no extra pool.
+ async function probe(){
+  const {rows}=await pool.query(`SELECT released AND NOT pg_is_in_recovery()
+   AND current_setting('transaction_read_only')='off'
+   AND has_table_privilege('blokoria_room_saves','INSERT')
+   AND has_table_privilege('blokoria_room_saves','UPDATE')
+   AND has_table_privilege('blokoria_player_progress','UPDATE') AS ready
+   FROM blokoria_restore_guard WHERE singleton`);
+  return rows[0]?.ready===true;
+ }
+ return {enabled:true,probe,mode:'postgres',safety,get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
   hasCode:code=>knownCodes.has(code),schedule,flush,
   sessionEpoch:players.epoch,eraseProfile,fromRecovery:hash=>removal.fromRecovery(pool,hash),
   canResume:async key=>(await pool.query('SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1',[key])).rowCount>0,

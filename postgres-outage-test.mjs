@@ -96,8 +96,17 @@ async function wallet() {
   );
   return rows[0];
 }
+async function status() {
+  const r = await fetch('http://127.0.0.1:' + port + '/status.json');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const data = await r.json();
+  assert.equal(r.status, data.ok ? 200 : 503);
+  for (const secret of [token, identity, name, url.href]) assert(!JSON.stringify(data).includes(secret));
+  return data;
+}
 async function scenario() {
   await start();
+  await until(async () => (await status()).ok, 'first readiness check');
   const a = await enter(),
     b = await enter();
   const mine = { type: 'block', x: 18, y: 3, z: 18, id: 0 };
@@ -111,6 +120,9 @@ async function scenario() {
   const block = (x, z, id = 0, y = 3) => ({ type: 'block', x, y, z, id });
   for (let x = 18; x < 22; x++) for (let z = 18; z < 20; z++) if (x !== 18 || z !== 18) a.send(block(x, z));
   await Promise.all([a, b].map((p) => p.read('save_status', (s) => s.delayed)));
+  assert.equal((await status()).saves, 'delayed');
+  assert.equal((await fetch('http://127.0.0.1:' + port + '/health')).status, 200);
+  await until(async () => (await status()).database === 'unavailable', 'failed readiness check');
   const initial = await a.read('adv_progress', (p) => p.stats.mined === 8);
   assert.equal(initial.coins, 63);
   b.send(block(19, 22, 4, 4));
@@ -146,6 +158,9 @@ async function scenario() {
     'PASS queued edits in two rooms, one mission payout and one sword purchase, recovery ms',
     Math.round(performance.now() - since),
   );
+
+  await until(async () => (await status()).ok, 'recovered readiness');
+  console.log('PASS public status detects delayed saves and PostgreSQL loss while HTTP remains live, then recovers');
 
   // Block a world write after the character update, then break the connection.
   // PostgreSQL must roll back BOTH changes before the retry.

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091522">
+<meta name="robots" content="noindex">
+<title>Stan gry · BLOKORIA LAB</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#a9c1d3;--line:#294158;--ok:#70edc0;--warn:#ffd67d;--bad:#ff9b94}
+body{margin:0;background:radial-gradient(ellipse at 70% 0,#193449,transparent 58%),#091522;color:#f5fbff;font:16px/1.5 system-ui,sans-serif;min-height:100vh}
+main{width:min(92%,795px);margin:auto;padding:30px 0}
+header,.row,.bar,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:35px}
+.brand{font-size:19px;font-weight:950;letter-spacing:.8px;color:#ffe299}
+.brand img{border-radius:11px;width:40px}
+.brand span{color:var(--muted);font:700 12px monospace;letter-spacing:1px}
+a{color:#bbd7e8;text-decoration:none;font-weight:650;font-size:14px}
+a:hover{text-decoration:underline}
+section,.hero{border:1px solid var(--line);border-radius:20px;margin-top:16px;background:#102234}
+.hero{position:relative;overflow:hidden;padding:32px;background:linear-gradient(115deg,#11273b 30%,#154356);isolation:isolate}
+.hero svg{width:min(36%,300px);position:absolute;right:0;bottom:0;z-index:-1}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;letter-spacing:-1px;margin:12px 0;color:var(--accent)}
+.kicker{font:700 13px monospace;letter-spacing:2px;color:#d0dfec}
+p{margin:0;color:var(--muted);font-size:14px}
+.hero p{max-width:60%;min-height:42px;color:#d4e5f1}
+body{--accent:var(--warn)}
+[data-tone=good]{--accent:var(--ok)}
+[data-tone=bad]{--accent:var(--bad)}
+section{padding:8px 26px}
+.row{padding:18px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row span{display:flex;align-items:center;gap:12px;font-weight:600}
+.row svg,button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+b{font-size:14px;color:var(--muted);text-align:right}
+b[data-tone]{color:var(--accent)}
+b[data-tone=wait]{--accent:var(--warn)}
+b:before{content:'';display:inline-block;background:currentColor;width:8px;height:8px;border-radius:2px;margin:0 7px 1px 0}
+h2{font-size:16px;margin:0}
+.history{padding:22px 26px}
+#track{display:flex;gap:5px;height:32px;margin:16px 0 7px}
+#track i{flex:1;background:#233c50;border-radius:3px}
+#track .pass{background:var(--ok)}
+#track .fail{background:repeating-linear-gradient(45deg,#cc6861,#cc6861 4px,var(--bad) 4px,var(--bad) 8px)}
+small,.bar span,footer span{font-size:13px;color:var(--muted)}
+#event{margin-top:12px}
+footer{padding:18px 2px}
+button{border:1px solid #3c5973;color:white;background:#193249;border-radius:10px;font:600 14px system-ui;padding:11px 15px;display:flex;gap:8px;align-items:center;cursor:pointer}
+button:hover{background:#244661}
+button:disabled{opacity:.6}
+button svg{width:17px;height:17px}
+@media(max-width:680px){
+ main{padding:18px 0}header{margin-bottom:20px}.brand{font-size:16px;gap:7px}.brand img{width:32px}
+ .hero{padding:22px 18px 80px}.hero svg{width:155px;bottom:-4px}.hero p{max-width:100%;min-height:0}
+ section,.history{padding:4px 16px}.history{padding-block:18px}.row span{gap:7px}.row{font-size:14px}
+ #track{gap:3px;height:26px}b{font-size:13px}.row svg{width:17px}footer{flex-wrap:wrap}
+}
+@media(max-width:370px){.brand span,.row svg{display:none}.row{gap:4px}.history .bar:first-child{display:block}}
+</style>
+<script defer src="/status.js"></script>
+</head>
+<body>
+<main>
+<header><div class="brand"><img src="/icons/icon-192.png" alt="">BLOKORIA <span>LAB</span></div><a href="/">Wróć do gry</a></header>
+<div class="hero" role="status">
+<div class="kicker">STAN GRY ONLINE</div>
+<h1 id="summary">Sprawdzam…</h1>
+<p id="info">Łączenie z serwerem gry.</p>
+<svg viewBox="0 0 150 84" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#84cdd6" d="M37 24h2v2h-2zM120 15h1v5h-1zM118 17h5v1h-5zM78 3h2v2h-2zM15 49h2v2h-2zM141 32h2v2h-2zM54 10h1v4h-1zM52 11h5v1h-5z"/>
+<path fill="#276277" d="M0 84V75H18V64H29V53H39V43H52V52H59V60H85V50H117V42H124V37H136V44H142V51H150V84Z"/>
+<path fill="#163249" d="M0 84V79H26V67H37V58H45V62H60V68H107V59H132V53H150V84Z"/>
+<path fill="#0c2532" d="M49 84V76H68V67H77V60H114V66H133V76H150V84Z"/>
+<path fill="#398a85" d="M49 76H68V67H77V60H114V66H133V76H150V80H129V71H110V65H82V72H74V80H49Z"/>
+<path fill="#93dcc1" d="M68 67H77V60H114V63H80V70H68Z"/>
+<path fill="#6090a0" d="M83 60V51H86V34H81V29H108V34H103V51H106V60Z"/>
+<path fill="#2b546a" d="M97 60V51H96V33H103V51H106V60ZM81 34H108V37H81ZM89 60V53H93V60ZM89 45V40H93V45Z"/>
+<path fill="#c6f1dc" d="M83 51H97V54H83ZM86 37H89V51H86Z"/>
+<path fill="var(--accent)" opacity=".15" d="M74 29V11H83V4H106V11H115V29Z"/>
+<path fill="var(--accent)" d="M86 29V19H103V29ZM79 22H72V24H79ZM110 22H117V24H110Z"/>
+<path fill="#0c2532" d="M81 19V16H86V13H90V10H99V13H103V16H108V19H102V29H100V19H89V29H87V19Z"/>
+<path fill="#f3ffdb" d="M90 20H96V27H90Z"/>
+<path fill="#33796c" d="M53 74V66H57V57H61V50H65V57H69V66H73V74ZM117 66V57H121V49H125V44H129V49H133V57H137V66Z"/>
+<path fill="#65c196" d="M53 72V66H57V57H61V50H65V59H61V68H57V72ZM117 64V57H121V49H125V44H129V51H125V59H121V64Z"/>
+</svg>
+</div>
+<noscript>Włącz JavaScript, aby zobaczyć stan gry.</noscript>
+<section aria-label="Stan usług">
+<div class="row"><span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h2M7 17.5h2"/></svg>Serwer gry</span><b id="server">Sprawdzam</b></div>
+<div class="row"><span><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/></svg>Baza danych</span><b id="database">Sprawdzam</b></div>
+<div class="row"><span><svg viewBox="0 0 24 24"><path d="M3 3h13l5 5v13H3zM7 3v6h9V3M7 21v-7h10v7"/></svg>Zapis postępów</span><b id="saves">Sprawdzam</b></div>
+</section>
+<section class="history">
+<div class="bar"><h2>Ostatnie kontrole</h2><span id="counts"></span></div>
+<div id="track" aria-hidden="true"></div>
+<div class="bar"><small id="first"></small><small id="last"></small></div>
+<p id="event"></p>
+</section>
+<footer><span id="checked"></span><button id="refresh"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg>Odśwież</button></footer>
+<p>Serwer sprawdza bazę co 5 minut podczas pracy. Historia obejmuje do 24 prób od ostatniego uruchomienia. Puste pola oznaczają brak pomiaru.</p>
+</main></body></html>

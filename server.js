@@ -28,7 +28,9 @@ const HOST = '0.0.0.0';
 const ROOMS = new Map();
 const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore(undefined,saveStatus):createRoomStore();
 const safety=roomStore.safety;
+const monitor=require('./service-monitor').createMonitor(roomStore);
 function saveStatus(delayed){
+ monitor.saveChange(delayed);
  if(stopping)return;
  for(const ws of wss.clients)if(ws.room)send(ws,{type:'save_status',delayed});
  if(!delayed)console.log('[room-storage] saving resumed');
@@ -39,14 +41,26 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-11.1';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-11.2';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
+ }
+ if(pathname==='/status.json'||pathname==='/status.html'||pathname==='/status.js'){
+  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end()}
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  if(pathname==='/status.json'){
+   const data=monitor.snapshot();
+   res.writeHead(data.ok?200:503,{'Content-Type':'application/json; charset=utf-8'});
+   return res.end(JSON.stringify(data));
+  }
  }
  if(pathname==='/prywatnosc.html'){
   res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
@@ -59,7 +73,7 @@ const server = http.createServer((req,res)=>{
  if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
  const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
  if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
- res.writeHead(200,{'Content-Type':MIME[path.extname(filename)]||'application/octet-stream','Cache-Control':pathname.startsWith('/usun-postac.')?'no-store':['/service-worker.js','/prywatnosc.html'].includes(pathname)?'no-cache':'public, max-age=60','X-Content-Type-Options':'nosniff'});
+ res.writeHead(200,{'Content-Type':MIME[path.extname(filename)]||'application/octet-stream','Cache-Control':res.getHeader('Cache-Control')||(pathname.startsWith('/usun-postac.')?'no-store':['/service-worker.js','/prywatnosc.html'].includes(pathname)?'no-cache':'public, max-age=60'),'X-Content-Type-Options':'nosniff'});
  fs.createReadStream(filename).on('error',()=>{try{res.destroy()}catch{}}).pipe(res);
 });
 const wss = new WebSocketServer({noServer:true, maxPayload:60000, perMessageDeflate:false, clientTracking:true});
@@ -682,6 +696,7 @@ const expiryTimer=safety&&setInterval(()=>safety.prune().catch(()=>console.warn(
 let stopping=false;
 async function stop(signal){
  if(stopping)return;stopping=true;
+ monitor.stop();
  clearInterval(moderationTimer);clearInterval(expiryTimer);
  clearInterval(adventureInterval);clearInterval(storageInterval);
  console.log('[server] '+signal+' – flushing LAB snapshots');
@@ -702,6 +717,7 @@ async function start(){
  }
  console.log('[room-storage] mode: '+(roomStore.mode||(!roomStore.enabled?'memory':'local LAB snapshots'))+
   '; restored on startup: '+restored.length);
+ void monitor.start();
  server.listen(PORT,HOST,()=>console.log('BLOKORIA 2.0 LAB: http://localhost:'+PORT));
 }
 start().catch(err=>{
