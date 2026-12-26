@@ -192,10 +192,85 @@ async function testSharedProgress(){
   await db.end();
  }
 }
+// Two characters work in one room, one disconnects, a third finishes the hunt.
+// A fourth character watches. A second room uses the same shared character.
+async function testMission(){
+ const keys=Array.from({length:4},()=>randomBytes(32).toString('hex'));
+ const peers=[];
+ async function connect(i,code){
+  const peer=await Client.connect();
+  peers.push(peer);
+  peer.send({type:code?'join':'create',nick:'Guard'+i,guestToken:keys[i],code});
+  const welcome=await peer.until('welcome');
+  const progress=await peer.until('adv_progress'),state=await peer.until('mission_state');
+  assert.ok(!JSON.stringify(state).includes(storage.guestKey(keys[i])));
+  return {peer,code:welcome.code,progress,state};
+ }
+ try{
+  const a=await connect(0),b=await connect(1,a.code);
+  await a.peer.until('mission_state',s=>s.players===2);
+  a.peer.send({type:'mission_state',complete:true,paidNow:true,guardiansClaimed:true});
+  a.peer.send({type:'mission_claim',coins:5000});
+  a.peer.send({type:'adv_progress_request'});
+  assert.deepEqual(await a.peer.until('adv_progress'),a.progress);
+  for(let x=18;x<22;x++)for(let z=18;z<20;z++)a.peer.send({type:'block',x,y:3,z,id:0});
+  const mined=await a.peer.until('adv_progress',p=>p.stats.mined===8);
+  const observed=await b.peer.until('mission_state',s=>s.mined===8);
+  assert.equal(observed.helped,false);
+  for(let x=18;x<21;x++)for(let z=21;z<23;z++)b.peer.send({type:'block',x,y:4,z,id:4});
+  const built=await b.peer.until('adv_progress',p=>p.stats.placed===6);
+  const partial=await a.peer.until('mission_state',s=>s.placed===6);
+  assert.ok(partial.helped&&partial.helpers===2&&!partial.complete);
+  await stop();
+  await start();
+  const builder=await connect(1,a.code),hunter=await connect(2,a.code),watcher=await connect(3,a.code);
+  assert.deepEqual(builder.progress,built);
+  assert.ok(builder.state.helped&&builder.state.mined===8&&builder.state.placed===6);
+  assert.equal(hunter.state.helped,false);
+  hunter.peer.send({type:'adv_portal',where:'las'});
+  await hunter.peer.until('teleported');
+  await delay(450);
+  hunter.peer.send({type:'player',x:10.5,y:4.62,z:15.5,yaw:3.14});
+  for(let i=0;i<3;i++){
+   if(i)await delay(750);
+   hunter.peer.send({type:'adv_mob_attack',id:'mob0'});
+   await hunter.peer.until('adv_event',m=>m.kind==='hit');
+  }
+  for(const [member,amount] of [[hunter,37],[builder,built.coins]]){
+   const win=await member.peer.until('mission_state',s=>s.complete);
+   assert.ok(win.paidNow&&win.helped&&win.helpers===3);
+   const wallet=await member.peer.until('adv_progress',p=>p.guardiansClaimed);
+   assert.equal(wallet.coins,amount+40);
+   assert.equal(wallet.xp,(member===hunter?9:built.xp)+25);
+  }
+  const watched=await watcher.peer.until('mission_state',s=>s.complete);
+  assert.ok(!watched.paidNow&&!watched.helped);
+  watcher.peer.send({type:'adv_progress_request'});
+  assert.deepEqual(await watcher.peer.until('adv_progress'),watcher.progress);
+  await stop();
+  await start();
+  const elsewhere=await connect(0);
+  assert.deepEqual(elsewhere.progress,mined);
+  const late=await connect(0,a.code);
+  assert.ok(late.state.complete&&late.state.paidNow&&late.state.helped);
+  assert.equal(late.progress.coins,mined.coins+40);
+  assert.equal(late.progress.xp,mined.xp+25);
+  assert.deepEqual(await elsewhere.peer.until('adv_progress'),late.progress);
+  await stop();
+  await start();
+  const replay=await connect(0,a.code);
+  assert.ok(replay.state.complete&&!replay.state.paidNow);
+  assert.deepEqual(replay.progress,late.progress);
+  console.log('PASS Guardians mission survives three restarts, grants once to each active player, syncs late reward across rooms and excludes spectators');
+ }finally{
+  for(const p of peers)p.close();
+ }
+}
 let a,b,c,d,e,f,g,h,i,j;
 try{
  await start();
  await testSharedProgress();
+ await testMission();
  a=await Client.connect();
  const position=(20*19+3)*40+20;
  a.send({type:'create',nick:'DBBuilder',guestToken:token});

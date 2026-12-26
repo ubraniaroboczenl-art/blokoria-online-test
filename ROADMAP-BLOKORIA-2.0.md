@@ -32,7 +32,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 **Potwierdzone 26.12.2026:** Płatna baza Render PostgreSQL `blokoria-2-0-lab-db` (Frankfurt, Basic 256 MB, 1 GB) została uruchomiona i podłączona przez tajną zmienną `BLOKORIA_DATABASE_URL` do testowego serwera. Logi Render potwierdzają pomyślne połączenie z PostgreSQL, a automatyczny test przez publiczny WebSocket utworzył testowy pokój, zmienił blok i profil, po czym odzyskał świat i profil po **rzeczywistym ponownym wdrożeniu serwera**. Sprawdzenie zewnętrzne: `live-persistence-test.mjs verify 72DE0A` (testowy kod, bez danych prawdziwych graczy). Kontrola składni, testy 4 graczy, PvE/PvP i testy restartu działają w GitHub Actions.
 
-**Wspólny profil online.** W menu gry online można zmienić pokój. Monety, XP, poziom, ekwipunek i misje są wspólne dla tej samej postaci na powiązanych urządzeniach. Budowle, prawa do działek i stan walki są lokalne dla pokoju. [Zasady importu i kopii zapasowych](ACCOUNT-BACKUP-2.0.md) opisują jednorazowe połączenie wcześniejszych sald i archiwum ich pierwotnych wartości. Nagrody dzienne i płatne skórki nadal wymagają osobnej walidacji.
+**Wspólny profil online.** W menu gry online można zmienić pokój. Monety, XP, poziom, ekwipunek i misje osobiste są wspólne dla tej samej postaci na powiązanych urządzeniach. Budowle, prawa do działek i stan walki są lokalne dla pokoju. [Zasady importu i kopii zapasowych](ACCOUNT-BACKUP-2.0.md) opisują jednorazowe połączenie wcześniejszych sald i archiwum ich pierwotnych wartości. Nagrody dzienne i płatne skórki nadal wymagają osobnej walidacji.
 
 - [x] Stworzenie opcjonalnego lokalnego adaptera zapisu `room-storage.js` do testów i narzędzia automatycznego restartu.
 - [x] Bezpieczny losowy identyfikator gościa w przeglądarce (pierwszy etap, bez pełnego systemu kont).
@@ -69,7 +69,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] Ochrona **nowo postawionych bloków** przed niszczeniem przez obcych graczy; nadzór właściciela pokoju i zapis praw po restarcie.
 - [x] Ochrona nowych działek i prawa współbudowniczych, z możliwością cofnięcia dostępu i zapisem praw w bazie.
 - [ ] Migracja/obsługa starszych niezidentyfikowanych budowli, panel uprawnień użytkowników offline i pełny model kont między pokojami.
-- [ ] Dodać pierwszą wspólną misję z celem drużynowym, widocznym postępem i nagrodą za udział.
+- [x] [Strażnicy obozu](ACCOUNT-BACKUP-2.0.md#strażnicy-obozu) to pierwsza misja drużynowa. Wspólny postęp w pokoju, trzy cele i co najmniej dwie aktywne postacie. Premia za udział wynosi 40 monet i 25 XP raz na postać. Serwer przyznaje ją również po powrocie uczestnika, który rozłączył się przed finałem.
+- [ ] Ocenić trudność wyprawy z dwiema i czterema osobami na telefonach oraz sprawdzić, czy początkujący trafiają z portalu w lesie do goblina.
 - [x] Brak nagród za wielokrotne stawianie i kopanie w tej samej komórce; materiał wraca tylko do budowniczego bez nowych monet i XP.
 - [ ] Pełne zabezpieczenia przed fałszowaniem świata przy tworzeniu pokoju, automatycznym farmieniem i spamem.
 - [ ] Rozgrywka ma być przyjemna, nie pay-to-win.

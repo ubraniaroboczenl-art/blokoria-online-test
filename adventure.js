@@ -2,6 +2,7 @@
 // BLOKORIA 2.0 LAB — wspólna logika przygody. Wszystkie obrażenia i punkty walki
 // są liczone na serwerze. To wersja testowa, nie system kont ani płatności.
 const economy=require('./online-economy.js');
+const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
@@ -86,7 +87,7 @@ function mobAttack(ws,m,send){
   for(const other of ws.room.members)send(other,{type:'adv_event',kind:'hit',x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
-    const fighters=participants(enemy,now);
+    const fighters=participants(enemy,now),credited=[];
     enemy.hits.clear();
     for(const member of ws.room.members){
       if(!fighters.includes(member.pid)||near(member.state,enemy)>=REWARD_RADIUS)continue;
@@ -95,11 +96,13 @@ function mobAttack(ws,m,send){
         sendNotice(member,send,'Nagroda za tego potwora wróci po jego odrodzeniu');
         continue;
       }
+      credited.push(member);
       p.mobKills++;p.score+=enemy.kind==='boss'?50:10;
       const coins=enemy.kind==='boss'?40:12,xp=enemy.kind==='boss'?28:9;
       const title=member!==ws?'🤝 Asysta!':enemy.kind==='boss'?'👑 Pokonano bossa!':'🏆 Pokonano potwora!';
       reward(member,send,coins,xp,title+' +'+coins+' monet, +'+xp+' XP');
     }
+    mission.record(ws.room,'defeated',credited,send);
   }
   update(ws.room,send);return true;
 }

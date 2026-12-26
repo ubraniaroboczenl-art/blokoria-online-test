@@ -9,6 +9,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
 const recovery=require('./recovery');
 const economy=require('./online-economy.js');
+const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
@@ -64,6 +65,7 @@ function leave(ws){const room=ws.room;if(!room)return;
  room.members.delete(ws);ws.room=null;
  broadcast(room,{type:'left',id:ws.pid});
  adventure.onLeave(ws,room,send);
+ mission.sync(room,send);
  roomStore.schedule(room);
  if(room.members.size===0&&!roomStore.enabled)ROOMS.delete(room.code);
 }
@@ -103,7 +105,10 @@ async function enter(ws,room,nick,token){
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
  send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
- adventure.onEnter(ws,room,send,progress);
+ // A participant who disconnected before victory receives the prize on return.
+ const paid=mission.grant(room,key,progress);
+ adventure.onEnter(ws,room,paid?sendAction:send,progress);
+ mission.sync(room,send,{paid:paid?new Set([ws]):undefined});
  send(ws,plots.state(room,ws));
  roomStore.schedule(room);
  broadcast(room,{type:'joined',player:ws.state},ws);
@@ -364,6 +369,7 @@ wss.on('connection',ws=>{
     return;
    }
    ws.room.world[k]=id;
+   let placementReward=false;
    if(id===0){
     if(wasBuilt){
      // Demolition of player-placed materials is not mining.
@@ -374,7 +380,7 @@ wss.on('connection',ws=>{
     else send(ws,{type:'notice',message:'Dziś masz już surowiec z tego miejsca.'});
    }else{
     const firstUse=protection.placed(ws.room,k,ws);
-    const placementReward=firstUse&&limits.claimCell(progress,'placed',k);
+    placementReward=firstUse&&limits.claimCell(progress,'placed',k);
     economy.placed(ws.profile,id,placementReward);
     if(firstUse&&!placementReward)send(ws,{type:'notice',message:'Blok postawiony. Dzisiejsza nagroda za to miejsce już odebrana.'});
    }
@@ -382,6 +388,8 @@ wss.on('connection',ws=>{
    send(ws,{type:'block',x,y,z,id});
    broadcast(ws.room,{type:'block',x,y,z,id},ws);
    sendAction(ws,economy.state(ws.profile));
+   if(minedReward&&!chest)mission.record(ws.room,'mined',[ws],sendAction);
+   if(placementReward)mission.record(ws.room,'placed',[ws],sendAction);
    if(chest)send(ws,{type:'notice',message:'🎁 Skarb! Zdobywasz monety, XP i kryształy.'});
    return;
   }

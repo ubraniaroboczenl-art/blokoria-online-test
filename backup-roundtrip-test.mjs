@@ -36,10 +36,12 @@ try{
  await src.connect();await target.connect();
  const playerSql='SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key';
  const playersBefore=await query(src,playerSql);
+ assert.equal(playersBefore.filter(p=>p.progress.guardiansClaimed).length,3,'Backup includes the three Guardians awards');
  assert.ok(playersBefore.some(p=>p.progress.rewards&&Object.keys(p.progress.rewards.mined).length),'Backup includes daily claims');
  assert.ok(playersBefore.some(p=>p.revision>0),'Backup includes earned balances');
  assert.ok(playersBefore.some(p=>Object.keys(p.legacy).length===2),'Backup includes original balances');
  const roomsBefore=await query(src,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
+ assert.ok(roomsBefore.some(r=>r.room_security.guardians?.helpers.length===3&&r.room_security.guardians.defeated===1),'Backup includes completed room mission');
  const linkedBefore=await query(src,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
  assert.ok(roomsBefore.length>0,'An actual disposable saved room exists');
  assert.ok(linkedBefore.length>0,'One-time pairing produced a durable device identity');

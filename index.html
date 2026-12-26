@@ -64,6 +64,34 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .room-actions{display:grid;gap:9px;margin:12px 0}
 .room-actions button{width:100%;margin:0}
 @media(max-width:370px){.profile-items{grid-template-columns:repeat(3,1fr)}}
+.tool #missionOpen,#missionLink{background:linear-gradient(115deg,#154744,#153949);border:1px solid #78e1be99;color:#bcffe1;font-weight:750}
+.tool #missionOpen.won{border-color:#facf68;color:#ffe391;background:#4a3926}
+#missionLink{border-radius:13px;width:100%;padding:12px;font-size:14px}
+#panel:has(#missionCard){padding:0 0 17px;max-width:415px;background:linear-gradient(#173649,#102230);border-color:#85bfc455}
+.mission-head{position:relative;text-align:left;background:#173248;isolation:isolate;overflow:hidden;padding:18px 20px 70px}
+.mission-head svg{position:absolute;inset:auto 0 0;width:100%;z-index:-1}
+.mission-head b{font-size:10px;letter-spacing:1.75px;color:#a6f3dd;text-transform:uppercase}
+.mission-head h2{color:#fff3cc;font-size:clamp(21px,6.1vw,27px);margin:4px 0;text-shadow:0 2px 6px #101f3f}
+#missionCard{text-align:left;padding:0 19px;font-variant-numeric:tabular-nums}
+.mission-phase{display:flex;align-items:center;justify-content:space-between;margin:9px 0 12px;color:#a8efdb;font-weight:750;font-size:13px;gap:8px}
+.mission-phase span+span{font-size:12px;font-weight:600;color:#d4e8f4}
+.mission-goal{display:grid;grid-template-columns:37px 1fr;gap:11px;align-items:center;margin:10px 0}
+.mission-goal i{font:20px/37px system-ui;text-align:center;border-radius:10px;background:#264659;box-shadow:inset 0 0 0 1px #98ccdb2c}
+.mission-goal label{display:flex;justify-content:space-between;font-size:14px;font-weight:650;gap:6px;align-items:center}
+.mission-goal strong{color:#9feccc;font-size:13px}
+.mission-goal progress{display:block;width:100%;height:7px;appearance:none;border:0;border-radius:8px;overflow:hidden;background:#0a1e2b;margin-top:6px}
+.mission-goal progress::-webkit-progress-bar{background:#0a1e2b}
+.mission-goal progress::-webkit-progress-value{background:linear-gradient(90deg,#35ad9f,#95edbd);border-radius:8px}
+.mission-goal progress::-moz-progress-bar{background:#7ee6bf}
+.mission-goal.done i{color:#9ef9cc;background:#175349}
+#missionCard p{font-size:13px;margin:12px 0;color:#d2e8ed;line-height:1.4}
+.mission-bonus{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:12px;background:#efb43f13;border:1px solid #efba5245;border-radius:12px;color:#ffda87;font-size:14px}
+.mission-bonus span{font-size:12px;color:#ffeac0}
+#missionCard small{display:block;font-size:12px;line-height:1.4;color:#9bbdc9;margin:8px 0 13px}
+.mission-buttons{display:flex;gap:8px;padding:0 19px}
+.mission-buttons button{flex:1;margin:0;padding:12px 5px;font-size:14px}
+@media(max-width:355px){.mission-head{padding-bottom:54px}.mission-goal label{font-size:12px}#missionCard{padding:0 13px}.mission-goal{gap:7px}}
+@media(max-height:500px){.mission-head{padding:10px 18px 26px}.mission-head svg{width:55%;left:auto}.tool #missionOpen{padding:4px}}
 </style>
 </head>
 <body>
@@ -71,7 +99,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 <div class="hud">
  <div class="top"><div class="brand"><strong>◆ BLOKORIA</strong><small>KRÓLESTWA I PRZYGODY · 2.0</small></div><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
  <div id="teamRadar" hidden aria-label="Znajomi w pokoju online"></div><div id="peerLabels" aria-hidden="true"></div><div id="onlineIndicator" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></div><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
- <div class="tool"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button><button id="openAdventures">⚔️ Przygody</button></div>
+ <div class="tool"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button><button id="openAdventures">⚔️ Przygody</button><button id="missionOpen" hidden></button></div>
  <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
  <div class="hotbar" id="hotbar" aria-label="Ekwipunek"></div>
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
@@ -164,13 +192,74 @@ function combatTarget(m){
  const label=mine?'Twój cios ✓':'Użyj ATAK';
  return (creatureNames[m.kind]||'Potwór')+' · '+m.hp+'/'+m.maxHp+' ♥ · '+label+(fighters.length>1?' · 👥 '+fighters.length:'');
 }
+const missionSteps=[['mined','⛏️','Wydobądźcie surowce'],['placed','🧱','Postawcie bloki'],['defeated','⚔️','Pokonajcie potwora']];
+function missionBanner(){
+ return `<header class="mission-head">
+ <b>Wyprawa drużynowa · 01</b><h2>Strażnicy obozu</h2>
+ <svg aria-hidden="true" viewBox="0 0 160 56" shape-rendering="crispEdges">
+  <defs>
+   <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#173248"/><stop offset=".5" stop-color="#466481"/><stop offset="1" stop-color="#ed966e"/></linearGradient>
+   <path id="pine" d="M0 0h2v3h2v3h2v3H4v2h3v3h2v3H5v2h3v3h3v3h-21v-3h3v-3h3v-2h-4v-3h2v-3h3V9h-2V6h2V3H0zM-1 25h4v5h-4z"/>
+  </defs>
+  <rect width="160" height="56" fill="url(#dusk)"/>
+  <path fill="#fff0b0" d="M131 20h8v2h3v3h2v8h-2v3h-3v2h-8v-2h-3v-3h-2v-8h2v-3h3z"/>
+  <path fill="#ffefc3" d="M12 19h1v1h-1zm23 7h1v1h-1zm48-2h1v1h-1zm33-5h1v1h-1zm34-3h1v1h-1zM62 29h3v1h-3zm1-1h1v3h-1z"/>
+  <path fill="#345369" d="M0 35h15v-6h7v-4h5v4h5v4h7v4h8v4h9v-4h5v-3h6v-3h6v4h5v3h6v4h12v-5h7v-4h6v-4h5v4h5v4h4v3h8v-3h7v-3h22v22H0z"/>
+  <path fill="#b9dddc" d="M15 29h7v-4h5v4h5v4h-5v-2h-4v3h-4v-2h-4zM103 33h6v-4h5v4h5v3h-6v-2h-4v3h-6z"/>
+  <g fill="#20505a"><use href="#pine" x="14" y="24"/><use href="#pine" x="38" y="31"/><use href="#pine" x="121" y="29"/><use href="#pine" x="144" y="24"/></g>
+  <path fill="#133b43" d="M0 39h29v3h20v4h38v-4h17v-2h32v-3h24v19H0z"/>
+  <path fill="#122d3d" d="M0 45h34v3h16v3h62v-4h22v-4h26v13H0z"/>
+  <g fill="#102c39"><use href="#pine" x="3" y="18"/><use href="#pine" x="25" y="23"/><use href="#pine" x="133" y="27"/><use href="#pine" x="156" y="17"/></g>
+  <path fill="#ffc16a" d="M47 48v-3h3v-4h3v-4h3v-4h15v4h3v4h3v4h3v3z"/>
+  <path fill="#b75842" d="M56 33h15v4h3v4h3v4h3v3H66v-3h-3v-4h-3v-4h-4z"/>
+  <path fill="#603842" d="M53 48v-4h2v-4h3v4h2v4z"/>
+  <path fill="#94dede" d="M106 47V27h1v20zM107 27h10v2h-2v2h2v2h-10z"/>
+  <path fill="#b56842" d="M86 48h15v2H86z"/><path fill="#ff9044" d="M88 48v-6h2v-4h2v3h2v-7h2v5h2v4h2v5z"/>
+  <path fill="#fff1a2" d="M91 48v-4h2v-3h2v3h2v4zM91 33h1v2h-1zm6-4h1v2h-1z"/>
+ </svg></header>`;
+}
+function missionMenu(){
+ if(!online.active)return;
+ open(missionBanner()+'<section id="missionCard" aria-live="polite"></section><div class="mission-buttons"><button class="primary" id="missionBack">Wróć do gry</button><button class="secondary" id="missionForest">🌲 Portal do lasu</button></div>');
+ $('#missionBack').onclick=close;
+ $('#missionForest').onclick=()=>{if(emitOnline({type:'adv_portal',where:'las'}))close()};
+ updateMission();
+}
+function updateMission(){
+ const m=online.mission,btn=$('#missionOpen');
+ btn.hidden=!online.active||!m;
+ if(btn.hidden)return;
+ const count=missionSteps.filter(([k])=>m[k]>=m.goals[k]).length;
+ const counter=m.complete?'✓':count+'/3';
+ btn.textContent='🛡️ Misja '+counter;btn.classList.toggle('won',m.complete);
+ const link=$('#missionLink');
+ if(link)link.textContent='🛡️ Strażnicy obozu · '+counter;
+ const el=$('#missionCard');if(!el)return;
+ const paid=online.guardiansClaimed;
+ const waiting=count===3&&!m.complete;
+ const status=m.complete?'🏆 Misja ukończona':m.players<2?'Czekamy na drużynę':waiting?'Brakuje pomocnika':'Wyprawa trwa';
+ let tip='Pomóż w jednym z otwartych zadań. Liczą się nagradzane akcje, także asysty w walce.';
+ if(m.helped)tip='✓ Twój udział zaliczony. Dokończcie pozostałe zadania razem.';
+ if(waiting)tip='Potrzebna jest druga postać. Niech wydobędzie surowiec, postawi blok w nowym miejscu lub pokona potwora.';
+ if(m.players<2)tip='Zaproś znajomego do pokoju '+online.code+'. Postęp zapisuje się, gdy w pokoju są przynajmniej dwie postacie.';
+ if(!m.identified)tip='Do udziału potrzebny jest zapis postaci w przeglądarce. Włącz pamięć lokalną i dołącz ponownie.';
+ if(m.complete)tip=m.helped?'✓ Twój udział zaliczony. Dziękujemy za obronę obozu!':'Drużyna ukończyła misję. Aby zdobyć premię za udział, pomóż w innym pokoju.';
+ if(m.complete&&paid&&!m.helped)tip='Drużyna ukończyła misję. Twoja postać ma już tę premię.';
+ const rows=missionSteps.map(([k,icon,label])=>{
+  const n=m[k],goal=m.goals[k],done=n>=goal;
+  return `<div class="mission-goal${done?' done':''}"><i aria-hidden="true">${done?'✓':icon}</i><div><label for="mission-${k}">${label}<strong>${n} / ${goal}</strong></label><progress id="mission-${k}" value="${n}" max="${goal}"></progress></div></div>`;
+ }).join('');
+ const html=`<div class="mission-phase"><span>${status}</span><span>Uczestnicy · ${m.helpers}${m.helpers<2?'/2':' ✓'}</span></div>${rows}<p>${tip}</p><div class="mission-bonus"><span>${paid?'✓ Premia odebrana':'Premia za udział'}</span><b>🪙 ${m.bonus.coins} monet · ⭐ ${m.bonus.xp} XP</b></div><small>Premia automatyczna, raz na postać we wszystkich pokojach. Potrzeba udziału co najmniej dwóch osób.</small>`;
+ if(html!==el.missionHtml){el.innerHTML=html;el.missionHtml=html}
+}
 function adventureMenu(){
  const profile=ownProfile(),roster=[...adventure.profiles.values()];
  const team=profile?.team||'none',pet=profile?.pet||'none';
  const people=online.active?roster.map(p=>`<div class="adventure-row"><span>${safeHTML(p.nick)} · ${p.team==='red'?'🔴':p.team==='blue'?'🔵':'⚪'} · ⭐${p.score} · PvP ${p.pvpKills}</span>${p.id!==online.id?`<button data-gift="${safeHTML(p.id)}">🎁 +1</button>`:''}</div>`).join(''):'<p>Uruchom pokój online, aby walczyć wspólnie, wybrać drużynę i podarować gwiazdkę znajomemu.</p>';
  const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(creatureNames[m.kind]||m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:'odradza się'}`).join(' · '):'Strażnicy lokalni';
- open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, dostaje pełną nagrodę.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
+ open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, dostaje pełną nagrodę.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
  $('#adventureBack').onclick=close;
+ if($('#missionLink')){$('#missionLink').onclick=missionMenu;updateMission()}
  $('#managePlots').onclick=openPlotsMenu;
  $('#dailyReward').onclick=()=>{
   if(online.active){toast('🎁 Nagrody dzienne online będą przydzielane przez serwer w kolejnym etapie');return}
@@ -267,7 +356,7 @@ function updateTeamRadar(){
  if(!online.peers.size){const t=document.createElement('div');t.textContent='Czekamy na znajomych…';el.append(t)}
  const home=document.createElement('button');home.className='radar-home';home.type='button';home.textContent='🏕️ WRÓĆ DO OBOZU';home.onclick=returnToCamp;el.append(home);
 }
-function onlineLabel(){const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
+function onlineLabel(){updateMission();const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
 const roomSwitchKey='blokoria_lab_switch_room';
 function switchRoom(){
  // Reload through the solo save so a failed join cannot leak online blocks
@@ -297,7 +386,7 @@ function updateOnlineProfile(){
  if(!online.sharedProgress){section.textContent='Sesja bez wspólnego zapisu. Sprawdź dostęp przeglądarki do pamięci urządzenia.';return}
  if(!online.progressReady){section.textContent='Wczytuję profil…';return}
  const task=TASKS[questStep];
- const goal=task?task.name+' · '+Math.min(stats[task.key]||0,task.goal)+' / '+task.goal:'Wszystkie misje ukończone';
+ const goal=task?task.name+' · '+Math.min(stats[task.key]||0,task.goal)+' / '+task.goal:'Wszystkie misje osobiste ukończone';
  section.innerHTML=`<div class="profile-heading"><b>Wspólny profil</b><span>Poziom ${Math.floor(xp/45)+1}</span></div>
  <div class="profile-balance"><span>🪙 ${coins} monet</span><span>⭐ ${xp} XP</span></div>
  <div class="profile-items">${[2,3,4,5,6,7,8,9].map(id=>`<span title="${NAME[id]}" aria-label="${NAME[id]}: ${inv[id]||0}">${ICON[id]} ${inv[id]||0}</span>`).join('')}</div>
@@ -308,7 +397,7 @@ function onlineMenu(){
  ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
   <div style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
   <section id="sharedProfile" aria-label="Profil postaci online"></section>
-  <p>Monety, XP, przedmioty i misje zabierasz ze sobą. Budowle i działki zostają w pokoju.</p>
+  <p>Monety, XP, przedmioty i misje osobiste zabierasz ze sobą. Misja drużynowa, budowle i działki zostają w pokoju.</p>
   <details class="reward-rules"><summary>Zasady nagród online</summary>
   <p><b>Raz dziennie za to samo miejsce</b> we wszystkich pokojach łącznie. Wydobycie lub skarb liczymy osobno od pierwszej budowy. Dzień zaczyna się o 00:00 UTC.</p>
   <p>Możesz dalej kopać bez nagrody. Skrzynia z odebranym już skarbem zostaje dla innych. Rozbiórka własnego bloku zwraca materiał.</p>
@@ -457,7 +546,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
-   clearTimeout(timeout);online.active=true;online.progressReady=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   clearTimeout(timeout);online.active=true;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
@@ -471,6 +560,12 @@ function connectOnline(mode){if(online.pending||online.active)return;
    $('#copyDeviceCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')});else{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')}};
    break;
   }
+  case 'mission_state':{
+   if(!online.active)break;
+   online.mission=m;updateMission();
+   if(m.paidNow)toast('🏆 Strażnicy obozu! +'+m.bonus.coins+' monet i +'+m.bonus.xp+' XP');
+   else if(m.finished)toast('🛡️ Drużyna obroniła obóz!');
+   break}
   case 'adv_state':applyAdventureState(m);break;
   case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;
   case 'adv_progress':{
@@ -481,7 +576,8 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(m.stats&&typeof m.stats==='object')stats={...stats,...m.stats};
    if(Number.isInteger(m.questStep))questStep=m.questStep;
    updateUI();
-   online.progressReady=true;updateOnlineProfile();
+   online.guardiansClaimed=!!m.guardiansClaimed;
+   online.progressReady=true;updateOnlineProfile();updateMission();
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
@@ -766,7 +862,7 @@ function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.lef
 $('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);
 canvas.addEventListener('pointerdown',e=>{if(!running)return;if(e.pointerType==='mouse'){if(e.button!==0)return;mine()}lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!running||!lookPointer||lookPointer.id!==e.pointerId)return;let dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer.x=e.clientX;lookPointer.y=e.clientY;player.yaw=(player.yaw+dx*.005+Math.PI)%(Math.PI*2)-Math.PI;if(player.yaw< -Math.PI)player.yaw+=Math.PI*2;player.pitch=clamp(player.pitch-dy*.004,-1.34,1.34)});canvas.addEventListener('pointerup',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
-$('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;
+$('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();

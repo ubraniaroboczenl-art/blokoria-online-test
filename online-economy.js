@@ -4,6 +4,7 @@ const limits=require('./reward-limits.js');
 // Never accept coins, XP or inventory balances from WebSocket clients.
 const START_INV=Object.freeze({2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0});
 const QUEST_COINS=30,QUEST_XP=20;
+const GUARDIANS_BONUS=Object.freeze({coins:40,xp:25});
 const TASKS=Object.freeze([
  ['mined',8],['placed',6],['crystals',3],['crafted',8],
  ['treasures',2],['defeated',2],['placed',30]
@@ -23,11 +24,18 @@ function sanitizeProgress(raw){
  base.questStep=count(raw.questStep,TASKS.length);
  const rewards=limits.sanitize(raw.rewards);
  if(rewards)base.rewards=rewards;
+ if(raw.guardiansClaimed===true)base.guardiansClaimed=true;
  return base;
 }
 function ensure(profile){return profile.progress||(profile.progress=freshProgress())}
 function increase(p,coins,xp){
  p.coins=Math.min(1000000,p.coins+coins);p.xp=Math.min(1000000,p.xp+xp);
+}
+function awardGuardians(progress){
+ if(progress.guardiansClaimed)return false;
+ progress.guardiansClaimed=true;
+ increase(progress,GUARDIANS_BONUS.coins,GUARDIANS_BONUS.xp);
+ return true;
 }
 function advance(p){
  while(p.questStep<TASKS.length){
@@ -96,6 +104,6 @@ function battleReward(profile,coins,xp,isMonster=true){
 function state(profile){
  const p=ensure(profile);
  return {type:'adv_progress',coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
-  inv:{...p.inv},stats:{...p.stats},questStep:p.questStep};
+  inv:{...p.inv},stats:{...p.stats},questStep:p.questStep,guardiansClaimed:!!p.guardiansClaimed};
 }
-module.exports={QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,state};
+module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,state};

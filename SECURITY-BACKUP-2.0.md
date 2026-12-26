@@ -36,6 +36,14 @@ Serwer zapisuje czas ostatniego uznanego trafienia dla każdej pary gracz–potw
 
 Moduł `monster-path.js` szuka pozycji, z której potwór może trafić gracza. Sprawdza sąsiednie pola w czterech kierunkach, do 12 kroków i w promieniu 9 bloków od miejsca odrodzenia. Omija obóz i arenę. Różnica wysokości między polami wynosi najwyżej jeden blok. Jeżeli nie ma osiągalnego celu, potwór próbuje wrócić do miejsca odrodzenia. Zabudowanie wszystkich wyjść może zatrzymać potwora do czasu otwarcia przejścia.
 
+## Strażnicy obozu
+
+Moduł `team-mission.js` otrzymuje wyłącznie zaakceptowane przez serwer akcje z nagrodą. Przy pokonaniu potwora serwer przekazuje wszystkich nagrodzonych graczy razem, aby asysty liczyły się także przy ostatnim celu. Każde zwycięstwo zwiększa licznik tylko raz. Pierwsze dwie różne postacie muszą zaliczyć wkład. Udział wymaga przynajmniej dwóch rozpoznanych postaci w pokoju w chwili akcji.
+
+W polu `room_security.guardians` są trzy liczniki i prywatna lista identyfikatorów uczestników. Klient dostaje liczbę uczestników i potwierdzenie własnego udziału. Wspólny profil zapisuje `guardiansClaimed` razem z saldem. Uczestnik, który wróci po ukończeniu misji, otrzyma premię przy wejściu, jeśli jeszcze jej nie dostał. Brak pól w starszych zapisach oznacza pusty postęp tej wyprawy i brak wypłaty.
+
+Zapis pokoju i obecnych postaci korzysta ze wspólnej transakcji PostgreSQL. Nadal zakładamy jeden aktywny serwer. Nagłe przerwanie procesu przed zapisem może cofnąć ostatnie akcje. Powiązane urządzenia reprezentują jedną postać, ale gra nie ustala, czy jedna osoba korzysta z wielu osobnych profili.
+
 ## Ruch online
 
 Serwer sprawdza kolejne pozycje w `movement.js`. Sprint klienta wynosi 6 bloków na sekundę. Serwer pozwala na 6,35 bloku na sekundę z niewielkim zapasem na opóźnienia. Gracz ma początkowo 1,6 bloku zapasu, najwyżej 3,75 po dłuższym postoju. Portal i odrodzenie ustawiają pozycję według terenu i przywracają początkowy zapas. Premia do biegu z trybu solo pozostaje lokalna.
@@ -66,6 +74,7 @@ Według dokumentacji Render płatny PostgreSQL obejmuje **PITR** — możliwoś�
 - https://render.com/articles/how-to-backup-and-restore-postgresql-databases
 
 ## Weryfikacja jakości
+- `node team-mission-test.mjs` sprawdza m.in. wymaganie dwóch postaci, wspólny finał, prywatność identyfikatorów i brak drugiej wypłaty w innym pokoju. Test PostgreSQL obejmuje trzy restarty podczas wyprawy, powrót po premię oraz obserwatora. Test kopii porównuje także zapis wyprawy i wypłacone premie po odtworzeniu.
 - `node movement-team-test.mjs` sprawdza ruch, zachowanie potworów na mapie i reguły asyst. `node four-player-test.mjs` obejmuje dwie walczące postaci oraz bliskiego i dalekiego obserwatora.
 - `npm test` sprawdza m.in. przeszkody, wysokość, dostępność skarbów i potworów, zmianę dnia UTC oraz nagrody za walkę.
 - Test PostgreSQL obejmuje również równoczesne otwieranie skarbu w dwóch pokojach, przeniesienie limitów po restarcie i drugie urządzenie. Test kopii porównuje profile wraz z limitami po odtworzeniu.

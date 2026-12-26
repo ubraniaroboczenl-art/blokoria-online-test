@@ -5,7 +5,7 @@ Data: 26.12.2026 • Wyłącznie gałąź testowa \`feature/blokoria-2.0-lab\`.
 
 W pokoju wybierz **Graj online → Zmień pokój**. Gra podpowie kod ostatniego pokoju. Możesz do niego wrócić, wpisać inny kod lub utworzyć kolejny świat. Zapisz kody swoich ulubionych pokojów.
 
-- Monety, XP, poziom, materiały i misje należą do postaci. Zmiany widać też na powiązanym urządzeniu grającym w innym pokoju. W jednym pokoju ta sama postać może być aktywna tylko raz.
+- Monety, XP, poziom, materiały i misje osobiste należą do postaci. Zmiany widać też na powiązanym urządzeniu grającym w innym pokoju. W jednym pokoju ta sama postać może być aktywna tylko raz.
 - Teren, budowle, działki, drużyna, pupil, zdrowie, gwiazdki i punktacja walki zależą od pokoju. Gra solo ma własny zapis.
 - Do wspólnego profilu potrzebny jest trwały identyfikator przeglądarki. Użyj parowania albo klucza ratunkowego na nowym urządzeniu. Taki sam pseudonim nie daje dostępu do cudzych postępów.
 
@@ -33,6 +33,24 @@ Gdy potwór padnie, liczy się przynajmniej jedno trafienie w ostatnich 20 sekun
 | Boss | 40 | 28 | 50 |
 
 Za samo przebywanie w pobliżu ani za cios zatrzymany przez ścianę nie dostajesz nagrody. Wyjście z pokoju kończy udział w trwającej walce. Po odrodzeniu potwora każdy zaczyna od nowa.
+
+### Strażnicy obozu
+
+Wejdź do pokoju online i zaproś przynajmniej jedną osobę, podając jej kod pokoju. Naciśnij **🛡️ Misja** albo wybierz **Przygody → Strażnicy obozu**. Wyprawa rozpoczyna się automatycznie, gdy w pokoju są przynajmniej dwie różne postacie z zapisanym profilem. Kolory drużyn w PvP nie mają znaczenia.
+
+Wykonajcie trzy zadania w dowolnej kolejności.
+
+| Cel w pokoju | Co się liczy |
+| --- | --- |
+| Wydobądźcie 8 surowców | Naturalne bloki, za które gracz dostał materiał. Rozbiórka własnego bloku i skrzynie nie liczą się. |
+| Postawcie 6 bloków | Nagradzana budowa w sześciu różnych miejscach. |
+| Pokonajcie 1 potwora | Zwycięstwo z nagrodą za walkę. Na karcie misji jest portal do lasu. Uczestnikom zaliczamy także nagradzane asysty. |
+
+Dwóch graczy może na przykład rozdzielić budowanie i wydobycie, a potem wspólnie zapolować na goblina. Pomóż w co najmniej jednym otwartym zadaniu. Gdy wszystkie trzy liczniki zapełni jedna osoba, druga wciąż może pomóc dowolną z tych czynności. Bez udziału drugiej postaci wyprawa czeka na pomoc.
+
+**Premia za udział wynosi 40 monet i 25 XP na postać.** Dostajesz ją automatycznie tylko raz we wszystkich pokojach. Samo dołączenie lub obserwowanie walki nie daje premii. Po zaliczeniu wyprawy możesz pomagać znajomym w innym pokoju.
+
+Postęp wyprawy jest zapisany w tym pokoju. Jeśli zostaniesz sam, postęp poczeka na powrót drugiej postaci. Jeśli pomożesz i stracisz połączenie przed finałem, wróć do tego pokoju po premię. Urządzenia połączone z tą samą postacią mają jedną wspólną premię.
 
 ### Pierwsze wejście po aktualizacji
 
