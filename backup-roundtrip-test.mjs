@@ -40,7 +40,7 @@ try{
  assert.ok(linkedBefore.length>0,'One-time pairing produced a durable device identity');
  await cli('export',SOURCE);
  const encrypted=await readFile(file);
- assert.ok(encrypted.length>50&&(await stat(file)).mode&0o777===0o600,'Owner-only encrypted backup file');
+ assert.ok(encrypted.length>50&&(((await stat(file)).mode&0o777)===0o600),'Owner-only encrypted backup file');
  assert.equal(encrypted.includes(Buffer.from(roomsBefore[0].world.slice(0,40))),false,'Raw room data is not included in encrypted backup');
  await cli('restore',destination,{password:'wrong-passphrase-for-this-test-is-over-24-chars',expectFailure:true});
  await cli('restore',destination);
