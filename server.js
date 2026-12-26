@@ -48,7 +48,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-16';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-17';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -95,8 +95,10 @@ function send(ws,data){
  }
  if(ws.readyState===WebSocket.OPEN)try{ws.send(data.type==='adv_state'?stream.adventurePacket(ws,data):JSON.stringify(data))}catch{}}
 // Only the same character's connected devices receive their private balances.
-function sendAction(ws,data){
- send(ws,data);
+function sendAction(ws,data,activity='play'){
+ // Only the acting connection gets attribution. A linked device gets the
+ // same balance but cannot count this action as part of its own trip.
+ send(ws,ws.journeyClient&&data.type==='adv_progress'?{...data,activity}:data);
  if(data.type!=='adv_progress'||!ws.guestKey)return;
  for(const other of wss.clients){
   if(other!==ws&&other.room&&other.guestKey===ws.guestKey)send(other,data);
@@ -359,6 +361,7 @@ wss.on('connection',ws=>{
    ws.compact=m.compact===true;
    ws.liveSafety=m.liveSafety===true;
    ws.heartClient=m.heart===true;ws.maneClient=m.mane===true;
+   ws.journeyClient=m.journey===true;
    ws.trialClient=ws.heartClient&&ws.maneClient&&m.trial===true;
   }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
@@ -491,7 +494,7 @@ wss.on('connection',ws=>{
    const state=economy.state(ws.profile);
    if(!error){
     roomStore.schedule(ws.room);
-    sendAction(ws,state);
+    sendAction(ws,state,'shop');
     broadcast(ws.room,adventure.snapshot(ws.room));
    }else send(ws,state);
    send(ws,{type:'gear_result',ok:!error,message:error||(m.slot==='blade'?'Miecz wyposażony.':'Zbroja założona.')});
@@ -505,7 +508,7 @@ wss.on('connection',ws=>{
    const error=healing.confirm(ws,m,now);
    if(!error){
     roomStore.schedule(ws.room);
-    sendAction(ws,economy.state(ws.profile));
+    sendAction(ws,economy.state(ws.profile),'shop');
     broadcast(ws.room,adventure.snapshot(ws.room));
    }
    send(ws,{type:'potion_result',ok:!error,message:error||'Mikstura wypita. +'+m.hearts+' ♥',quote:healing.offer(ws)});
@@ -514,7 +517,7 @@ wss.on('connection',ws=>{
   if(m.type==='energy_pack'){
    const error=ws.guestKey?energy.purchase(economy.ensure(ws.profile),m,now):'Doładowanie wymaga zapisanego profilu.';
    const state=economy.state(ws.profile);
-   if(!error){roomStore.schedule(ws.room);sendAction(ws,state)}
+   if(!error){roomStore.schedule(ws.room);sendAction(ws,state,'shop')}
    else send(ws,state);
    send(ws,{type:'energy_result',ok:!error,message:error||'Energia doładowana za monety z gry.'});
    return;
@@ -658,7 +661,7 @@ wss.on('connection',ws=>{
 });
 function sendTick(ws,data){
  if(data.type==='adv_progress')roomStore.schedule(ws.room);
- sendAction(ws,data);
+ sendAction(ws,data,'defeat');
 }
 let currentDay=energy.day(Date.now());
 let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const now=Date.now(),dt=now-lastAdventureTick;lastAdventureTick=now;

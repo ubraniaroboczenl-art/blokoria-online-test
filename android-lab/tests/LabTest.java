@@ -134,6 +134,9 @@ public final class LabTest extends Instrumentation {
                 check("hunting estimate", "document.getElementById('netCoins').innerText.includes('+16')", 8);
                 click("energyBack");
                 click("openMenu");
+                click("openJourney");
+                check("journey after reconnect", "document.getElementById('journeyTime').innerText.length===8 && document.getElementById('journeyEarned').innerText==='+0' && document.getElementById('journeyUsed').innerText.startsWith('0 ')", 10);
+                click("journeyBack");
                 click("goOnline");
                 click("openSafety");
                 check("safety panel", "document.getElementById('safetyPanel').innerText.includes('Moje blokady')", 10);

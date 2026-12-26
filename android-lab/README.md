@@ -33,11 +33,11 @@ Automatyzacja w [GitHub Actions](../.github/workflows/android-lab.yml) uruchamia
 
 ## Serce BLOKORII
 
-W LAB 16 utwórz pokój online, wybierz „Przygody” i „Serce BLOKORII”. [Opis obrony i portalu](../SERCE-BLOKORII.md). Za portalem czeka [Kryształogrzyw](../KRYSZTALOGRZYW.md). Zobacz, jak działa [powrót po utracie sieci](../WYPRAWA-LAB-14.md). Wersje 1–11 mogą nadal korzystać z pokoju, lecz nie mają przycisków run.
+W LAB 17 utwórz pokój online, wybierz „Przygody” i „Serce BLOKORII”. [Opis obrony i portalu](../SERCE-BLOKORII.md). Za portalem czeka [Kryształogrzyw](../KRYSZTALOGRZYW.md). Zobacz, jak działa [powrót po utracie sieci](../WYPRAWA-LAB-14.md). Wersje 1–11 mogą nadal korzystać z pokoju, lecz nie mają przycisków run.
 
 ## Pakiet AAB
 
-Wersja `2.0-lab.16` ma numer 16 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
+Wersja `2.0-lab.17` ma numer 17 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
 
 1. Ustaw `BLOKORIA_UPLOAD_KEYS` na bezwzględną ścieżkę prywatnego katalogu poza repozytorium. Tylko przy pierwszej konfiguracji utwórz nowy katalog poleceniem `bash android-lab/init-upload.sh`. Nie zastępuj istniejącego klucza. Zachowaj niezależną zabezpieczoną kopię klucza i osobno hasła. Do udostępnienia służy wyłącznie publiczny certyfikat `upload.pem`.
 2. Uruchom `bash android-lab/bundle.sh` z głównego katalogu repozytorium. Oprócz narzędzi do APK potrzebne są curl, unzip i sha256sum. Skrypt pobiera narzędzie bundletool 1.18.3 z wydania Google, weryfikuje sumę SHA-256 i podpisuje AAB kluczem przesyłania. Opcjonalnie `BUNDLETOOL_JAR` wskazuje lokalną kopię tego samego narzędzia.
@@ -48,9 +48,13 @@ Wersja `2.0-lab.16` ma numer 16 i zachowuje identyfikator `pl.blokoria.lab`. Pli
 
 Po wejściu do pokoju otwórz **Sklep → Bilans**. Porównaj nagrody za kopanie i walki z ceną pakietu. [Jak działa kalkulator](../BILANS-LAB-16.md).
 
-## Aktualizacja z LAB 15
+## Podsumowanie wyprawy
 
-Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 16 na wersji 15 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
+Po wejściu do pokoju otwórz **Menu → Podsumowanie wyprawy**. [Jak działa pomiar czasu i rozliczenie monet](../PODSUMOWANIE-LAB-17.md).
+
+## Aktualizacja z LAB 16
+
+Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 17 na wersji 16 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
 
 „Zapisy solo i kopia” pokazuje bieżący stan i jedną lokalną kopię. Gra może ją odświeżyć przy zapisie po trzech minutach oraz po imporcie. Przywracanie zamienia stany po potwierdzeniu. Gdy odczyt obu zapisów się nie uda, gra zatrzymuje automatyczne zapisywanie. Przeniesienie postaci online nie przenosi zapisu solo. Usunięcie danych aplikacji może skasować oba zapisy.
 

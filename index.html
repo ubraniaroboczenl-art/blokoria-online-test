@@ -155,6 +155,34 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 @media(max-width:355px){.mission-head{padding-bottom:54px}.mission-goal label{font-size:12px}#missionCard{padding:0 13px}.mission-goal{gap:7px}}
 @media(max-height:500px){.mission-head{padding:10px 18px 26px}.mission-head svg{width:55%;left:auto}.tool #missionOpen{padding:4px}}
 .tool #openShop.low{border-color:#ffcd70;color:#ffe4a0;background:#3c3425}
+#openJourney,#roomJourney{width:100%;margin:10px 0 0;padding:12px;border:1px solid #599995;background:#173f4c;color:#b8ffec;font-weight:720;font-size:15px}
+#panel:has(#journey){max-width:408px;max-height:91dvh;padding:18px}
+#journey{text-align:left;font-variant-numeric:tabular-nums;color:#e5f4fa}
+#journey header,#journeyStats>div>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#journey header{flex-wrap:nowrap}
+#journey header small{font-weight:750;color:#92e7d6;letter-spacing:2px;font-size:11px}
+#journey h2{margin:0;color:#ffebc1;font-size:clamp(20px,6vw,25px)}
+#journey header svg{flex-shrink:0;width:clamp(38px,13vw,56px)}
+#journeyStats>div{padding:10px 14px;font-size:14px}
+#journeyStats>div>div{padding:4px 0}
+#journey .journey-top{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 10px;background:linear-gradient(112deg,#205556,#13394a);border:1px solid #65c6b266;border-radius:16px}
+#journey .journey-top>div{display:grid;gap:4px;text-align:center;justify-content:center}
+#journey .journey-top>div+div{border-left:1px solid #b0f3db40}
+#journey .journey-top b{font-size:clamp(18px,5.5vw,22px);color:#aff7dc}
+#journey .journey-top small{font-size:13px}
+#journey .journey-money{background:#0b2233;border-radius:15px;border:1px solid #56809988}
+#journey .journey-money>div:first-child{padding-bottom:10px;margin-bottom:5px;border-bottom:1px solid #91cde039;color:#ffe1a0;font-size:16px}
+#journeyNet{color:#96f4d0;font-size:22px}
+#journeyNet.minus{color:#ffb99b}
+#journeyEarned,#journeyAdded{color:#a7edd8}
+#journeySpent,#journeyLost{color:#ffceae}
+#journey .journey-energy{border-top:1px solid #81b9d23d;color:#cee4ef}
+#journey details{background:#0b223377;border-radius:10px;padding:12px;font-size:13px;color:#c5e1ec}
+#journey summary{cursor:pointer;font-weight:700}
+#journey p{font-size:13px;line-height:1.45;margin:8px 0}
+#journey .journey-note{color:#ffdfa9;margin:0 12px 12px}
+#journey button{width:100%;margin:10px 0 0;padding:12px;font-size:15px}
+@media(max-width:355px){#panel:has(#journey){padding:12px}#journeyStats>div{padding:9px;font-size:13px}}
 #panel:has(#energyPanel){max-width:412px;padding:16px;max-height:90dvh}
 #energyPanel{text-align:left;font-variant-numeric:tabular-nums}
 .energy-heading,.energy-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
@@ -1125,6 +1153,7 @@ function onlineMenu(){
  ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
   <div id="roomIdentity" style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
   ${online.safety?'<button id="openSafety" class="secondary">🛡️ Bezpieczeństwo i zgłoszenia<span id="decisionInfo" aria-live="polite"></span></button>':''}
+  <button class="secondary" id="roomJourney">Podsumowanie wyprawy</button>
   <section id="sharedProfile"  aria-label="Profil postaci online"></section>
   <p>Monety, XP, przedmioty i misje osobiste zabierasz ze sobą. Misja drużynowa, budowle i działki zostają w pokoju.</p>
   <details class="reward-rules"><summary>Zasady nagród online</summary>
@@ -1147,6 +1176,7 @@ function onlineMenu(){
   <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
+  $('#roomJourney').onclick=()=>journeyPanel(onlineMenu);
   updateRoomSafety();$('#switchRoom').onclick=switchRoom;
  }
  if($('#openSafety'))$('#openSafety').onclick=()=>{safetyMenu();emitOnline({type:'safety_list'})};
@@ -1176,6 +1206,7 @@ function eraseDisconnected(){
  returnPanel('Brak potwierdzenia','Nie wiadomo, czy serwer zakończył usuwanie. Gra nie ponowi operacji. Sprawdź stan postaci przed kolejną próbą.',false);
 }
 function profileErased(){
+ journey=newJourney();
  clearTimeout(eraseTimer);eraseSent=false;
  try{
   if(localStorage.getItem('blokoria_lab_guest_token_v1')===reconnect.token)
@@ -1330,6 +1361,7 @@ function showSaveDelay(delayed){
  warning.hidden=!delayed;
 }
 function detachSocket(){
+ trackJourney(false,true);
  finishCheck();
  $('#saveWarning').hidden=true;
  const ws=online.socket;
@@ -1430,12 +1462,14 @@ function verifyRoom(){
  if(!emitOnline({type:'session_check',id}))connectionLost();
 }
 function pausePage(){
+ trackJourney(false,true);journeyPaused=true;
  resetControls();
  finishCheck();
  clearTimeout(reconnect.timer);
 }
 function resumePage(){
  if(document.hidden)return;
+ journeyPaused=false;
  if(reconnect.locked){
   if(reconnect.tries<10)tryReturn();
  }else verifyRoom();
@@ -1594,7 +1628,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -1618,7 +1652,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(resuming&&(m.code!==code||m.resumeTag!==reconnect.tag)){failed(4001);return}
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.107;player.pitch=.195}
-   if(!resuming)setGuide('auto');
+   if(!resuming){journey=newJourney();setGuide('auto')}
    reconnect.tag=m.resumeTag;
    online.safety=m.safety===true;online.liveSafety=m.liveSafety===true;online.limited=false;online.blocked=[];online.decisions=[];
    const renamed=m.nick&&m.nick!==online.nick;
@@ -1718,6 +1752,8 @@ function startRoomSocket(mode,nick,code,resuming){
    renderEnergy();if(overlay.hidden)toast(m.message);break}
   case 'adv_progress':{
    if(!online.active)break;
+   journeyUpdate(journey,m);
+   renderJourney();
    if(Number.isSafeInteger(m.coins)&&m.coins>=0)coins=m.coins;
    if(Number.isSafeInteger(m.xp)&&m.xp>=0)xp=m.xp;
    if(m.inv&&typeof m.inv==='object')inv={...inv,...m.inv};
@@ -1729,11 +1765,12 @@ function startRoomSocket(mode,nick,code,resuming){
    online.energy=m.energy;renderEnergy();refreshPotion();
    if(previousEnergy?.left>0&&m.energy?.left===0)toast('⚡ Energia wyczerpana. Masz dostęp do materiałów i misji.');
    online.guardiansClaimed=!!m.guardiansClaimed;
-   online.progressReady=true;updateOnlineProfile();updateMission();
+   const initial=!online.progressReady;
+   online.progressReady=true;if(initial&&!resuming)trackJourney(true);updateOnlineProfile();updateMission();
    if(resuming&&reconnect.locked){
     clearTimeout(online.joinTimeout);
     reconnect.locked=false;reconnect.tries=0;online.pending=false;
-    close();toast('Połączono · Pokój '+online.code+' · '+coins+' monet');
+    close('resume');toast('Połączono · Pokój '+online.code+' · '+coins+' monet');
    }
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
@@ -2270,8 +2307,8 @@ function copyMenu(){
   if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
  };
 }
-function open(html){running=false;panel.innerHTML=html;panel.scrollTop=0;overlay.hidden=false}
-function close(){overlay.hidden=true;running=true;lastTime=performance.now();updateUI();updateSafetyUI()}
+function open(html){trackJourney(false,true);running=false;panel.innerHTML=html;panel.scrollTop=0;overlay.hidden=false}
+function close(mode){overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
 // from one bounded local step. No access to the actual world's block array.
@@ -2473,9 +2510,110 @@ function sparkPlay(){
   if(spot)spot.onclick=()=>advance();
  }
 }
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+// Session counters live in this page only. A server snapshot is the opening
+// balance, never a reward. Untagged changes can come from another device.
+function newJourney(){
+ return {before:null,first:0,earned:0,spent:0,lost:0,other:0,xp:0,used:0,added:0,
+         synced:false,days:0,elapsed:0,since:null,until:0};
+}
+function journeyClock(j,now,playing,input=false){
+ if(j.since!==null)j.elapsed+=Math.max(0,Math.min(now,j.until)-j.since);
+ j.since=playing?now:null;
+ if(playing&&input)j.until=now+60000;
+}
+function journeyUpdate(j,m){
+ const e=m.energy;
+ if(!e||![m.coins,m.xp,e.day,e.packs,e.left,e.rules?.pack].every(n=>Number.isSafeInteger(n)&&n>=0))return;
+ const prev=j.before;
+ j.before={coins:m.coins,xp:m.xp,day:e.day,left:e.left,packs:e.packs};
+ if(!prev){j.first=m.coins;return}
+ const delta=m.coins-prev.coins,gain=m.xp-prev.xp;
+ const rollover=e.day!==prev.day;
+ if(rollover)j.days++;
+ const added=(e.packs-(rollover?0:prev.packs))*e.rules.pack;
+ const used=(rollover?e.rules.daily:prev.left)+added-e.left;
+ // The server identifies local changes. Never infer a purchase from a
+ // reconnect, a refreshed shop, or a balance pushed from another room.
+ if(m.activity==='play'&&delta>=0&&gain>=0&&used>=0&&!added){
+  j.earned+=delta;j.xp+=gain;j.used+=used;
+ }else if(m.activity==='shop'&&delta<0&&!gain&&!used&&added>=0){
+  j.spent-=delta;j.added+=added;
+ }else if(m.activity==='defeat'&&delta<=0&&!gain&&!used&&!added){
+  j.lost-=delta;
+ }else if(delta||gain||used||added){
+  j.other+=delta;j.synced=true;
+ }
+}
+function journeyTime(ms){
+ const s=Math.floor(ms/1000);
+ return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+// End of session counters
+let journey=newJourney(),journeyPaused=false;
+function trackJourney(input=false,stop=false){
+ if(!journey.before)return;
+ const playing=!stop&&!journeyPaused&&!document.hidden&&!checking&&!reconnect.locked&&online.active&&online.progressReady&&
+  (running||(!overlay.hidden&&online.heart?.phase==='playing'&&$('#heartCard')));
+ journeyClock(journey,performance.now(),!!playing,input);
+}
+function journeyInput(){if(online.active)trackJourney(true)}
+document.addEventListener('pointerdown',journeyInput,true);
+document.addEventListener('keydown',journeyInput,true);
+document.addEventListener('pointermove',e=>{if(e.buttons)journeyInput()},true);
+function journeyPanel(back){
+ open(`<section id="journey" aria-labelledby="journeyTitle">
+  <header><div><small>WYPRAWA ONLINE</small><h2 id="journeyTitle">Podsumowanie</h2></div>
+   <svg viewBox="0 0 56 56" width="56" aria-hidden="true">
+   <circle cx="28" cy="28" r="23" fill="#112d3b" stroke="#88d7cf" stroke-width="2"/>
+   <path d="M28 0v10m28 18H46M28 56V46M0 28h10" stroke="#ffe29a" stroke-width="3"/>
+   <path fill="#ffe29a" d="M40 11 34 32 16 45 22 24Z"/><path fill="#dfa749" d="M40 11 34 32 16 45Z"/>
+   <path fill="#57d4bd" d="M16 45 22 24 34 32Z"/><circle cx="28" cy="28" r="4" fill="#173c4a"/></svg></header>
+  <div id="journeyStats">Wczytuję profil…</div>
+  <details><summary>Jak liczymy wynik?</summary>
+  <p>Liczymy czas gry w tym pokoju, także podczas obrony Serca. Zegar staje w menu, w tle, przy utracie połączenia i po minucie bezczynności. Serwer nadal rozlicza zdarzenia w pokoju.</p>
+  <p>Automatyczny powrót zachowuje wynik. Wyjście, zmiana pokoju lub przeładowanie strony kończy podsumowanie. Czas i podsumowanie pozostają tylko w pamięci gry na tym urządzeniu.</p></details>
+  <button id="journeyPlay" class="primary">Wróć do gry</button>
+  <button id="journeyBack" class="secondary">Wstecz</button>
+ </section>`);
+ $('#journeyBack').onclick=back;
+ $('#journeyPlay').onclick=close;
+ renderJourney();
+}
+function renderJourney(){
+ const el=$('#journeyStats'),j=journey;
+ if(!el||overlay.hidden||!j.before)return;
+ const net=j.earned-j.spent-j.lost;
+ const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
+ const row=(title,value,id)=>`<div><span>${title}</span><b id="${id}">${value}</b></div>`;
+ const html=`<div class="journey-top">
+   <div><small>Czas gry</small><b id="journeyTime">${journeyTime(j.elapsed)}</b></div>
+   <div><small>Zdobyte XP</small><b id="journeyXP">+${j.xp}</b></div>
+  </div>
+  <div class="journey-money">
+   <div><strong>Bilans wyprawy</strong><b id="journeyNet" class="${net<0?'minus':''}">${signed(net)} 🪙</b></div>
+   ${row('Zdobyte monety','+'+j.earned,'journeyEarned')}
+   ${row('Wydatki',signed(-j.spent),'journeySpent')}
+   ${row('Straty po porażkach',signed(-j.lost),'journeyLost')}
+  </div>
+  <div class="journey-wallet">
+   ${row('Saldo na początku',j.first+' 🪙','journeyFirst')}
+   ${j.synced?row('Synchronizacja',signed(j.other)+' 🪙','journeyOther'):''}
+   ${row('Aktualne saldo',j.before.coins+' 🪙','journeyBalance')}
+  </div>
+  ${j.synced?'<p class="journey-note">Zmiany z innego pokoju lub po przerwie w połączeniu są poza wynikiem wyprawy. Saldo uwzględnia je w całości.</p>':''}
+  <div class="journey-energy">
+   ${row('Zużyta energia',j.used+' ⚡','journeyUsed')}
+   ${row('Z doładowań','+'+j.added+' ⚡','journeyAdded')}
+   ${row('Pozostała energia',j.before.left+' ⚡','journeyLeft')}
+  </div>
+  ${j.days?'<p>W czasie wyprawy nastąpiło dzienne odnowienie energii.</p>':''}`;
+ if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
+}
+
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+ if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
  if(!localOnly())return;
  $('#sparkStart').onclick=sparkPlay;
@@ -2857,6 +2995,7 @@ function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.
  if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
 function frame(t){
+ if(online.active)trackJourney(!!(joy.x||joy.y||pressed.KeyW||pressed.KeyA||pressed.KeyS||pressed.KeyD||pressed.ArrowUp||pressed.ArrowDown));
  if(!overlay.hidden&&$('#sparkCard')){
   lastTime=t;
   requestAnimationFrame(frame);
