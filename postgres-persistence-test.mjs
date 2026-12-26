@@ -6,7 +6,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 const DATABASE_URL=process.env.BLOKORIA_TEST_POSTGRES_URL;
 if(!DATABASE_URL)throw Error('Missing disposable test database URL');
 const PORT=19124,endpoint='ws://127.0.0.1:'+PORT+'/ws';
-const token='9d'.repeat(32),otherToken='ef'.repeat(32);
+const token='9d'.repeat(32),otherToken='ef'.repeat(32),linkedToken='b7'.repeat(32),rejectToken='c8'.repeat(32);
 let child=null;
 async function start(){
  child=spawn(process.execPath,['server.js'],{
@@ -67,7 +67,7 @@ class Client {
  }
  close(){this.ws.close()}
 }
-let a,b,c,d,e,f,g;
+let a,b,c,d,e,f,g,h,i,j;
 try{
  await start();
  a=await Client.connect();
@@ -272,8 +272,54 @@ try{
  await f.until('plot_state',m=>!m.plots.some(p=>p.id==='1:1'));
  console.log('PASS land rights and collaborator revocation survive PostgreSQL restart');
 
- console.log('BLOKORIA PostgreSQL persistence, land and collaboration test: all passed');
+ // Link an existing avatar to an unused browser, with one-time 80-bit code.
+ f.send({type:'adv_portal',where:'las'});
+ await f.until('teleported',m=>m.x===9.5&&m.z===12.5);
+ f.send({type:'plot_claim'});
+ await f.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+ f.send({type:'adv_progress_request'});
+ const originalEconomy=await f.until('adv_progress');
+ f.send({type:'link_issue'});
+ const pairing=await f.until('link_code');
+ assert.match(pairing.code,/^[A-F0-9]{4}(?:-[A-F0-9]{4}){4}$/);
+ assert.ok(pairing.expiresAt>Date.now());
+ h=await Client.connect();
+ h.send({type:'link_redeem',code:'0000-0000-0000-0000-0000',guestToken:linkedToken});
+ assert.equal((await h.until('link_failed')).reason,'expired');
+ h.send({type:'link_redeem',code:pairing.code,guestToken:linkedToken});
+ await h.until('link_redeemed');
+ i=await Client.connect();
+ i.send({type:'link_redeem',code:pairing.code,guestToken:rejectToken});
+ assert.equal((await i.until('link_failed')).reason,'expired','A used code cannot pair another device');
+ // Same principal may not play twice in one room concurrently.
+ h.send({type:'join',nick:'LinkedBrowser',code:welcome.code,guestToken:linkedToken});
+ await h.until('error',m=>m.message.includes('już zalogowana'));
+ f.close();
+ await delay(250);
+ h.send({type:'join',nick:'LinkedBrowser',code:welcome.code,guestToken:linkedToken});
+ await h.until('welcome');
+ await h.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+ const movedEconomy=await h.until('adv_progress');
+ assert.equal(movedEconomy.coins,originalEconomy.coins);
+ assert.equal(movedEconomy.xp,originalEconomy.xp);
+ assert.deepEqual(movedEconomy.inv,originalEconomy.inv);
+ console.log('PASS one-use device pairing recovers avatar, resources and plot rights');
+
+ await delay(400);
+ await stop();
+ await start();
+ j=await Client.connect();
+ j.send({type:'join',nick:'LinkedAfterRestart',code:welcome.code,guestToken:linkedToken});
+ await j.until('welcome');
+ await j.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
+ const afterRestart=await j.until('adv_progress');
+ assert.equal(afterRestart.coins,originalEconomy.coins);
+ assert.equal(afterRestart.xp,originalEconomy.xp);
+ assert.deepEqual(afterRestart.inv,originalEconomy.inv);
+ console.log('PASS linked device identity persists across PostgreSQL restart');
+
+ console.log('BLOKORIA PostgreSQL persistence, land, economy and device linking test: all passed');
 }finally{
- a?.close();b?.close();c?.close();d?.close();e?.close();f?.close();g?.close();
+ a?.close();b?.close();c?.close();d?.close();e?.close();f?.close();g?.close();h?.close();i?.close();j?.close();
  if(child)await stop();
 }
