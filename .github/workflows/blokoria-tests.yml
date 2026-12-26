@@ -27,6 +27,8 @@ jobs:
           node --check /tmp/blokoria-inline-1.js
       - name: Protected building unit test
         run: node block-protection-test.mjs
+      - name: Plots and collaborators unit test
+        run: node plot-claims-test.mjs
       - name: Multiplayer integration test
         run: npm test
       - name: Four-player cooperative integration test
