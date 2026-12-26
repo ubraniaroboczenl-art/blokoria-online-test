@@ -67,7 +67,7 @@ class Client {
  }
  close(){this.ws.close()}
 }
-let a,b,c;
+let a,b,c,d,e;
 try{
  await start();
  a=await Client.connect();
@@ -146,8 +146,60 @@ try{
  assert.equal(isolatedProgress.inv[4],7);
  console.log('PASS unrelated browser does not inherit another guest profile');
 
- console.log('BLOKORIA PostgreSQL persistence test: all passed');
+ // Owner builds a block; visitor cannot break it and cannot mint rewards.
+ b.send({type:'block',x:21,y:4,z:20,id:8});
+ await b.until('block',m=>m.x===21&&m.z===20&&m.id===8);
+ const placedOnce=await b.until('adv_progress',m=>m.inv[8]===3);
+ assert.equal(placedOnce.coins,28);
+ assert.equal(placedOnce.xp,11);
+ c.send({type:'block',x:21,y:4,z:20,id:0});
+ await c.until('block_reject',m=>m.x===21&&m.z===20&&m.id===8);
+ const protectedNotice=await c.until('notice',m=>m.message.includes('należy'));
+ assert.ok(protectedNotice.message);
+ console.log('PASS visitor cannot demolish another player\'s build');
+ await delay(400);
+ await stop();
+
+ // A new server process must still enforce the protected block and marks.
+ await start();
+ d=await Client.connect();
+ d.send({type:'join',nick:'DBBuilder',code:welcome.code,guestToken:token});
+ const third=await d.until('welcome');
+ assert.equal(Buffer.from(third.world,'base64')[(21*19+4)*40+20],8);
+ await d.until('adv_state');
+ const thirdProgress=await d.until('adv_progress');
+ assert.equal(thirdProgress.coins,28);
+ assert.equal(thirdProgress.xp,11);
+ assert.equal(thirdProgress.inv[8],3);
+ e=await Client.connect();
+ e.send({type:'join',nick:'Intruder',code:welcome.code,guestToken:otherToken});
+ await e.until('welcome');
+ await e.until('adv_state');
+ await e.until('adv_progress');
+ e.send({type:'block',x:21,y:4,z:20,id:0});
+ await e.until('block_reject',m=>m.x===21&&m.id===8);
+ console.log('PASS protection of player-built blocks survives PostgreSQL restart');
+
+ // Returning the own block returns one material but grants zero coins/XP.
+ d.send({type:'block',x:21,y:4,z:20,id:0});
+ await d.until('block',m=>m.x===21&&m.id===0);
+ const refund=await d.until('adv_progress',m=>m.inv[8]===4);
+ assert.equal(refund.coins,28);
+ assert.equal(refund.xp,11);
+ d.send({type:'block',x:21,y:4,z:20,id:8});
+ await d.until('block',m=>m.x===21&&m.id===8);
+ const repeat=await d.until('adv_progress',m=>m.inv[8]===3);
+ assert.equal(repeat.coins,28,'Rebuilding identical cell must not mint coins');
+ assert.equal(repeat.xp,11,'Rebuilding identical cell must not mint XP');
+ d.send({type:'block',x:21,y:4,z:20,id:0});
+ await d.until('block',m=>m.x===21&&m.id===0);
+ const recycled=await d.until('adv_progress',m=>m.inv[8]===4);
+ assert.equal(recycled.coins,28);
+ assert.equal(recycled.xp,11);
+ console.log('PASS place-mine-place cycle grants no extra coins or XP');
+
+ console.log('BLOKORIA PostgreSQL persistence and anti-farm test: all passed');
 }finally{
- a?.close();b?.close();c?.close();
+ a?.close();b?.close();c?.close();d?.close();e?.close();
  if(child)await stop();
 }
