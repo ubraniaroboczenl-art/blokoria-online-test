@@ -54,6 +54,15 @@ function lose(p, now = Date.now()) {
   }
   return lost;
 }
+// Shared by the energy shop and the camp. Spend exposed loot before protected savings.
+function debit(p, price, now = Date.now()) {
+  if (!Number.isSafeInteger(price) || price <= 0 || p.coins < price)
+    throw new RangeError('Invalid debit');
+  const e = current(p, now);
+  p.coins -= price;
+  e.loot = Math.max(0, e.loot - price);
+  p.expedition = e;
+}
 function purchase(p, quote, now = Date.now()) {
   const e = current(p, now);
   // Day and pack count identify a single offer, also on another linked device.
@@ -69,12 +78,10 @@ function purchase(p, quote, now = Date.now()) {
   if (e.packs >= rules.maxPacks) return 'Dzienny limit doładowań wykorzystany.';
   if (e.left > rules.threshold) return 'Masz jeszcze zapas energii.';
   if (p.coins < rules.price) return 'Za mało monet. Jutro energia odnowi się bezpłatnie.';
-  p.coins -= rules.price;
-  // Spend the at-risk part first so it can never expose older coins to a loss.
-  e.loot = Math.max(0, e.loot - rules.price);
+  debit(p, rules.price, now);
   e.left += rules.pack;
   e.packs++;
   p.expedition = e;
   return null;
 }
-module.exports = { rules, day, view, sanitize, spend, lose, purchase };
+module.exports = { rules, day, view, sanitize, spend, lose, debit, purchase };

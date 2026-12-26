@@ -44,6 +44,12 @@ Serwer oblicza stratę po śmiertelnym ciosie potwora na podstawie ostatniego uz
 
 Serwer porównuje dzień, liczbę doładowań, cenę, ilość energii i oba salda z potwierdzoną ofertą. Zmienia saldo w pamięci jednego procesu gry i planuje zapis. Test PostgreSQL obejmuje równoczesne próby z dwóch sesji, zmienioną cenę, zachowanie skrzyni i ponowne użycie oferty po restarcie. To mechanizm na monety z gry. Prawdziwe płatności wymagają osobnego trwałego rejestru transakcji.
 
+## Leczenie w obozie
+
+Licznik `mobWounds` w profilu pokoju rośnie po ciosie potwora. Serwer ogranicza go do liczby brakujących serc. Leczenie zmniejsza licznik, a odrodzenie zeruje go przy obu rodzajach porażki. Brak licznika w starszych zapisach oznacza zero. Kopia pokoju zawiera niewyleczone obrażenia.
+
+Po otwarciu zakładki serwer sprawdza pozycję w obozie, zdrowie, rodzaj obrażeń i wspólne saldo postaci. Oferta ma losowy identyfikator ważny w jednym połączeniu. Kolejna oferta zastępuje poprzednią. Potwierdzenie zużywa identyfikator i powtarza kontrolę warunków oraz ceny. Nie przechowujemy ofert w bazie. Test na oddzielnym PostgreSQL sprawdza równoczesne potwierdzenia w dwóch pokojach, stan zdrowia po restarcie i odrzucenie ponownego użycia oferty.
+
 ## Strażnicy obozu
 
 Moduł `team-mission.js` otrzymuje wyłącznie akcje spełniające serwerowe warunki misji, również po wyczerpaniu energii. Przy pokonaniu potwora serwer przekazuje wszystkich nagrodzonych graczy razem, aby asysty liczyły się także przy ostatnim celu. Każde zwycięstwo zwiększa licznik tylko raz. Pierwsze dwie różne postacie muszą zaliczyć wkład. Udział wymaga przynajmniej dwóch rozpoznanych postaci w pokoju w chwili akcji.

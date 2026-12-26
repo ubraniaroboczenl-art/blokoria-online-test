@@ -129,7 +129,7 @@ function pvpAttack(ws,m,send){
       p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!',false);
     }else sendNotice(ws,send,'Pojedynek wygrany. Kolejna nagroda po przerwie.');
 
-    q.hp=q.maxHp;teleport(other,send,PORTALS.oboz);
+    q.hp=q.maxHp;q.mobWounds=0;teleport(other,send,PORTALS.oboz);
     q.shieldUntil=now+PVP_RESPAWN_MS;sendNotice(other,send,'❤️ Odrodzenie po pojedynku');
   }
   update(ws.room,send);return true;
@@ -189,13 +189,14 @@ function tick(room,deltaMs,send){
     if(target&&now-e.lastStrikeAt>2400){
       e.lastStrikeAt=now;
       target.profile.hp=Math.max(0,target.profile.hp-1);
+      target.profile.mobWounds=(target.profile.mobWounds||0)+1;
       send(target, {type:'adv_event',kind:'hurt',x:e.x,z:e.z,monster:e.kind,who:e.kind});
       if(target.profile.hp===0){
         // A passive player or a bystander must not lose currency.
         const hit=e.hits.get(target.pid);
         const loss=hit!==undefined&&now-hit<ASSIST_MS?energy.lose(economy.ensure(target.profile),now):0;
         e.hits.delete(target.pid);
-        target.profile.hp=target.profile.maxHp;
+        target.profile.hp=target.profile.maxHp;target.profile.mobWounds=0;
         teleport(target,send,PORTALS.oboz);
         target.profile.shieldUntil=now+14000;
         if(loss)send(target,economy.state(target.profile));
@@ -205,4 +206,4 @@ function tick(room,deltaMs,send){
   }
   update(room,send);
 }
-module.exports={createAdventure,ensure,snapshot,onEnter,onLeave,handle,tick,PORTALS,ARENA,inArena};
+module.exports={createAdventure,ensure,snapshot,onEnter,onLeave,handle,tick,PORTALS,ARENA,inArena,inCamp};

@@ -115,6 +115,21 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 #energyPanel .energy-offer p{color:#ffe0a2}
 #energyPanel .energy-risk p{margin-bottom:0}
 #energyPanel button,#energyBack{display:block;width:100%;font-size:14px;margin:10px 0 0;padding:12px}
+.shop-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #649ba65c;background:#0b2232;border-radius:13px;padding:4px;gap:4px;margin-bottom:14px}
+.shop-tabs button{border:0;border-radius:9px;padding:10px 4px;background:transparent;color:#c3d6e0;font-size:14px;box-shadow:none}
+.shop-tabs [aria-pressed=true]{background:#295a61;color:#c3fff1}
+#potionPanel{text-align:left;font-variant-numeric:tabular-nums}
+#potionPanel p{font-size:14px;line-height:1.55;margin:10px 0}
+#potionPanel button{display:block;width:100%;margin:12px 0 0;font-size:14px;padding:13px}
+#potionPanel .energy-line+.energy-line{margin-top:10px}
+#potionPanel .energy-message{color:#abf6dc;font-weight:650}
+.potion-display{margin:16px 0;display:flex;align-items:center;gap:14px;padding:18px 12px;border:1px solid #ea81935c;border-radius:15px;background:radial-gradient(circle at 21% 56%,#9a4555,transparent 35%),linear-gradient(125deg,#4b293d,#202c40);font-size:14px}
+.potion-display svg{width:30%;flex:none;filter:drop-shadow(0 6px 0 #14132460)}
+.potion-display small{font-size:11px;font-weight:750;color:#ffd9c6;letter-spacing:1.5px}
+.potion-hearts{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;line-height:1}
+.potion-hearts i{font-style:normal;font-size:clamp(21px,7vw,29px);color:#ff6984}
+.potion-hearts .empty{color:#141b2e}
+.potion-hearts .dose{color:#acffdf}
 #energyPanel button:disabled{opacity:.65}
 #energyPanel .energy-message{color:#abf6dc;font-weight:650}
 </style>
@@ -164,7 +179,7 @@ function applyAdventureState(m){
  for(const [id,p] of online.peers){const profile=adventure.profiles.get(id);if(profile)Object.assign(p,{team:profile.team,pet:profile.pet})}
  const mine=ownProfile();const beforeHp=hp,beforeMax=maxHp;if(mine){hp=mine.hp;maxHp=mine.maxHp;online.protectedUntil=performance.now()+(mine.shieldMs||0)}
  const w=$('#weather');if(w)w.textContent=online.active?adventure.weather:'☀️ Przyroda';
- if(hp!==beforeHp||maxHp!==beforeMax)updateUI();
+ if(hp!==beforeHp||maxHp!==beforeMax){updateUI();refreshPotion()}
 }
 // The cursor must hit a player's 3D body before it can hit a block behind them.
 // This prevents digging/building through friends, even outside the PvP arena.
@@ -578,7 +593,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
-   clearTimeout(timeout);online.active=true;online.energy=null;energyPending=false;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   clearTimeout(timeout);online.active=true;online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
@@ -600,6 +615,11 @@ function connectOnline(mode){if(online.pending||online.active)return;
    break}
   case 'adv_state':applyAdventureState(m);break;
   case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;
+  case 'potion_offer':{
+   potionQuote=m.quote;potionConfirming=false;renderPotion();break}
+  case 'potion_result':{
+   potionPending=false;potionConfirming=false;potionQuote=m.quote;potionNote=m.message;
+   renderPotion();if(overlay.hidden||!$('#potionPanel')||$('#potionPanel').hidden)toast(m.message);break}
   case 'energy_result':{
    energyPending=false;offer=null;energyNote=m.message;
    renderEnergy();if(overlay.hidden)toast(m.message);break}
@@ -612,7 +632,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(Number.isInteger(m.questStep))questStep=m.questStep;
    updateUI();
    const previousEnergy=online.energy;
-   online.energy=m.energy;renderEnergy();
+   online.energy=m.energy;renderEnergy();refreshPotion();
    if(previousEnergy?.left>0&&m.energy?.left===0)toast('⚡ Energia wyczerpana. Masz dostęp do materiałów i misji.');
    online.guardiansClaimed=!!m.guardiansClaimed;
    online.progressReady=true;updateOnlineProfile();updateMission();
@@ -807,10 +827,76 @@ $('#saveFileInput').addEventListener('change',async e=>{
 });
 
 function craftMenu(){open(`<div class="tag">WYTWARZANIE PRZEDMIOTÓW</div><h2>🔨 Warsztat</h2><p>Łącz surowce, aby przygotować nowe materiały do budowy.</p><div class="products"><div class="product"><span>🟧</span><strong>4 deski</strong><small>Potrzeba: 2 drewna 🪵</small><button id="makePlank">Wytwórz</button></div><div class="product"><span>✨</span><strong>1 świetlny blok</strong><small>Potrzeba: 2 kryształy 💎 i 2 deski 🟧</small><button id="makeLight">Wytwórz</button></div></div><p class="note" id="matCount"></p><button class="primary" id="back">WRÓĆ DO GRY</button>`);$('#makePlank').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'planks'});return}if((inv[4]||0)<2){toast('Potrzebujesz 2 drewna');return}inv[4]-=2;inv[8]=(inv[8]||0)+4;stats.crafted+=4;earn(4);updateUI();craftMenu();toast('Wytworzono 4 deski!')};$('#makeLight').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'light'});return}if((inv[6]||0)<2||(inv[8]||0)<2){toast('Potrzebujesz 2 kryształów i 2 desek');return}inv[6]-=2;inv[8]-=2;inv[9]=(inv[9]||0)+1;stats.crafted++;earn(6);updateUI();craftMenu();toast('Masz świetlny blok!')};$('#back').onclick=close;$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`}
+let potionQuote=null,potionConfirming=false,potionPending=false,potionNote='';
+function selectShop(healing){
+ offer=null;energyNote='';potionConfirming=false;potionNote='';
+ $('#energyPanel').hidden=healing;
+ $('#potionPanel').hidden=!healing;
+ $('#energyTab').setAttribute('aria-pressed',String(!healing));
+ $('#potionTab').setAttribute('aria-pressed',String(healing));
+ panel.scrollTop=0;
+ if(healing)requestPotion();
+ else renderEnergy();
+}
+function requestPotion(){
+ const el=$('#potionPanel');
+ if(!el||el.hidden||overlay.hidden||potionPending)return;
+ potionQuote=null;potionConfirming=false;
+ el.textContent=emitOnline({type:'potion_preview'})?'Sprawdzam zdrowie…':'Brak połączenia z obozem.';
+}
+function refreshPotion(){
+ const q=potionQuote;
+ if(q&&(q.hp!==hp||q.balance!==coins||q.atCamp!==inSafeCamp()))requestPotion();
+}
+function renderPotion(){
+ const el=$('#potionPanel'),q=potionQuote;
+ if(!el||el.hidden||overlay.hidden||!q)return;
+ const after=q.hp+q.hearts;
+ const hearts=Array.from({length:q.maxHp},(_,i)=>'<i class="'+(i<q.hp?'full':q.id&&i<after?'dose':'empty')+'">♥</i>').join('');
+ const action=potionPending?'<p>Sprawdzam zakup…</p>':q.reason?
+   '<p>'+safeHTML(q.reason)+'</p>'+(!q.atCamp&&q.hearts?'<button class="secondary" id="healCamp">Wróć do obozu za darmo</button>':''):
+   potionConfirming?
+   `<div class="energy-line"><span>Zdrowie po wypiciu</span><strong>${after} / ${q.maxHp} ♥</strong></div>
+    <div class="energy-line"><span>Pozostałe monety</span><strong>${q.balance-q.price} 🪙</strong></div>
+    <button class="primary" id="confirmPotion">Wypij za ${q.price} monet</button><button class="secondary" id="cancelPotion">Anuluj</button>`:
+   `<div class="energy-line"><strong>Odzyskasz ${q.hearts} ♥</strong><strong>${q.price} monet</strong></div>
+    <button class="primary" id="choosePotion">Sprawdź przed zakupem</button>`;
+ el.innerHTML=`<div class="energy-heading"><h2>Mikstura leczenia</h2><b>🪙 ${q.balance} monet</b></div>
+ <div class="potion-display">
+ <svg viewBox="0 0 24 26" aria-hidden="true" shape-rendering="crispEdges">
+ <path fill="#142339" d="M8 1h8v3h2v4h-2v2h3v2h2v3h1v7h-2v2h-3v1H7v-1H4v-2H2v-7h1v-3h2v-2h3V8H6V4h2z"/>
+ <path fill="#edb06d" d="M9 2h6v4H9z"/><path fill="#985335" d="M13 2h2v3h-2z"/>
+ <path fill="#9fd9e7" d="M7 5h10v2h-2v4h3v2h2v3h1v5h-2v2h-3v1H8v-1H5v-2H3v-5h1v-3h2v-2h3V7H7z"/>
+ <path fill="#496d89" d="M11 7h3v5h3v2H7v-2h4z"/>
+ <path fill="#af2450" d="M5 15h4v-1h5v1h5v2h1v3h-2v2H6v-2H4v-3h1z"/>
+ <path fill="#ff5273" d="M5 15h4v-1h5v1h5v3h-2v2H7v-1H5z"/>
+ <path fill="#ffb5af" d="M8 15h5v1H8zm8 2h2v1h-2z"/>
+ <path fill="#fff" d="M8 5h5v1H8zm-2 8h2v2H6zm-1 3h2v3H5zM20 5h1v1h1v1h-1v1h-1V7h-1V6h1zM3 9h1v1H3z"/>
+ </svg>
+ <div><small>${q.atCamp?'W OBOZIE':'POZA OBOZEM'}</small>
+ <div class="potion-hearts" aria-hidden="true">${hearts}</div>
+ <b>Zdrowie · ${q.hp} / ${q.maxHp}</b></div></div>
+ <p>W obozie odzyskasz do ${q.maxHearts} serc utraconych w walce z potworami. Każde kosztuje ${q.unitPrice} monet z gry. Mikstura działa od razu i nie leczy ran z PvP.</p>
+ <div class="energy-offer">${action}</div>
+ <div class="energy-message" role="status">${safeHTML(potionNote)}</div>`;
+ if($('#healCamp'))$('#healCamp').onclick=()=>{if(emitOnline({type:'teleport_camp'}))close()};
+ if($('#choosePotion'))$('#choosePotion').onclick=()=>{potionConfirming=true;potionNote='';renderPotion()};
+ if($('#cancelPotion'))$('#cancelPotion').onclick=()=>{potionConfirming=false;renderPotion()};
+ if($('#confirmPotion'))$('#confirmPotion').onclick=()=>{
+  if(potionPending||!potionConfirming||!q.id)return;
+  const {id,balance,hp,hearts,price}=q;
+  if(!emitOnline({type:'potion_confirm',id,balance,hp,hearts,price}))return;
+  potionPending=true;potionConfirming=false;renderPotion();
+ };
+}
 let offer=null,energyPending=false,energyNote='';
 function energyMenu(){
  offer=null;energyNote='';
- open('<section id="energyPanel" aria-label="Energia online"></section><button class="secondary" id="energyBack">Wróć do gry</button>');
+ open(`<div class="shop-tabs"><button id="energyTab" aria-pressed="true">⚡ Energia</button><button id="potionTab" aria-pressed="false">♥ Leczenie</button></div>
+ <section id="energyPanel" aria-label="Energia online"></section><section id="potionPanel" aria-label="Mikstura leczenia" hidden></section>
+ <button class="secondary" id="energyBack">Wróć do gry</button>`);
+ $('#energyTab').onclick=()=>selectShop(false);
+ $('#potionTab').onclick=()=>selectShop(true);
  $('#energyBack').onclick=close;
  renderEnergy();
  emitOnline({type:'adv_progress_request'});

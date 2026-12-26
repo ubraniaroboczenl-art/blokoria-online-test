@@ -42,6 +42,7 @@ try{
  assert.ok(playersBefore.some(p=>p.revision>0),'Backup includes earned balances');
  assert.ok(playersBefore.some(p=>Object.keys(p.legacy).length===2),'Backup includes original balances');
  const roomsBefore=await query(src,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
+ assert.ok(roomsBefore.some(r=>Object.values(r.guest_profiles).some(p=>p.hp===3&&p.mobWounds===1)),'Backup includes partially healed wounds');
  assert.ok(roomsBefore.some(r=>r.room_security.guardians?.helpers.length===3&&r.room_security.guardians.defeated===1),'Backup includes completed room mission');
  const linkedBefore=await query(src,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
  assert.ok(roomsBefore.length>0,'An actual disposable saved room exists');

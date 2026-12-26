@@ -22,6 +22,9 @@ function sanitizeProfile(p){
  base.pet=['none','fox','dragon','wolf'].includes(p.pet)?p.pet:'none';
  base.maxHp=Number.isInteger(p.maxHp)?Math.max(1,Math.min(p.maxHp,20)):5;
  base.hp=Number.isInteger(p.hp)?Math.max(0,Math.min(p.hp,base.maxHp)):base.maxHp;
+ // Unknown damage in legacy saves is never assumed to be a monster wound.
+ const wounds=safeCount(p.mobWounds,base.maxHp-base.hp);
+ if(wounds)base.mobWounds=wounds;
  for(const n of ['mobKills','pvpKills','score','stars'])if(p[n]!==undefined)base[n]=safeCount(p[n]);
  base.progress=economy.sanitizeProgress(p.progress);
  // Daily claims live only in the shared player save, never in every room copy.

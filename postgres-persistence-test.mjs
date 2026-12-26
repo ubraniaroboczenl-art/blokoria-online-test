@@ -266,6 +266,67 @@ async function testMission(){
   for(const p of peers)p.close();
  }
 }
+async function testHealing(){
+ const db=new pg.Client({connectionString:DATABASE_URL});
+ const guestToken=randomBytes(32).toString('hex'),identity=storage.guestKey(guestToken);
+ const codes=['FD721A','FD721B'],peers=[];
+ async function enter(code){
+  const peer=await Client.connect();
+  peers.push(peer);
+  peer.send({type:'join',nick:'Camp',code,guestToken});
+  const welcome=await peer.until('welcome');
+  const progress=await peer.until('adv_progress');
+  peer.send({type:'potion_preview'});
+  const {quote}=await peer.until('potion_offer');
+  return {peer,progress,quote,id:welcome.id};
+ }
+ await db.connect();
+ try{
+  const p=economy.freshProgress();
+  p.coins=40;
+  p.expedition={day:Math.floor(Date.now()/86400000),packs:0,left:0,loot:24};
+  await db.query('INSERT INTO blokoria_player_progress(principal_key,progress) VALUES ($1,$2)',[identity,p]);
+  for(const code of codes){
+   await db.query('INSERT INTO blokoria_room_saves(code,world,guest_profiles,created_at,updated_at) VALUES($1,$2,$3,$4,$4)',
+     [code,terrain.createWorld(),{[identity]:{hp:1,mobWounds:3,progress:p}},Date.now()]);
+  }
+  const both=await Promise.all(codes.map(enter));
+  for(const {quote,peer} of both){
+   assert.equal(quote.price,16);
+   peer.send({...quote,type:'potion_confirm'});
+  }
+  const results=await Promise.all(both.map(({peer})=>peer.until('potion_result')));
+  assert.equal(results.filter(r=>r.ok).length,1);
+  const winner=results.findIndex(r=>r.ok);
+  for(const [i,{peer}] of both.entries()){
+   const updated=await peer.until('adv_progress');
+   assert.equal(updated.coins,24);
+   assert.equal(updated.energy.loot,8);
+   assert.equal(updated.energy.left,0);
+   assert.equal(results[i].quote.hp,i===winner?3:1);
+  }
+  const {peer,id,quote}=both[winner];
+  await peer.until('adv_state',s=>s.profiles.some(p=>p.id===id&&p.hp===3));
+  peer.send({...quote,type:'potion_confirm'});
+  const failed=await peer.until('potion_result');
+  assert.equal(failed.ok,false);
+  assert.equal(failed.quote.price,8);
+  await stop();await start();
+  const back=await enter(codes[winner]);
+  assert.equal(back.progress.coins,24);
+  assert.equal(back.quote.hp,3);
+  assert.equal(back.quote.hearts,1);
+  back.peer.send({...failed.quote,type:'potion_confirm'});
+  assert.equal((await back.peer.until('potion_result')).ok,false);
+  const other=await enter(codes[1-winner]);
+  assert.equal(other.quote.hp,1);
+  assert.equal(other.progress.coins,24);
+  console.log('PASS camp healing deducted once across rooms, persisted wounds and shared balance, refused replay after restart');
+ }finally{
+  for(const peer of peers)peer.close();
+  await db.end();
+ }
+}
 async function testEnergy(){
  const guestToken=randomBytes(32).toString('hex'),identity=storage.guestKey(guestToken);
  const db=new pg.Client({connectionString:DATABASE_URL});
@@ -322,6 +383,7 @@ async function testEnergy(){
 let a,b,c,d,e,f,g,h,i,j;
 try{
  await start();
+ await testHealing();
  await testEnergy();
  await testSharedProgress();
  await testMission();

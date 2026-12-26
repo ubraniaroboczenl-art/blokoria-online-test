@@ -45,6 +45,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] Centralny profil i zasoby niezależne od pokoju. Testy obejmują równoczesne wydanie ostatniego przedmiotu, synchronizację dwóch urządzeń, restart i odtworzenie wspólnego salda z zaszyfrowanej kopii.
 - [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji postaci; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
 - [x] [Energia i ryzyko w LAB](ACCOUNT-BACKUP-2.0.md#energia-i-ryzyko-w-lab). Serwer rozlicza 100 energii dziennie, do dwóch doładowań po 40 za 80 monet każde oraz stratę 20% niewydanego dzisiejszego łupu z potworów do 20 monet za porażkę.
+- [x] [Mikstura leczenia w obozie](ACCOUNT-BACKUP-2.0.md#mikstura-leczenia-w-obozie). Do dwóch serc za 8 monet każde, tylko po obrażeniach od potworów. Saldo jest wspólne, zdrowie pozostaje przypisane do pokoju.
 - [ ] Podczas testów ustalić, na jak długo wystarcza darmowa energia przy różnych stylach gry. Zebrać opinie o stratach, wymianie monet i możliwości powrotu do gry.
 - [ ] Rozbudować misje, codzienne nagrody i sklep online. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).

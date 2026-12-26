@@ -50,6 +50,15 @@ Jeżeli pokona Cię potwór, którego udało Ci się trafić w ostatnich 20 seku
 
 Gdy masz najwyżej 10 energii, możesz wymienić 80 monet z gry na 40 energii, maksymalnie dwa razy dziennie. Najpierw wydajesz monety zagrożone utratą. Sprawdź saldo po wymianie i potwierdź albo anuluj. LAB nie pobiera pieniędzy.
 
+### Mikstura leczenia w obozie
+
+Po zranieniu przez potwora wybierz w pokoju online **Sklep → Leczenie**. Poza obozem możesz skorzystać z przycisku bezpłatnego powrotu. Po teleportacji otwórz sklep ponownie.
+
+- Jedna mikstura przywraca do dwóch serc. Każde odzyskane serce kosztuje 8 monet z gry. Przy saldzie od 8 do 15 monet możesz wyleczyć jedno serce. Energia nie jest potrzebna.
+- Zielone serca pokazują efekt mikstury. Wybierz **Sprawdź przed zakupem**, aby zobaczyć przyszłe zdrowie i saldo. Dopiero przycisk **Wypij** pobiera monety. Mikstura działa od razu w bieżącym pokoju. Najpierw wydajesz monety zagrożone utratą.
+- Mikstura leczy wyłącznie obrażenia od potworów zarejestrowane od tej aktualizacji. Nie obejmuje dawnych ran o nieznanym pochodzeniu ani obrażeń z areny PvP. Po odrodzeniu postać odzyskuje pełne zdrowie bez opłat.
+- Jeżeli masz 2 z 5 serc, a dwa stracone serca pochodzą z walki z potworami i jedno z pojedynku, mikstura za 16 monet przywróci zdrowie do 4 z 5.
+
 ### Strażnicy obozu
 
 Wejdź do pokoju online i zaproś przynajmniej jedną osobę, podając jej kod pokoju. Naciśnij **🛡️ Misja** albo wybierz **Przygody → Strażnicy obozu**. Wyprawa rozpoczyna się automatycznie, gdy w pokoju są przynajmniej dwie różne postacie z zapisanym profilem. Kolory drużyn w PvP nie mają znaczenia.

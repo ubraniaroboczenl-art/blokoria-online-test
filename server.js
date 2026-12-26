@@ -7,6 +7,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
+const healing=require('./camp-healing.js');
 const recovery=require('./recovery');
 const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
@@ -280,6 +281,20 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='potion_preview'){
+   send(ws,{type:'potion_offer',quote:healing.offer(ws)});
+   return;
+  }
+  if(m.type==='potion_confirm'){
+   const error=healing.confirm(ws,m,now);
+   if(!error){
+    roomStore.schedule(ws.room);
+    sendAction(ws,economy.state(ws.profile));
+    broadcast(ws.room,adventure.snapshot(ws.room));
+   }
+   send(ws,{type:'potion_result',ok:!error,message:error||'Mikstura wypita. +'+m.hearts+' ♥',quote:healing.offer(ws)});
+   return;
+  }
   if(m.type==='energy_pack'){
    const error=ws.guestKey?energy.purchase(economy.ensure(ws.profile),m,now):'Doładowanie wymaga zapisanego profilu.';
    const state=economy.state(ws.profile);
