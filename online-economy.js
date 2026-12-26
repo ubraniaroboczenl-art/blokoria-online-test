@@ -52,11 +52,22 @@ function canPlace(profile,blockId){
  const p=ensure(profile);
  return Object.hasOwn(START_INV,blockId)&&p.inv[blockId]>0;
 }
-function placed(profile,blockId){
+function placed(profile,blockId,firstUseOfCell=true){
  if(!canPlace(profile,blockId))return false;
  const p=ensure(profile);p.inv[blockId]--;
- p.stats.placed++;
- increase(p,1,3);advance(p);return true;
+ // Rewards for initial placement at a coordinate are one-time only.
+ // Moving the same block back and forth gives no new coins, XP or quest progress.
+ if(firstUseOfCell){
+  p.stats.placed++;
+  increase(p,1,3);advance(p);
+ }
+ return true;
+}
+function refundMaterial(profile,blockId){
+ const p=ensure(profile),key=String(blockId);
+ if(!Object.hasOwn(START_INV,key))return false;
+ p.inv[key]=Math.min(10000,p.inv[key]+1);
+ return true;
 }
 function craft(profile,recipe){
  const p=ensure(profile);
@@ -83,4 +94,4 @@ function state(profile){
  return {type:'adv_progress',coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep};
 }
-module.exports={freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,craft,battleReward,state};
+module.exports={freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,state};
