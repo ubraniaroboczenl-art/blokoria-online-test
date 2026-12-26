@@ -115,7 +115,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [LAB 8](SAFETY-2.0.md). Podgląd, selektywne usuwanie i przywracanie wskazanych bloków, ochrona nowszych budowli, odwołania od decyzji oraz odtwarzanie blokad postaci w testach v3 i v4.
 - [x] [LAB 9](android-lab/README.md). Lokalna kopia świata solo, ochrona przy błędach odczytu i zapisu oraz test aktualizacji z LAB 8, gry offline i powrotu do pokoju po rozłączeniu na emulatorze.
 - [x] [LAB 11](SAFETY-2.0.md). Opcjonalna blokada wraz ze zgłoszeniem, odświeżanie decyzji w pokoju, filtrowanie uczestników walki i próby po ponownym połączeniu.
-- [ ] Wyznaczyć opiekuna kolejki i kanał pomocy. Sprawdzić akceptację zasad przez starszych klientów, los spraw po awarii i zachowanie przy braku możliwości przywrócenia budowli. Zweryfikować odwołania na fizycznych telefonach.
+- [x] [Serwer LAB 11.1](MODERATION-RECOVERY-2.0.md). Odzyskanie aktualnych odwołań i sankcji w v3 i v4, ręczna kontrola budowli bez powtórzenia zleceń. Próby na sztucznych danych. Ochrona v4 pozostaje wyłączona dla publicznej gry.
+- [ ] Wyznaczyć opiekuna kolejki i kanał pomocy. Sprawdzić akceptację zasad przez starszych klientów, ręczne rozpatrywanie rozbieżności po awarii i zachowanie przy braku możliwości przywrócenia budowli. Zweryfikować odwołania na fizycznych telefonach.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.
 

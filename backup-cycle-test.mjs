@@ -21,10 +21,11 @@ export async function testCycle(dir,source,passphrase,independent){
    delete vars.BLOKORIA_BACKUP_DATABASE_URL;
    delete vars.BLOKORIA_REGISTRY_URL;
    delete vars.BLOKORIA_REGISTRY_KEY;
+   delete vars.BLOKORIA_MODERATION_KEY;
   }
   const reply=await promisify(execFile)(process.execPath,['backup-cycle.mjs',action],{
    env:vars,cwd:new URL('./',import.meta.url),timeout:20000}).catch(err=>err);
-  for(const secret of [passphrase,origin,source.url,env.BLOKORIA_REGISTRY_KEY].filter(Boolean))
+  for(const secret of [passphrase,origin,source.url,env.BLOKORIA_REGISTRY_KEY,env.BLOKORIA_MODERATION_KEY].filter(Boolean))
    assert(!(reply.stdout+reply.stderr).includes(secret),'private value leaked');
   if(expected){
    assert.equal(reply.code,2);

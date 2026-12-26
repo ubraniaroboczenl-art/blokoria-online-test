@@ -2,6 +2,7 @@
 // Requires BLOKORIA_BACKUP_DATABASE_URL and BLOKORIA_BACKUP_PASSPHRASE in environment.
 // This does not schedule exports or move production credentials to GitHub.
 import {encrypt,readArchive,MAX_FILE,MAX_ROOMS} from './backup-archive.mjs';
+import moderation from './moderation-backup.js';
 import safety from './safety.js';
 import safetyBackup from './safety-backup.js';
 import registry from './identity-registry.js';
@@ -109,10 +110,12 @@ async function run(){
     await db.query('INSERT INTO blokoria_blocks(id,actor,target,label) VALUES($1,$2,$3,$4)',
      [row.id,row.actor,row.target,row.label]);
    }
+   await moderation.insert(db,obj.reports);
    // No pairing or recovery secrets. A concurrent deletion or device
    // change invalidates every write in the destination transaction.
    await guard.recheck(current,filtered.guard);
    await db.query('COMMIT');
+   console.log('PASS current moderation records: '+obj.reports.length+', skipped: '+filtered.omittedReports+', buildings for manual review: '+obj.reports.filter(r=>r.category==='build').length);
    console.log('PASS excluded '+filtered.skipped+' obsolete characters and '+filtered.profiles+' room profiles');
    console.log('PASS restored encrypted backup into a QUARANTINED empty database: '+obj.rooms.length+' rooms, '+obj.deviceBindings.length+' bindings');
   }catch(err){

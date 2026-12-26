@@ -14,13 +14,14 @@ import removal from './erase-profile.js';
 import economy from './online-economy.js';
 import terrain from './world-generator.js';
 import {testCycle} from './backup-cycle-test.mjs';
+import {readArchive} from './backup-archive.mjs';
 import guard from './restore-guard.js';
 
 const adminURL=new URL(process.env.BLOKORIA_TEST_POSTGRES_URL);
 assert(['postgres:','postgresql:'].includes(adminURL.protocol));
 assert(['localhost','127.0.0.1'].includes(adminURL.hostname)&&!adminURL.search);
 const independent=process.argv.includes('--registry');
-for(const name of ['BLOKORIA_REGISTRY_KEY','BLOKORIA_REGISTRY_URL','BLOKORIA_CURRENT_DATABASE_URL'])delete process.env[name];
+for(const name of ['BLOKORIA_MODERATION_KEY','BLOKORIA_REGISTRY_KEY','BLOKORIA_REGISTRY_URL','BLOKORIA_CURRENT_DATABASE_URL'])delete process.env[name];
 const admin=new pg.Client({connectionString:adminURL.href});
 const registryURL=new URL(process.env.BLOKORIA_TEST_REGISTRY_URL||adminURL);
 assert(['postgres:','postgresql:'].includes(registryURL.protocol));
@@ -87,6 +88,105 @@ async function checkBlocks(){
  target=await fresh();
  console.log('PASS archived block, later unblock, replacement block and change during quarantine');
 }
+async function checkModeration(registry){
+ const peer={guestKey:racing,pid:'peer',nick:'Sarna'};
+ const room={code:'AAA001',members:new Set([peer]),world:Buffer.from(world),blockMarks:new Map([[47,racing]])};
+ const ws={guestKey:survivor,room,state:{x:0,y:1,z:7}};
+ const report=async input=>assert((await live.safety.act(ws,{type:'safety_report',...input})).ok);
+ const moderate=async(...args)=>(await promisify(execFile)(process.execPath,['moderate.mjs',...args],{
+  env:{...process.env,BLOKORIA_DATABASE_URL:source.url},timeout:15000})).stdout;
+ const get=async(db,category)=> (await db.pool.query('SELECT * FROM blokoria_reports WHERE category=$1 ORDER BY created',[category])).rows;
+ await report({id:peer.pid,category:'nick'});
+ const id=(await get(source,'nick'))[0].id;
+ await moderate('restrict',id);
+ const saved=(await get(source,'nick'))[0];
+ const previous=file;
+ file=join(dir,'during-restriction.enc');
+ await cli('export');
+ assert(!JSON.stringify(readArchive(file,passphrase)).includes(saved.ticket));
+ await cli('restore');
+ const restricted=(await get(target,'nick'))[0];
+ assert.equal(restricted.status,'restricted');
+ assert.equal(restricted.until_ms,saved.until_ms);
+ assert.equal(restricted.ticket,saved.ticket);
+ const appeal={type:'safety_appeal',reason:'context',ticket:saved.ticket};
+ assert((await live.safety.act({...peer,room},appeal)).ok);
+ await assert.rejects(cli('activate'),/Identity changes/);
+ target=await fresh();
+ await cli('restore');
+ assert.equal((await get(target,'nick'))[0].appeal,'context');
+ await moderate('lift',id);
+ await assert.rejects(cli('activate'),/Identity changes/);
+ target=await fresh();
+ await report({category:'build',x:0,y:1,z:7,block:4});
+ const building=(await get(source,'build'))[0];
+ const {token}=JSON.parse(await moderate('preview',building.id));
+ await cli('restore');
+ const lifted=(await get(target,'nick'))[0];
+ assert.equal(lifted.status,'lifted');
+ assert.equal(lifted.until_ms,'0');
+ assert.equal(lifted.outcome,'accepted');
+ assert.equal(lifted.appeal,'context');
+ const opened=(await get(target,'build'))[0];
+ assert.equal(opened.preview,null);
+ assert.equal(opened.preview_until,null);
+ await moderate('remove',building.id,token,'0');
+ await assert.rejects(cli('verify'),/Identity changes/);
+ target=await fresh();
+ await report({category:'build',x:0,y:1,z:8,block:2});
+ const current=(await get(source,'build')).find(r=>!r.target);
+ // A pending undo, an expired case, and an unowned location on a surviving map.
+ const marker=randomUUID(),ticket=randomUUID();
+ await recovery.transaction(source.pool,async db=>{
+  await db.query(`INSERT INTO blokoria_reports(id,actor,target,room,category,evidence,created,status,area,picks,marker,ticket,appeal)
+    SELECT gen_random_uuid(),actor,target,room,category,evidence,created,'restoring',area,picks,$2,$3,'mistake'
+    FROM blokoria_reports WHERE id=$1`,[building.id,marker,ticket]);
+  await db.query(`INSERT INTO blokoria_reports(id,actor,room,category,evidence,created)
+    SELECT gen_random_uuid(),actor,room,category,evidence,1 FROM blokoria_reports WHERE id=$1`,[current.id]);
+  return {ok:true};
+ });
+ if(registry){
+  const secret=process.env.BLOKORIA_MODERATION_KEY;
+  process.env.BLOKORIA_MODERATION_KEY=key();
+  await assert.rejects(cli('restore'),/authenticate data/);
+  process.env.BLOKORIA_MODERATION_KEY=process.env.BLOKORIA_REGISTRY_KEY;
+  await assert.rejects(cli('restore'),/separate 32-byte moderation key/);
+  process.env.BLOKORIA_MODERATION_KEY=secret;
+  const before=(await registry.pool.query('SELECT payload FROM blokoria_moderation_snapshot')).rows[0].payload;
+  for(const value of [survivor,'Sarna',ticket])assert(!before.includes(value));
+  assert.equal((await live.safety.prune()).rowCount,1);
+  const replace=async blob=>(await registry.pool.query('UPDATE blokoria_moderation_snapshot SET payload=$1',[blob]));
+  const after=(await registry.pool.query('SELECT payload FROM blokoria_moderation_snapshot')).rows[0].payload;
+  await replace(before);
+  await assert.rejects(cli('restore'),/Mismatched moderation snapshot/);
+  await replace(after);
+ }
+ await cli('restore');
+ const builds=await get(target,'build');
+ assert.equal(builds.length,3);
+ const audit=await promisify(execFile)(process.execPath,['moderate.mjs','audit'],{
+  env:{...process.env,BLOKORIA_DATABASE_URL:target.url},timeout:15000});
+ const summary=audit.stdout.trim().split('\n').map(line=>JSON.parse(line));
+ assert.equal(summary.length,3);
+ assert(summary.some(x=>x.id===builds.find(b=>b.ticket===ticket).id&&x.check==='inspect-map'));
+ for(const value of [racing,survivor,ticket,token,marker])assert(!audit.stdout.includes(value));
+ await assert.rejects(moderate('audit'));
+
+ assert(builds.some(r=>r.id===current.id));
+ const reset=builds.find(r=>r.id===building.id);
+ assert.equal(reset.status,'open');
+ assert.equal(reset.picks,null);
+ const undo=builds.find(r=>r.ticket===ticket);
+ assert.equal(undo.marker,marker);
+ assert.equal(undo.status,'removed');
+ assert.equal(undo.appeal,'mistake');
+ assert.deepEqual(undo.picks,[0]);
+ assert.deepEqual((await target.pool.query("SELECT world FROM blokoria_room_saves WHERE code='AAA001'")).rows[0].world,world);
+ assert.equal((await target.pool.query("SELECT 1 FROM blokoria_reports WHERE status IN ('queued','restoring')")).rowCount,0);
+ file=previous;
+ target=await fresh();
+ console.log('PASS unchanged restriction expiry, appeal and lift fencing, preview exclusion, expiry and no replay of building actions');
+}
 async function erase(id){
  assert(await removal.erase(source.pool,{key:id,device:id},()=>{}));
 }
@@ -121,6 +221,8 @@ async function race(){
 }
 async function checkRestored(){
  const db=target.pool;
+ const cases=(await db.query('SELECT actor,target,category,evidence FROM blokoria_reports')).rows;
+ assert.deepEqual(cases,[{actor:survivor,target:null,category:'build',evidence:{x:0,y:1,z:8,block:2}}]);
  assert.equal((await db.query('SELECT 1 FROM blokoria_blocks')).rowCount,0);
  const rooms=(await db.query('SELECT * FROM blokoria_room_saves')).rows;
  assert.equal(rooms.length,3);
@@ -159,6 +261,7 @@ async function testDisaster(){
  await other.connect();
  const registry=await fresh(other);
  process.env.BLOKORIA_REGISTRY_KEY=key();
+ process.env.BLOKORIA_MODERATION_KEY=key();
  process.env.BLOKORIA_REGISTRY_URL=source.url;
  await assert.rejects(configure('init'),/dedicated writable registry/);
  process.env.BLOKORIA_REGISTRY_URL=registry.url;
@@ -168,6 +271,7 @@ async function testDisaster(){
  await seed();
  file=await testCycle(dir,source,passphrase,independent);
  await checkBlocks();
+ await checkModeration(registry);
  const {rows}=await registry.pool.query('SELECT payload FROM blokoria_identity_registry');
  for(const id of [gone,reborn,survivor,oldPhone,paired])assert(!rows[0].payload.includes(id));
  assert.equal((await registry.pool.query("SELECT to_regclass('blokoria_room_saves') AS t")).rows[0].t,null);
@@ -214,9 +318,31 @@ async function testDisaster(){
  assert((await live.activateRecovery(survivor,survivor,rescue.hash,'AAA001')).ok);
  assert((await live.recoverAvatar(rescue.code,newPhone)).ok);
  await race();
+ // This later archive includes the replacement character. The earlier one
+ // must not transfer its report to the previous incarnation on the same phone.
+ const early=file;
+ file=join(dir,'after-rebirth.enc');
+ await cli('export');
+ const peer={guestKey:survivor,pid:'now',nick:'Sowa'};
+ const room={code:'AAA001',members:new Set([peer])};
+ assert((await live.safety.act({guestKey:reborn,room},{type:'safety_report',category:'cheating',id:'now'})).ok);
+ const incident=(await source.pool.query("SELECT id FROM blokoria_reports WHERE category='cheating'")).rows[0];
+ await promisify(execFile)(process.execPath,['moderate.mjs','restrict',incident.id],{
+  env:{...process.env,BLOKORIA_DATABASE_URL:source.url},timeout:15000});
+ const sanction=(await source.pool.query('SELECT ticket,until_ms FROM blokoria_reports WHERE id=$1',[incident.id])).rows[0];
+ assert((await live.safety.act({...peer,room},{type:'safety_appeal',reason:'review',ticket:sanction.ticket})).ok);
  await live.flush([]);live=null;
  await destroy(source);
  assert.equal((await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[source.name])).rowCount,0);
+ const original=target;
+ target=await fresh();
+ await cli('restore');
+ const afterLoss=(await target.pool.query('SELECT ticket,until_ms,status,appeal FROM blokoria_reports WHERE id=$1',[incident.id])).rows;
+ assert.deepEqual(afterLoss,[{...sanction,status:'restricted',appeal:'review'}]);
+ await cli('verify');
+ console.log('PASS restriction and appeal newer than world archive recovered after complete loss of original database');
+ target=original;
+ file=early;
  assert.match(await cli('restore'),/excluded 3 obsolete characters and 9 room profiles/);
  await cli('verify');
  await checkRestored();
@@ -262,6 +388,7 @@ try{
  else{
  await seed();file=await testCycle(dir,source,passphrase,independent);
  await checkBlocks();
+ await checkModeration();
  await assert.rejects(cli('restore',''),/separate current primary/);
  await assert.rejects(cli('restore',target.url),/separate current primary/);
  await assert.rejects(cli('restore',wrong.url),/Wrong source database/);

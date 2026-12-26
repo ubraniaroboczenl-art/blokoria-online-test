@@ -54,7 +54,7 @@ async function run(){
  const source=process.env.BLOKORIA_BACKUP_DATABASE_URL;
  if(!source||process.env.BLOKORIA_CURRENT_DATABASE_URL||
    Boolean(process.env.BLOKORIA_REGISTRY_URL)!==(version==='v4')||
-   (version==='v4'&&!process.env.BLOKORIA_REGISTRY_KEY))fail('CONFIG');
+   (version==='v4'&&(!process.env.BLOKORIA_REGISTRY_KEY||!process.env.BLOKORIA_MODERATION_KEY)))fail('CONFIG');
  const today=filename(new Date().toISOString());
  if((await readdir(directory)).includes(today))return 'existing';
  const temp=join(directory,'.blokoria-'+randomUUID()+'.partial');

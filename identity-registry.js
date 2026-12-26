@@ -10,13 +10,19 @@ function key(){
  if(!/^[a-f0-9]{64}$/.test(secret||''))throw Error('Missing 32-byte registry key');
  return Buffer.from(secret,'hex');
 }
-function seal(value){
- const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key(),iv);
+function moderationKey(){
+ const secret=process.env.BLOKORIA_MODERATION_KEY;
+ if(!/^[a-f0-9]{64}$/.test(secret||'')||secret===process.env.BLOKORIA_REGISTRY_KEY)
+  throw Error('A separate 32-byte moderation key is required');
+ return Buffer.from(secret,'hex');
+}
+function seal(value,secret=key()){
+ const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',secret,iv);
  const body=Buffer.concat([cipher.update(JSON.stringify(value)),cipher.final()]);
  return Buffer.concat([iv,cipher.getAuthTag(),body]);
 }
-function open(blob){
- const cipher=createDecipheriv('aes-256-gcm',key(),blob.subarray(0,12));
+function open(blob,secret=key()){
+ const cipher=createDecipheriv('aes-256-gcm',secret,blob.subarray(0,12));
  cipher.setAuthTag(blob.subarray(12,28));
  return JSON.parse(Buffer.concat([cipher.update(blob.subarray(28)),cipher.final()]).toString());
 }
@@ -40,15 +46,33 @@ async function withRegistry(work){
   return result;
  }finally{await db.end().catch(()=>{})}
 }
-async function read(db,allowPending=false){
+async function read(db,allowPending=false,upgrade=false){
  const {rows}=await db.query('SELECT payload FROM blokoria_identity_registry WHERE singleton FOR UPDATE NOWAIT');
  if(rows.length!==1)throw Error('Missing identity registry');
  const state=open(rows[0].payload);
  if(state.pending&&!allowPending)throw Error('Pending registry change. Reconcile with the original primary before recovery.');
- return state;
+ // Only an offline refresh from the original primary may upgrade a legacy registry.
+ if(upgrade&&state.moderationRef===undefined)return state;
+ if(!state.moderationRef)throw Error('Refresh moderation from the original primary before recovery');
+ const result=await db.query('SELECT payload FROM blokoria_moderation_snapshot WHERE singleton');
+ if(result.rowCount!==1)throw Error('Missing moderation snapshot');
+ const snapshot=open(result.rows[0].payload,moderationKey());
+ if(snapshot.ref!==state.moderationRef||!Array.isArray(snapshot.reports))throw Error('Mismatched moderation snapshot');
+ return {...state,reports:snapshot.reports};
+}
+// The identity record contains only an opaque reference. Replace both
+// encrypted rows in one transaction, including when the last case is erased.
+async function encode(db,{reports,...identity}){
+ const ref=randomUUID();
+ const payload=seal({ref,reports},moderationKey());
+ await db.query('INSERT INTO blokoria_moderation_snapshot(payload) VALUES($1) ON CONFLICT(singleton) DO UPDATE SET payload=EXCLUDED.payload',[payload]);
+ return seal({...identity,moderationRef:ref});
+}
+async function prepare(db){
+ await db.query('CREATE TABLE IF NOT EXISTS blokoria_moderation_snapshot(singleton BOOLEAN PRIMARY KEY DEFAULT true CHECK(singleton),payload BYTEA NOT NULL)');
 }
 async function write(db,state){
- const result=await db.query('UPDATE blokoria_identity_registry SET payload=$1 WHERE singleton',[seal(state)]);
+ const result=await db.query('UPDATE blokoria_identity_registry SET payload=$1 WHERE singleton',[await encode(db,state)]);
  if(result.rowCount!==1)throw Error('Missing identity registry');
 }
 function same(state,expected){
@@ -60,7 +84,8 @@ async function snapshot(db,stamp){
  const people=await db.query('SELECT principal_key,session_epoch FROM blokoria_player_progress');
  const phones=await db.query('SELECT device_key,principal_key,created_at FROM blokoria_device_bindings ORDER BY device_key');
  const blocks=await require('./safety-backup').snapshot(db);
- return {...stamp,players:people.rows,bindings:phones.rows,blocks};
+ const reports=await require('./moderation-backup').snapshot(db);
+ return {...stamp,players:people.rows,bindings:phones.rows,blocks,reports};
 }
 // Export also captures new players who have never linked a device.
 // The primary session holds the identity lock before taking its snapshot.
@@ -68,7 +93,9 @@ async function refresh(db,stamp){
  if(!stamp.registry)return;
  const next=await snapshot(db,stamp);
  await withRegistry(async reg=>{
-  same(await read(reg),stamp);
+  const previous=await read(reg,false,true);
+  same(previous,stamp);
+  if(!previous.moderationRef)await prepare(reg);
   await write(reg,next);
  });
 }
@@ -83,7 +110,8 @@ async function stage(db,stamp,initial=false){
  await withRegistry(async reg=>{
   if(initial){
    await reg.query('CREATE TABLE blokoria_identity_registry(singleton BOOLEAN PRIMARY KEY DEFAULT true CHECK(singleton),payload BYTEA NOT NULL)');
-   await reg.query('INSERT INTO blokoria_identity_registry(payload) VALUES($1)',[seal({...next,pending})]);
+   await prepare(reg);
+   await reg.query('INSERT INTO blokoria_identity_registry(payload) VALUES($1)',[await encode(reg,{...next,pending})]);
   }else{
    same(await read(reg),{...stamp,generation:String(BigInt(stamp.generation)-1n)});
    await write(reg,{...next,pending});

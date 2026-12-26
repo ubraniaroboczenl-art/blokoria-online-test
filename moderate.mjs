@@ -1,19 +1,34 @@
 // Private operator CLI. Never expose this connection, queue or ID to the game.
 import pg from 'pg';
 import {randomUUID} from 'node:crypto';
+import restoreGuard from './restore-guard.js';
+import moderation from './moderation-backup.js';
 import review from './build-review.js';
 const [action,id,confirmation,selection]=process.argv.slice(2);
 const url=process.env.BLOKORIA_DATABASE_URL;
-const actions=['list','show','dismiss','restrict','lift','uphold','preview','remove','restore'];
-if(!url||!actions.includes(action)||(action!=='list'&&!/^[a-f0-9-]{36}$/.test(id||''))){
- console.error('Ustaw BLOKORIA_DATABASE_URL. Użycie: node moderate.mjs list | show ID | dismiss ID | restrict ID | lift ID | uphold ID | preview ID | remove ID KOD NUMERY | restore ID POTWIERDZ');
+const actions=['audit','list','show','dismiss','restrict','lift','uphold','preview','remove','restore'];
+if(!url||!actions.includes(action)||(!['list','audit'].includes(action)&&!/^[a-f0-9-]{36}$/.test(id||''))){
+ console.error('Ustaw BLOKORIA_DATABASE_URL. Użycie: node moderate.mjs audit | list | show ID | dismiss ID | restrict ID | lift ID | uphold ID | preview ID | remove ID KOD NUMERY | restore ID POTWIERDZ');
  process.exit(2);
 }
 const db=new pg.Client({connectionString:url,connectionTimeoutMillis:4000,statement_timeout:5000});
 try{
  await db.connect();
- const now=Date.now(),cutoff=now-30*86400000;
+ if(action==='audit'){
+  await db.query('BEGIN READ ONLY');
+  await moderation.audit(db);
+  await db.query('COMMIT');
+ }else await operate();
+}catch{
+ await db.query('ROLLBACK').catch(()=>{});
+ console.error('Nie potwierdzono operacji. Sprawdź dostęp, stan sprawy, podgląd i wybór bloków.');
+ process.exitCode=1;
+}finally{await db.end()}
+async function operate(){
+ const now=Date.now(),cutoff=now-moderation.retention;
  await db.query('BEGIN');
+ const mutation=!['list','show','preview'].includes(action);
+ if(mutation)await db.query('SELECT pg_advisory_xact_lock(28640,2)');
  const guard=await db.query('SELECT released FROM blokoria_restore_guard WHERE singleton');
  if(!guard.rows[0]?.released)throw Error();
  const list=action==='list';
@@ -53,11 +68,9 @@ try{
    await db.query("UPDATE blokoria_reports SET status='dismissed' WHERE id=$1",[id]);
   }else throw Error();
  }
+ const finish=mutation&&await restoreGuard.advance(db);
  await db.query('COMMIT');
- if(!list&&!['show','preview'].includes(action))console.log(['remove','restore'].includes(action)?
+ if(finish)await finish().catch(()=>console.error('[registry] check pending change before recovery'));
+ if(mutation)console.log(['remove','restore'].includes(action)?
   'Przekazano do weryfikacji serwera. Sprawdź wynik poleceniem show.':'Zapisano decyzję.');
-}catch{
- await db.query('ROLLBACK').catch(()=>{});
- console.error('Nie potwierdzono operacji. Sprawdź dostęp, stan sprawy, podgląd i wybór bloków.');
- process.exitCode=1;
-}finally{await db.end()}
+}

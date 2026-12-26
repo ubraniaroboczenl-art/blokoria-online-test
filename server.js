@@ -42,7 +42,12 @@ const staticRoot = path.resolve(__dirname);
 const allowed = new Set(['/','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
- if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test'})); }
+ if(pathname==='/health'){
+  const commit=process.env.RENDER_GIT_COMMIT;
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-11.1';
+  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+  return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
+ }
  if(pathname==='/prywatnosc.html'){
   res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   res.setHeader('Referrer-Policy','no-referrer');

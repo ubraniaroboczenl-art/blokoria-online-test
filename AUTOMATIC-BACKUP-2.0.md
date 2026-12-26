@@ -19,7 +19,7 @@
 | Plik | Zmienne |
 |---|---|
 | `monitor.env` | `BLOKORIA_BACKUP_DIR=/srv/blokoria-vault`, `BLOKORIA_BACKUP_ORIGIN` z UUID, `BLOKORIA_BACKUP_FORMAT` ustawione na `v3` lub `v4`, `BLOKORIA_BACKUP_PASSPHRASE` z losową frazą o długości przynajmniej 24 znaków |
-| `export.env` | `BLOKORIA_BACKUP_DATABASE_URL` z bezpośrednim adresem aktualnej bazy. Tylko dla zarejestrowanej bazy v4 dodatkowo `BLOKORIA_REGISTRY_URL` i `BLOKORIA_REGISTRY_KEY` |
+| `export.env` | `BLOKORIA_BACKUP_DATABASE_URL` z bezpośrednim adresem aktualnej bazy. Tylko dla zarejestrowanej bazy v4 dodatkowo `BLOKORIA_REGISTRY_URL`, `BLOKORIA_REGISTRY_KEY` i osobny `BLOKORIA_MODERATION_KEY` |
 
 Nie ustawiaj zmiennych odtwarzania ani aktywacji. V4 wymaga wcześniej zainicjowanego niezależnego rejestru. Wyłącznie dla v4 eksport aktualizuje też rejestr. Po przełączeniu na nową bazę przygotuj osobny katalog, nowy znacznik i konfigurację dla nowego UUID. Zachowaj poprzednie kopie zgodnie z polityką retencji.
 

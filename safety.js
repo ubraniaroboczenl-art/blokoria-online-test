@@ -57,7 +57,11 @@ function create(pool){
  function cases(key){return decisions.get(key)||[]}
  const jobs=async()=> (await pool.query(`SELECT id,room,target,status,evidence,area,picks,marker FROM blokoria_reports
    WHERE status IN ('queued','restoring') AND created>$1 ORDER BY created LIMIT 10`,[Date.now()-30*DAY])).rows;
- const prune=()=>pool.query('DELETE FROM blokoria_reports WHERE created<$1 AND until_ms<$2',[Date.now()-30*DAY,Date.now()]);
+ const change=work=>transaction(pool,async db=>{
+  const {rowCount}=await work(db);
+  return {ok:rowCount>0,rowCount};
+ });
+ const prune=()=>change(db=>db.query('DELETE FROM blokoria_reports WHERE created<=$1 AND until_ms<=$2',[Date.now()-30*DAY,Date.now()]));
  async function load(){
   await pool.query(schema);
   await prune();
@@ -85,9 +89,9 @@ function create(pool){
    if(m.type==='safety_appeal'){
     if(typeof m.ticket!=='string'||!(/^[a-f0-9-]{36}$/).test(m.ticket)||
        !['mistake','context','review'].includes(m.reason))return fail('Wybierz decyzję i powód odwołania.');
-    const result=await pool.query(`UPDATE blokoria_reports SET appeal=$1 WHERE ticket=$2 AND target=$3 AND appeal IS NULL
+    const result=await change(db=>db.query(`UPDATE blokoria_reports SET appeal=$1 WHERE ticket=$2 AND target=$3 AND appeal IS NULL
       AND outcome IS NULL AND ((status='restricted' AND until_ms>$4) OR (status='removed' AND created>$5))`,
-      [m.reason,m.ticket,actor,Date.now(),Date.now()-30*DAY]);
+      [m.reason,m.ticket,actor,Date.now(),Date.now()-30*DAY]));
     if(!result.rowCount)return fail('Ta decyzja nie przyjmuje już odwołań.');
     const record=cases(actor).find(r=>r.ticket===m.ticket);
     if(record)record.appealed=true;
@@ -135,7 +139,7 @@ function create(pool){
    const saveReport=db=>db.query('INSERT INTO blokoria_reports(id,actor,target,room,category,evidence,created,area) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
     [randomUUID(),actor,target,room.code,category,evidence,now,JSON.stringify(area)]);
    if(m.alsoBlock===true)return saveBlock(actor,peer,saveReport);
-   await saveReport(pool);
+   await change(saveReport);
    return {ok:true,message:'Zgłoszenie zapisane do sprawdzenia. Dziękujemy!'};
   }finally{busy.delete(actor)}
  }

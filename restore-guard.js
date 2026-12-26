@@ -89,8 +89,11 @@ async function filter(current,archive){
  const safetyBackup=require('./safety-backup');
  const latest=current?await safetyBackup.snapshot(current):guard.blocks;
  archive.blocks=safetyBackup.reconcile(archive,latest,keep);
+ const moderation=require('./moderation-backup');
+ const reports=current?await moderation.snapshot(current):guard.reports;
+ archive.reports=moderation.reconcile(reports,keep);
  archive.deviceBindings=bindings;
- return {guard,skipped:before-keep.size,profiles};
+ return {guard,skipped:before-keep.size,profiles,omittedReports:reports.length-archive.reports.length};
 }
 async function registerTarget(db,source){
  await db.query(schema);
