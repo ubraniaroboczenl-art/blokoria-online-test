@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import adventure from './adventure.js';
+import combat from './combat-geometry.js';
+import economy from './online-economy.js';
+import limits from './reward-limits.js';
+import terrain from './world-generator.js';
+
+const { N, Y, index } = terrain;
+const day = 86400000;
+const progress = economy.freshProgress();
+assert.deepEqual(economy.sanitizeProgress(progress), progress);
+for (const k of [0, 31, 32, N * N * Y - 1]) {
+  assert.ok(limits.claimCell(progress, 'mined', k, day - 1));
+  assert.ok(!limits.claimCell(progress, 'mined', k, day - 1));
+  assert.ok(limits.claimCell(progress, 'placed', k, day - 1));
+}
+assert.ok(!limits.claimCell(progress, 'mined', N * N * Y, day));
+assert.ok(limits.claimFight(progress, 'mob4', day - 1, 40000));
+const restored = economy.sanitizeProgress(JSON.parse(JSON.stringify(progress)));
+assert.deepEqual(restored, progress);
+assert.ok(!limits.claimCell(restored, 'mined', 31, day - 1));
+assert.ok(limits.claimCell(restored, 'mined', 31, day));
+assert.equal(Object.keys(restored.rewards.placed).length, 0);
+assert.ok(!limits.claimFight(restored, 'mob4', day, 40000));
+assert.ok(limits.claimFight(restored, 'mob4', day + 39999, 40000));
+assert.ok(!('rewards' in economy.state({ progress })));
+console.log('PASS daily claims survive a save, reset at UTC midnight and keep running fight timers');
+
+function createRoom() {
+  const world = new Uint8Array(N * Y * N);
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) world[index(x, 0, z)] = 3;
+  return { world, members: new Set(), adventure: adventure.createAdventure() };
+}
+const send = (peer, m) => peer.inbox.push(m);
+const point = (x, z) => ({ x, z, y: 2.62 });
+function join(room, id, x, z, shared) {
+  const peer = { pid: id, nick: id, state: { ...point(x, z), yaw: Math.PI / 2 }, room, inbox: [] };
+  room.members.add(peer);
+  adventure.onEnter(peer, room, send, shared);
+  peer.profile.shieldUntil = 0;
+  return peer;
+}
+function strike(player, enemy, type = 'adv_mob_attack') {
+  player.profile.lastAttack = 0;
+  adventure.handle(player, { type, id: enemy }, send);
+}
+{
+  const { world } = createRoom();
+  const p = point(5.5, 5.5);
+  assert.ok(combat.canOpen(world, p, 7, 1, 5));
+  assert.ok(!combat.canOpen(world, p, 8, 1, 5));
+  assert.ok(!combat.canHit(world, p, point(9, 5.5), 'mob'));
+  assert.ok(!combat.canHit(world, { ...p, y: 15 }, point(7, 5.5), 'mob'));
+  assert.ok(combat.canHit(world, p, point(7.5, 7.5), 'mob'));
+  world[index(6, 1, 5)] = 4;
+  assert.ok(!combat.canHit(world, p, point(7.5, 7.5), 'mob')); // touches only the corner
+  assert.ok(!combat.canOpen(world, p, 7, 1, 5));
+  world[index(6, 1, 5)] = 0;
+  world[index(7, 2, 5)] = 3;
+  assert.ok(!combat.canHit(world, p, point(7.5, 5.5), 'mob'));
+  assert.ok(!combat.canHit(world, p, point(7.5, 5.5), 'pvp'));
+  console.log('PASS melee range, height, corner and obstructed treasure checks');
+}
+{
+  const shared = economy.freshProgress();
+  for (const repeat of [false, true]) {
+    const room = createRoom(),
+      a = join(room, 'a', 5.8, 5.5, shared),
+      b = join(room, 'b', 4.5, 5.5);
+    const goblin = room.adventure.monsters[0];
+    Object.assign(goblin, { x: 7.2, z: 5.5, hp: 2 });
+    room.world[index(6, 1, 5)] = 4;
+    strike(a, goblin.id);
+    assert.equal(goblin.hp, 2);
+    assert.equal(goblin.hits.size, 0);
+    adventure.tick(room, 0, send);
+    assert.equal(a.profile.hp, 5);
+    room.world[index(6, 1, 5)] = 0;
+    adventure.tick(room, 0, send);
+    assert.equal(a.profile.hp, 4);
+    strike(b, goblin.id);
+    assert.equal(goblin.hp, 1);
+    strike(a, goblin.id);
+    assert.equal(goblin.hp, 0);
+    assert.equal(shared.coins, 37);
+    assert.equal(shared.xp, 9);
+    assert.equal(shared.stats.defeated, 1);
+    assert.equal(a.profile.mobKills, repeat ? 0 : 1);
+    assert.equal(a.inbox.filter((m) => m.type === 'adv_reward').length, repeat ? 0 : 1);
+    assert.equal(b.profile.progress.coins, 37);
+  }
+  console.log(
+    'PASS wall blocks attacks both ways and each teammate has a separate monster timer across rooms',
+  );
+}
+{
+  const shared = economy.freshProgress();
+  for (const repeat of [false, true]) {
+    const room = createRoom(),
+      a = join(room, 'a', 32.5, 34.5, shared),
+      b = join(room, 'b', 34.5, 34.5);
+    room.world[index(33, 1, 34)] = 4;
+    b.profile.hp = 1;
+    strike(a, b.pid, 'adv_pvp_attack');
+    assert.equal(b.profile.hp, 1);
+    room.world[index(33, 1, 34)] = 0;
+    strike(a, b.pid, 'adv_pvp_attack');
+    assert.equal(b.profile.hp, 5);
+    assert.ok(b.inbox.some((m) => m.type === 'teleported'));
+    assert.equal(a.profile.score, repeat ? 0 : 25);
+    assert.equal(shared.coins, 45);
+    assert.equal(shared.xp, 20);
+    assert.equal(shared.stats.defeated, 0);
+  }
+  console.log(
+    'PASS walls shield arena players, repeated victory still respawns opponent and PvP does not count as a monster quest',
+  );
+}
+
+// On the actual LAB map one chest and the golem are surrounded by leaves.
+// There must be a possible approach from outside each target cell.
+{
+  const world = terrain.createWorld();
+  const spots = [],
+    players = [];
+  for (let x = 0; x < N; x++)
+    for (let z = 0; z < N; z++) {
+      let y = Y - 1;
+      while (y > 0 && [0, 5].includes(world[index(x, y, z)])) y--;
+      if (world[index(x, y, z)] === 10) spots.push({ x, y, z });
+      players.push({ x: x + 0.5, y: y + 2.62, z: z + 0.5 });
+    }
+  assert.equal(spots.length, 5);
+  const differentCell = (p, t) =>
+    Math.floor(p.x) !== Math.floor(t.x) || Math.floor(p.z) !== Math.floor(t.z);
+  for (const t of spots)
+    assert.ok(players.some((p) => differentCell(p, t) && combat.canOpen(world, p, t.x, t.y, t.z)));
+  for (const m of adventure.createAdventure().monsters) {
+    assert.ok(
+      players.some(
+        (p) =>
+          differentCell(p, m) &&
+          !adventure.inArena(p) &&
+          Math.hypot(p.x - 20.5, p.z - 20.5) >= 6.25 &&
+          combat.canHit(world, p, m, 'mob'),
+      ),
+      m.id,
+    );
+  }
+  console.log('PASS every original chest and monster can be reached from a nearby cell');
+}

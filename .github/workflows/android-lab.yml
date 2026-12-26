@@ -1,0 +1,55 @@
+name: BLOKORIA Android LAB
+on:
+  push:
+    branches: [feature/blokoria-2.0-lab]
+    paths: ['android-lab/**', 'index.html', 'prywatnosc.html', 'combat-geometry.js', 'icons/**', '.github/workflows/android-lab.yml']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK and emulator acceleration
+        run: |
+          sudo chown "$USER" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > "$RUNNER_TEMP/platform.log"
+      - name: Build AAB, verify signature and generate installable APKs
+        run: |
+          export BLOKORIA_UPLOAD_KEYS="$RUNNER_TEMP/ci-upload"
+          bash android-lab/init-upload.sh
+          bash android-lab/bundle.sh
+          bash android-lab/tests/build.sh
+      - name: Rebuild LAB 10 with the same disposable test key
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous"
+          git archive 41a909526d1be3164757f5b42b0042720f50d8c3 android-lab icons index.html combat-geometry.js prywatnosc.html | tar -x -C "$RUNNER_TEMP/previous"
+          bash "$RUNNER_TEMP/previous/android-lab/build.sh"
+
+      - name: Download Android 15 emulator
+        run: bash android-lab/tests/emulator.sh prepare
+      - name: Boot the virtual phone
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh boot
+      - name: Install LAB 10 and save a solo world on the emulator
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh previous
+      - name: Upgrade in place from LAB 10 to the current bundle
+        timeout-minutes: 2
+        run: bash android-lab/tests/emulator.sh install
+      - name: Verify upgraded world, equipment, identity and offline play
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh solo
+      - name: Join LAB room, disconnect, reconnect and resume
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh online
+      - name: Diagnostics and cleanup
+        if: always()
+        run: bash android-lab/tests/emulator.sh finish

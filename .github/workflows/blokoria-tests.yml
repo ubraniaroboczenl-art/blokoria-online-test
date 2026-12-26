@@ -1,0 +1,167 @@
+name: BLOKORIA 2.0 LAB tests
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/blokoria-2.0-lab]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Validate offline backup timers
+        run: systemd-analyze --man=no verify ops/backup/*.service ops/backup/*.timer
+      - name: Validate embedded HTML JavaScript
+        run: |
+          python3 -c "import re,pathlib; s=pathlib.Path('index.html').read_text(); scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S); assert len(scripts)==2,len(scripts); [pathlib.Path('/tmp/blokoria-inline-%s.js'%i).write_text(code) for i,code in enumerate(scripts)]"
+          node --check /tmp/blokoria-inline-0.js
+          node --check /tmp/blokoria-inline-1.js
+      - name: Protected building unit test
+        run: node block-protection-test.mjs
+      - name: Plots and collaborators unit test
+        run: node plot-claims-test.mjs
+      - name: Multiplayer integration test
+        run: npm test
+      - name: Four-player cooperative integration test
+        run: node four-player-test.mjs
+      - name: Restart recovery integration test
+        run: node persistence-test.mjs
+      - name: Check public Render URL from outside Render
+        run: |
+          echo "Checking HTTPS and /health through the public Render endpoint"
+          for attempt in $(seq 1 24); do
+            if curl --silent --show-error --fail --location --max-time 12 "https://blokoria-2-0-lab.onrender.com/health" -o /tmp/blokoria-health; then
+              echo "Public health response:"
+              cat /tmp/blokoria-health
+              exit 0
+            fi
+            echo "Render endpoint not ready on attempt $attempt"
+            sleep 5
+          done
+          echo "Public Render endpoint not reachable after retries"
+          exit 1
+
+  browser:
+    name: Slow startup and room entry in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+      - name: Privacy notice, offline Android content and deletion links
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          python -u privacy-browser-test.py
+      - name: Solo backups, import failure and restore on mobile
+        run: CHROMIUM="$(command -v google-chrome)" python -u solo-save-browser-test.py
+      - name: Verify startup with a paused local server
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          python -u wake-browser-test.py
+      - name: Verify background return and network changes in Chrome
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          python -u reconnect-browser-test.py
+
+  postgres:
+    name: PostgreSQL restart recovery
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: blokoria_ci
+          POSTGRES_PASSWORD: local_ci_only_password
+          POSTGRES_DB: blokoria_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blokoria_ci -d blokoria_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: PostgreSQL save and restart integration test
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: node postgres-persistence-test.mjs
+      - name: Linked devices, erasure, blocking and moderation across client versions
+        timeout-minutes: 4
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: node erase-profile-test.mjs && node safety-test.mjs
+      - name: Encrypted backup export and restore roundtrip
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: node backup-roundtrip-test.mjs
+      - name: Check scheduled v3 backup, alerts, deletion and revoked access
+        timeout-minutes: 2
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: node restore-after-erasure-test.mjs
+      - name: Check scheduled v4 backup and recover with registry after primary loss
+        timeout-minutes: 2
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: node restore-after-erasure-test.mjs --registry
+      - name: PostgreSQL outage and lost commit response
+        timeout-minutes: 2
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: npm run test:postgres-outage
+      - name: Four synthetic capacity scenarios over fourteen rounds
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: npm run test:postgres-capacity
+      - name: Concurrent building and combat with PostgreSQL (80 players)
+        timeout-minutes: 5
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: npm run test:postgres-load
+
+  public_probe:
+    name: Public Render persistent room recovery
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify public PostgreSQL world after deployment
+        run: node live-persistence-test.mjs verify 72DE0A
