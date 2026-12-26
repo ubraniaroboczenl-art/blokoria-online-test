@@ -1,4 +1,6 @@
 """First trip through a real local WebSocket server in a temporary directory."""
+import math
+import sys
 import json
 import os
 import socket
@@ -9,13 +11,119 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 
-def play(page, origin):
+DELAYED = '--lag' in sys.argv
+
+def fight(page, requests, profiles, received, shot, restart, origin):
+    # Drive only the visible compass, touch joystick, camera and action button.
+    cdp = page.context.new_cdp_session(page)
+    def touch(kind, x=0, y=0):
+        points=[] if kind=='End' else [dict(x=x,y=y)]
+        cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=points))
+    def drag(x,y,dx,dy):
+        touch('Start',x,y)
+        touch('Move',x+dx,y+dy)
+        touch('End')
+    def compass():
+        return page.evaluate("""() => [
+          Number(document.querySelector('#compassNeedle').getAttribute('transform').split('(')[1].split(' ')[0]),
+          document.querySelector('#compassGoal').textContent,
+          document.querySelector('#mine').textContent]""")
+    box=page.locator('#joystick').bounding_box()
+    x,y=box['x']+box['width']/2,box['y']+box['height']/2
+    for i in range(75):
+        angle,goal,button=compass()
+        print('Step',i,angle,goal,button,flush=True)
+        if 'ATAK' in button:
+            break
+        if abs(angle)>20:
+            dx=max(-225,min(225,round(angle*math.pi/180/.005)))
+            drag(65 if dx>0 else 310,410,dx,0)
+            page.wait_for_timeout(240)
+        else:
+            a=math.radians(angle)
+            touch('Start',x+34*math.sin(a),y-34*math.cos(a))
+            page.wait_for_timeout(235)
+            touch('End')
+            page.wait_for_timeout(90)
+    else:
+        shot('stuck')
+        raise AssertionError('No target on route')
+    shot('before-aim')
+    page.tap('#huntCompass')
+    page.wait_for_timeout(300)
+    angle, goal, button = compass()
+    print('After focus',angle,goal,button,flush=True)
+    assert abs(angle)<=12 and 'Goblin' in goal and 'ATAK' in button
+    assert not any(m['type']=='adv_mob_attack' for m in requests)
+    tag=page.locator('#target').bounding_box()
+    guide=page.locator('#huntCompass').bounding_box()
+    assert guide['y']+guide['height']<=tag['y']
+    assert tag['y']+tag['height']<page.viewport_size['height']/2
+    shot('goblin')
+    def hits():
+        return [r for r in received if r.get('type')=='adv_event' and r.get('kind')=='hit']
+    for n in (1,2):
+        expect(page.locator('#mine')).to_contain_text('ATAK')
+        page.tap('#mine')
+        start=time.monotonic()
+        while len(hits())<n and time.monotonic()-start<5:
+            page.wait_for_timeout(80)
+        print('Hit',n,len(hits()),flush=True)
+        assert len(hits())==n and hits()[-1]['monster']=='goblin'
+        if n==1:
+            page.tap('#huntCompass')
+            shot('hit')
+            page.wait_for_timeout(600)
+    def balance(p):
+        return p['coins'],p['xp'],p['energy']['left'],p['stats']['defeated'],p['gear']['blade']
+    page.wait_for_timeout(650)
+    print('Reward',balance(profiles[-1]),flush=True)
+    assert balance(profiles[-1])==(35,61,87,1,1)
+    assert [m['type'] for m in requests].count('block')==8
+    swings=[m['id'] for m in requests if m['type']=='adv_mob_attack']
+    assert len(swings)==2 and len(set(swings))==1
+    shot('reward')
+    code=next(r['code'] for r in received if r['type']=='welcome')
+    saved=profiles[-1]
+    assert sum(a['stats']['defeated'] < b['stats']['defeated']
+               for a,b in zip(profiles,profiles[1:]))==1
+    assert not any(m['type']=='position_fix' for m in received)
+    assert len({(m['x'],m['z']) for m in requests if m['type']=='player'})>5
+    # Reload both ends from disk, leaving only this browser's saved identity.
+    page.goto('about:blank')
+    restart()
+    page.goto(origin)
+    page.tap('#goOnline')
+    page.fill('#onlineCode',code)
+    before=len(profiles)
+    page.tap('#onlineJoin')
+    expect(page.locator('#onlineIndicator')).to_be_visible(timeout=30000)
+    page.wait_for_timeout(1100)
+    assert len(profiles)>before
+    assert [r['code'] for r in received if r['type']=='welcome']==[code,code]
+    for p in profiles[before:]:
+        assert balance(p)==balance(saved) and p['inv']==saved['inv'] and p['stats']==saved['stats']
+    shot('return')
+    print('PASS two hits, single reward and same-room rejoin',balance(profiles[-1]),flush=True)
+
+
+
+def play(page, origin, restart):
+    received = []
     errors, requests, profiles = [], [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     def observe(ws):
-        ws.on('framesent', lambda data: requests.append(json.loads(data)))
+        def sent(data):
+            message=json.loads(data)
+            if message['type'] in ('player','adv_mob_attack','block','gear_upgrade'):
+                requests.append(message)
+        ws.on('framesent',sent)
         def receive(data):
             message=json.loads(data)
+            if message['type']=='welcome':
+                received.append(dict(type='welcome',code=message['code']))
+            elif message['type'] in ('adv_event','position_fix'):
+                received.append(message)
             if message['type']=='adv_progress':
                 profiles.append(message)
         ws.on('framereceived', receive)
@@ -26,6 +134,8 @@ def play(page, origin):
         if os.getenv('TRIP_SHOTS'):
             page.screenshot(path=os.path.join(os.environ['TRIP_SHOTS'], name+'.png'))
     def action(name):
+        if DELAYED:
+            return page.tap('#'+name)
         page.locator('#'+name).evaluate('b=>b.click()')
     def count(event):
         return sum(m['type']==event for m in requests)
@@ -95,6 +205,8 @@ def play(page, origin):
         if w==748:
             shot('landscape')
     shot('compass')
+    if DELAYED:
+        fight(page, requests, profiles, received, shot, restart, origin)
     assert not errors,errors
     print('PASS 8 natural blocks, starting reward, explicit purchase and compass')
 
@@ -103,29 +215,44 @@ with tempfile.TemporaryDirectory() as directory:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
     base = f'http://127.0.0.1:{port}/'
+    direct = base
     env = dict(os.environ, PORT=str(port), BLOKORIA_DATA_DIR=directory,
                BLOKORIA_DATABASE_URL='', BLOKORIA_REGISTRY_URL='')
-    server = subprocess.Popen(['node', 'server.js'], env=env)
-    try:
+    server = relay = None
+    def restart():
+        global server
+        if server:
+            server.terminate()
+            assert server.wait(timeout=12)==0
+        server = subprocess.Popen(['node', 'server.js'], env=env)
         for _ in range(80):
             if server.poll() is not None:
                 raise RuntimeError('Local server exited')
             try:
-                with urlopen(base + 'health', timeout=2) as response:
+                with urlopen(direct + 'health', timeout=2) as response:
                     if response.status == 200:
                         break
             except OSError:
                 time.sleep(.1)
         else:
             raise TimeoutError('Local game unavailable')
+    try:
+        restart()
+        if DELAYED:
+            relay=subprocess.Popen(['node','trip-delay-test.cjs',str(port),'150'],stdout=subprocess.PIPE,text=True)
+            base=f'http://127.0.0.1:{int(relay.stdout.readline())}/'
         with sync_playwright() as pw:
             browser = pw.chromium.launch(
                 executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'),
                 args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader'])
             page = browser.new_page(viewport={'width': 390, 'height': 844},
                                     is_mobile=True, has_touch=True, service_workers='block')
-            play(page, base)
+            play(page, base, restart)
             browser.close()
     finally:
-        server.terminate()
-        server.wait(timeout=12)
+        if relay:
+            relay.terminate()
+            relay.wait(timeout=5)
+        if server:
+            server.terminate()
+            server.wait(timeout=12)

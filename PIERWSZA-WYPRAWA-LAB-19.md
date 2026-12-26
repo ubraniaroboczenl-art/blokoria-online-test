@@ -12,9 +12,11 @@ Podpowiedź omija punkt startu, okolice Serca, skrzynie, budowle, zajęte dział
 
 Na karcie **Pierwsze ulepszenie** zobaczysz, ile monet i materiałów pozostanie po zakupie kamiennego miecza. Jeśli czegoś brakuje, zobaczysz ilość i podpowiedź. W warsztacie możesz też wybrać zbroję. **Sprawdź ulepszenie** wyświetla ofertę. Dopiero potwierdzenie wydaje monety z gry i materiały. Wyposażenie wymaga zapisu postaci.
 
-## Pierwsza walka
+## Pierwsza walka · od LAB 20
 
-Przycisk **Włącz kompas do potwora** pojawia się, kiedy można polować w ramach misji pokoju. Idź za strzałką i obróć się w stronę przeciwnika. Poza obozem użyj **ATAK**. Gdy kompas nie jest dostępny, możesz otworzyć mapę. Przy niskiej energii sprawdź, czy zwycięstwo da nagrodę. Po ukończeniu kroków na ekran wraca zwykłe zadanie.
+Przycisk **Włącz kompas do potwora** pojawia się, kiedy można polować w ramach misji pokoju. Idź za strzałką. Po wyjściu z obozu podejdź do potwora. Kiedy na kompasie pojawi się **🎯 Namierz**, dotknij go, żeby obrócić kamerę w stronę wskazanego potwora. Kamera ustawia się raz. Jeśli przeciwnik się przesunie, możesz ponownie dotknąć kompasu lub wycelować ręcznie.
+
+Naciśnij **ATAK**, aby zadać cios. Samo namierzenie nie wydaje energii ani nie rozpoczyna walki. Na serwerze nadal liczą się kierunek, odległość, przeszkody i czas od poprzedniego uderzenia. Namierzanie jest dostępne tylko z aktywnym kompasem, podczas polowania w misji pokoju. Nie działa na innych graczy ani na arenie. Gdy kompas nie jest dostępny, możesz otworzyć mapę. Przy niskiej energii sprawdź, czy zwycięstwo da nagrodę. Po ukończeniu kroków na ekran wraca zwykłe zadanie.
 
 ### Przykład dla nowej postaci
 
@@ -31,3 +33,5 @@ Przykład dotyczy świeżego pokoju, bez wcześniejszego odbioru nagród i dodat
 
 - `node first-trip-test.mjs` sprawdza wybór miejsc, dzienny limit, cenę, powtórne zatwierdzenie, trasę i walkę z goblinem w logice gry.
 - `python3 first-trip-browser-test.py` używa lokalnego serwera, Playwright i Chromium. Przechodzi od utworzenia pokoju do kompasu, sprawdza także anulowanie zakupu oraz układ ekranu. Zmienna `TRIP_SHOTS` może wskazywać katalog na zrzuty.
+- `python3 first-trip-browser-test.py --lag` dodaje lokalny przekaźnik z opóźnieniem od 150 do 215 ms w każdym kierunku. Wbudowana kolejka zachowuje kolejność danych. Test używa przycisków, ekranowego joysticka i gestów kamery w Chromium. Sprawdza namierzanie, dwa ciosy, pojedynczą nagrodę, zatrzymanie i ponowne uruchomienie lokalnego serwera z zapisem na dysku oraz powrót do tego samego pokoju. Nie symuluje zaniku zasięgu ani utraty pakietów.
+- `node aim-test.mjs` sprawdza trafienie celownika w model goblina z pięciu pozycji. Obejmuje też anulowanie gestu, zmianę przeciwnika, przeszkodę, blokadę połączenia i zniknięcie celu.

@@ -84,6 +84,8 @@ jobs:
         run: |
           export CHROMIUM="$(command -v google-chrome)"
           python -u reconnect-browser-test.py
+      - name: First trip with delayed touch controls, combat reward and restart
+        run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --lag
 
   postgres:
     name: PostgreSQL restart recovery

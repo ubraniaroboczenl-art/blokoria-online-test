@@ -67,5 +67,11 @@ for(const remaining of [1,0]){
   assert.equal(ready.hp,remaining);
 }
 assert.deepEqual([p.coins,p.xp,p.expedition.left,p.stats.defeated],[35,61,87,1]);
+// A late repeated tap after the cooldown must not repay the same defeat.
+const settled=structuredClone(p);
+ws.profile.lastAttack=0;
+adventure.handle(ws,{type:'adv_mob_attack',id:ready.id},send);
+assert.deepEqual(p,settled);
+assert.equal(ready.hp,0);
 assert.deepEqual(economy.sanitizeProgress(p),p);
 console.log('PASS camp exclusions, no double spending, route to goblin, two hits and first reward');

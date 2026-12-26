@@ -58,3 +58,49 @@ for(let id=1; id<=10; id++){
   assert.equal(aim().mode,id===10?'chest':'mine');
 }
 console.log('PASS crosshair: line of sight, nearest mesh, world labels and mining reach');
+
+// A tap frames the indicated goblin once, without issuing a swing. Check
+// the actual generated triangles from different directions and heights.
+const guide={mode:'on',aimId:'mob1',next:1},compass={hidden:false};
+const goblin={x:20,z:20,hp:3,id:'mob1',kind:'goblin'};
+let clear=true;
+const scene={
+  player,guide,compass,adventure:{monsters:[goblin]},gameTime:3,
+  inSafeCamp:()=>false,isArena:()=>false,huntOpen:()=>true,
+  visibleEnemy:()=>clear,surface:()=>4,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),
+  reconnect:{locked:false},document:{hidden:false},running:true,checking:false
+};
+runInNewContext(section('let pressedMob=', 'function drawGuide(')+
+  section('function drawForestGoblin(', 'function dynamicGeometry('),scene);
+for(const [x,z,height] of [[1,0,1.62],[-1,0,1.62],[0,-3,1.62],[0,2,2.62],[1,1,.62]]){
+  Object.assign(player,{x:20+x,y:4+height,z:20+z,yaw:0,pitch:0});
+  compass.onpointerdown();
+  compass.onclick({detail:1});
+  assert.equal(player.yaw,Math.atan2(-x||0,z));
+  const vertices=[];
+  scene.drawForestGoblin(vertices,goblin);
+  assert(vertices.every(Number.isFinite));
+  const ray=env.sightRay(6);
+  env.inspectMesh(ray,vertices,0,'mob',goblin);
+  assert.equal(ray.hit?.obj,goblin);
+}
+function rejectTurn(){
+  player.yaw=.17;player.pitch=.31;
+  compass.onclick({detail:1});
+  assert.deepEqual([player.yaw,player.pitch],[.17,.31]);
+}
+clear=false;
+rejectTurn();
+clear=true;
+compass.onpointercancel();
+rejectTurn();
+compass.onpointerdown();
+goblin.hp=0;
+rejectTurn();
+goblin.hp=3;
+scene.reconnect.locked=true;
+rejectTurn();
+scene.reconnect.locked=false;
+guide.aimId=goblin.id='mob2';
+rejectTurn();
+console.log('PASS touch compass, goblin mesh, obstacle, cancelled tap, lost connection and changed target');
