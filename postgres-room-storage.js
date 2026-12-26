@@ -3,6 +3,7 @@
 // is set. Do not log the connection URL or store raw guest tokens.
 const {Pool}=require('pg');
 const {sanitizeProfile}=require('./room-storage.js');
+const protection=require('./block-protection.js');
 const WORLD_BYTES=40*19*40;
 const ROOM_CODE=/^[A-F0-9]{6}$/;
 const GUEST_HASH=/^[a-f0-9]{64}$/;
@@ -13,15 +14,16 @@ const CREATE_TABLE=[
  'world BYTEA NOT NULL CHECK(octet_length(world)=30400),',
  "guest_profiles JSONB NOT NULL DEFAULT '{}'::jsonb,",
  'created_at BIGINT NOT NULL,',
- 'updated_at BIGINT NOT NULL)'
+ "updated_at BIGINT NOT NULL, room_security JSONB NOT NULL DEFAULT '{}'::jsonb)"
 ].join(' ');
 const INSERT=[
- 'INSERT INTO blokoria_room_saves (code,world,guest_profiles,created_at,updated_at)',
- 'VALUES ($1,$2,$3::jsonb,$4,$5)',
+ 'INSERT INTO blokoria_room_saves (code,world,guest_profiles,created_at,updated_at,room_security)',
+ 'VALUES ($1,$2,$3::jsonb,$4,$5,$6::jsonb)',
  'ON CONFLICT (code) DO UPDATE SET',
  'world=EXCLUDED.world,',
  'guest_profiles=EXCLUDED.guest_profiles,',
- 'updated_at=EXCLUDED.updated_at'
+ 'updated_at=EXCLUDED.updated_at,',
+ 'room_security=EXCLUDED.room_security'
 ].join(' ');
 function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_URL){
  if(!connectionString||typeof connectionString!=='string')throw Error('Missing PostgreSQL URL');
@@ -42,12 +44,13 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   return [
    room.code,Buffer.from(room.world),
    JSON.stringify(Object.fromEntries(entries.map(([id,p])=>[id,sanitizeProfile(p)]))),
-   room.createdAt||Date.now(),Date.now()
+   room.createdAt||Date.now(),Date.now(),JSON.stringify(protection.encode(room))
   ];
  }
  async function load(){
   // Fail startup rather than pretend persistence works if configured DB is down.
   await pool.query(CREATE_TABLE);
+  await pool.query("ALTER TABLE blokoria_room_saves ADD COLUMN IF NOT EXISTS room_security JSONB NOT NULL DEFAULT '{}'::jsonb");
   const {rows}=await pool.query('SELECT code FROM blokoria_room_saves');
   for(const row of rows)if(ROOM_CODE.test(row.code.trim()))knownCodes.add(row.code.trim());
   console.log('[postgres-room-storage] ready; existing saved rooms: '+knownCodes.size);
@@ -55,13 +58,14 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
  }
  async function findRoom(code){
   if(!ROOM_CODE.test(code))return null;
-  const {rows}=await pool.query('SELECT code,world,guest_profiles,created_at FROM blokoria_room_saves WHERE code=$1',[code]);
+  const {rows}=await pool.query('SELECT code,world,guest_profiles,created_at,room_security FROM blokoria_room_saves WHERE code=$1',[code]);
   if(!rows.length)return null;
   const row=rows[0],world=row.world;
   if(!Buffer.isBuffer(world)||world.length!==WORLD_BYTES)throw Error('Corrupt persisted room: '+code);
   return {
    code,world:Uint8Array.from(world),members:new Set(),
    guestProfiles:cleanProfiles(row.guest_profiles),
+   ...protection.decode(row.room_security),
    createdAt:Number(row.created_at)
   };
  }
@@ -69,8 +73,8 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   if(!ROOM_CODE.test(room.code))return false;
   const values=serialize(room);
   const {rowCount}=await pool.query(
-   'INSERT INTO blokoria_room_saves (code,world,guest_profiles,created_at,updated_at) '+
-   'VALUES ($1,$2,$3::jsonb,$4,$5) ON CONFLICT (code) DO NOTHING',values
+   'INSERT INTO blokoria_room_saves (code,world,guest_profiles,created_at,updated_at,room_security) '+
+   'VALUES ($1,$2,$3::jsonb,$4,$5,$6::jsonb) ON CONFLICT (code) DO NOTHING',values
   );
   if(rowCount===1)knownCodes.add(room.code);
   return rowCount===1;
