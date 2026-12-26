@@ -225,10 +225,10 @@ function updateTeamRadar(){
  const home=document.createElement('button');home.className='radar-home';home.type='button';home.textContent='🏕️ WRÓĆ DO OBOZU';home.onclick=returnToCamp;el.append(home);
 }
 function onlineLabel(){const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
-function onlineMenu(){open(`<div class="tag">BLOKORIA 2.0 LAB • TEST ONLINE</div><h2>🌍 Wspólna kraina</h2><p>Załóż pokój i podaj kod drugiej osobie. Nowość: wspólne potwory, boss, arena PvP, drużyny, pupile, portale i gwiazdki. Budowanie i kopanie pozostają wspólne. Bez prawdziwych płatności.</p><div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>${online.active?`<h3>Twój pokój: <code>${online.code}</code></h3><p>${1+online.peers.size} / 4 graczy. Po wyjściu do gry pozostaniesz w pokoju.</p><button class="primary" id="onlineBack">GRAJ ONLINE ▶</button><button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`<label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Pokoje 2.0 LAB mają zapis świata, monet, XP i materiałów online w bazie. To nadal wersja testowa bez pełnych kont. Zapis solo pozostaje osobny.</p>`);
+function onlineMenu(){open(`<div class="tag">BLOKORIA 2.0 LAB • TEST ONLINE</div><h2>🌍 Wspólna kraina</h2><p>Załóż pokój i podaj kod drugiej osobie. Nowość: wspólne potwory, boss, arena PvP, drużyny, pupile, portale i gwiazdki. Budowanie i kopanie pozostają wspólne. Bez prawdziwych płatności.</p><div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>${online.active?`<h3>Twój pokój: <code>${online.code}</code></h3><p>${1+online.peers.size} / 4 graczy. Po wyjściu do gry pozostaniesz w pokoju.</p><button class="primary" id="onlineBack">GRAJ ONLINE ▶</button><button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button><button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`<label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><div class="guide" style="margin-top:12px"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Pokoje 2.0 LAB mają zapis świata, monet, XP i materiałów online w bazie. To nadal wersja testowa bez pełnych kont. Zapis solo pozostaje osobny.</p>`);
  const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
- if(online.active){$('#onlineBack').onclick=close;$('#onlineLeave').onclick=()=>{try{online.socket?.close()}catch{}online.active=false;online.pending=false;location.reload()}}
- else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join')}
+ if(online.active){$('#onlineBack').onclick=close;$('#deviceLinkIssue').onclick=()=>emitOnline({type:'link_issue'});$('#onlineLeave').onclick=()=>{try{online.socket?.close()}catch{}online.active=false;online.pending=false;location.reload()}}
+ else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join');$('#deviceLinkRedeem').onclick=redeemDeviceLink}
 }
 // A random per-browser guest token. This is not a full account/login system.
 function getGuestToken(){
@@ -241,6 +241,40 @@ function getGuestToken(){
   localStorage.setItem(key,token);return token;
  }catch{return null}
 }
+// Standalone pairing socket: the new device authenticates BEFORE joining any room.
+function redeemDeviceLink(){
+ if(online.active||online.pending)return;
+ const field=$('#deviceLinkCode'),status=$('#deviceLinkStatus');
+ const code=String(field?.value||'').trim().toUpperCase().replace(/[\s-]/g,'');
+ if(!/^[A-F0-9]{20}$/.test(code)){status.textContent='Wpisz poprawny 20-znakowy kod ze starego urządzenia.';return}
+ const token=getGuestToken();
+ if(!token){status.textContent='Nie można utworzyć bezpiecznego identyfikatora przeglądarki.';return}
+ if(location.hostname.endsWith('github.io')){status.textContent='Otwórz grę na serwerze BLOKORIA 2.0 LAB.';return}
+ const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+ status.textContent='Sprawdzam kod na serwerze…';
+ let ws,finished=false;
+ try{ws=new WebSocket(url)}catch{status.textContent='Nie można połączyć z serwerem.';return}
+ const timer=setTimeout(()=>{if(!finished){finished=true;status.textContent='Serwer nie odpowiada.';ws.close()}},14000);
+ ws.onopen=()=>ws.send(JSON.stringify({type:'link_redeem',code,guestToken:token}));
+ ws.onmessage=e=>{
+  let msg;try{msg=JSON.parse(e.data)}catch{return}
+  if(finished)return;
+  if(msg.type==='link_redeemed'){
+   finished=true;clearTimeout(timer);ws.close();field.value='';
+   status.textContent='✅ Urządzenia połączone. Wyjdź ze starego pokoju na pierwszym urządzeniu, a następnie dołącz tutaj tym samym kodem pokoju.';
+  }else if(msg.type==='link_failed'||msg.type==='error'){
+   finished=true;clearTimeout(timer);ws.close();
+   status.textContent=msg.reason==='already-played'?
+    'To urządzenie ma już własne zapisy. Ze względów bezpieczeństwa nie łączymy automatycznie dwóch istniejących postaci.':
+    msg.reason==='already-linked'?'To urządzenie jest już przypisane do innej postaci.':
+    msg.reason==='same'?'Nie można powiązać urządzenia z samym sobą.':
+    'Kod wygasł, został wykorzystany albo jest błędny. Utwórz nowy kod na pierwszym urządzeniu.';
+  }
+ };
+ ws.onerror=()=>{if(!finished){finished=true;clearTimeout(timer);status.textContent='Błąd połączenia z serwerem.'}};
+ ws.onclose=()=>{clearTimeout(timer);if(!finished){finished=true;status.textContent='Połączenie zostało przerwane.'}};
+}
+
 function connectOnline(mode){if(online.pending||online.active)return;
  const nick=($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
  const code=($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -265,6 +299,13 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
+  case 'link_code':{
+   if(typeof m.code!=='string'||!/^[A-F0-9]{4}(?:-[A-F0-9]{4}){4}$/.test(m.code))break;
+   open(`<div class="tag">BLOKORIA 2.0 LAB • PRZENOSZENIE POSTACI</div><h2>🔗 Twój jednorazowy kod</h2><p>Na nowym telefonie lub komputerze otwórz <b>Graj online</b>, wpisz ten kod w części <b>Połącz urządzenie</b> i dopiero potem dołącz do dotychczasowego pokoju.</p><input id="shownDeviceCode" readonly value="${m.code}" style="width:100%;font-size:21px;padding:12px;text-align:center;background:#10293b;color:#fff;border-radius:10px"/><button class="secondary" id="copyDeviceCode" style="margin-top:12px">📋 Kopiuj kod</button><p class="note">Kod działa tylko raz i wygasa po 10 minutach. Kto otrzyma ten kod, może uzyskać dostęp do Twoich zapisów — nie pokazuj go innym. Przed wejściem do tego samego pokoju na nowym urządzeniu opuść pokój na starym.</p><button id="deviceLinkBack" class="primary">WRÓĆ DO POKOJU</button>`);
+   $('#deviceLinkBack').onclick=onlineMenu;
+   $('#copyDeviceCode').onclick=()=>{navigator.clipboard?.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>toast('Zaznacz kod i skopiuj ręcznie'))};
+   break;
+  }
   case 'adv_state':applyAdventureState(m);break;
   case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;
   case 'adv_progress':{
