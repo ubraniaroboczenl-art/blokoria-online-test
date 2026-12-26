@@ -160,6 +160,7 @@ async function testSharedProgress(){
   const move={type:'player',x:22.5,y:5.62,z:22.5,yaw:0};
   builder.send(chest);
   await builder.until('block_reject',m=>m.x===23&&m.id===10);
+  await delay(300); // allow a normal walk from spawn to the chest
   for(const {peer} of after){peer.send(move);peer.send(chest)}
   const opened=await Promise.all(after.map(async({peer,progress})=>{
    const won=await peer.until('adv_progress');
@@ -181,6 +182,7 @@ async function testSharedProgress(){
   const leftover=Buffer.from((await visitor.until('welcome')).world,'base64');
   assert.equal(leftover[terrain.index(23,4,23)],10);
   await visitor.until('adv_progress');
+  await delay(300);
   visitor.send(move);
   visitor.send(chest);
   assert.equal((await visitor.until('adv_progress')).coins,60);

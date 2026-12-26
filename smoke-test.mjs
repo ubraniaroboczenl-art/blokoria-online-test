@@ -52,7 +52,15 @@ try{
  await a.until('adv_state',s=>s.profiles.length===2&&s.profiles.every(p=>p.team!=='none'&&p.pet!=='none'));
  console.log('PASS teams and pets');
  a.send({type:'adv_portal',where:'las'});await a.until('teleported',m=>m.x===9.5);
- a.send({type:'player',x:10.5,y:4.62,z:15.5,yaw:0});await delay(250);
+ a.send({type:'player',x:30.5,y:4.62,z:15.5,yaw:0});
+ const reset=await a.until('position_fix');
+ assert.equal(reset.x,9.5);
+ assert.equal(reset.z,12.5);
+ await delay(450);
+ a.send({type:'player',x:10.5,y:4.62,z:15.5,yaw:3.14});
+ await b.until('player',m=>m.player.x===10.5&&m.player.z===15.5);
+ assert.ok(!b.queue.some(m=>m.type==='player'&&m.player.x===30.5));
+ console.log('PASS server corrects illegal movement privately, then accepts normal movement');
  a.send({type:'adv_mob_attack',id:'mob0'});await a.until('adv_event',m=>m.kind==='hit');
  console.log('PASS portals and PvE');
  await delay(5100);a.send({type:'adv_portal',where:'arena'});b.send({type:'adv_portal',where:'arena'});

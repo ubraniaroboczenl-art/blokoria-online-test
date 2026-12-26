@@ -68,15 +68,18 @@ function strike(player, enemy, type = 'adv_mob_attack') {
       a = join(room, 'a', 5.8, 5.5, shared),
       b = join(room, 'b', 4.5, 5.5);
     const goblin = room.adventure.monsters[0];
-    Object.assign(goblin, { x: 7.2, z: 5.5, hp: 1 });
+    Object.assign(goblin, { x: 7.2, z: 5.5, hp: 2 });
     room.world[index(6, 1, 5)] = 4;
     strike(a, goblin.id);
-    assert.equal(goblin.hp, 1);
+    assert.equal(goblin.hp, 2);
+    assert.equal(goblin.hits.size, 0);
     adventure.tick(room, 0, send);
     assert.equal(a.profile.hp, 5);
     room.world[index(6, 1, 5)] = 0;
     adventure.tick(room, 0, send);
     assert.equal(a.profile.hp, 4);
+    strike(b, goblin.id);
+    assert.equal(goblin.hp, 1);
     strike(a, goblin.id);
     assert.equal(goblin.hp, 0);
     assert.equal(shared.coins, 37);

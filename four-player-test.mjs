@@ -49,25 +49,32 @@ try{
  c.send({type:'adv_team',team:'blue'});d.send({type:'adv_team',team:'blue'});
  await a.until('adv_state',s=>s.profiles.filter(p=>p.team==='red').length===2&&s.profiles.filter(p=>p.team==='blue').length===2);
  console.log('PASS four-player team sync');
- a.send({type:'adv_portal',where:'las'});b.send({type:'adv_portal',where:'las'});
+ for(const player of [a,b,c])player.send({type:'adv_portal',where:'las'});
+ await c.until('teleported',m=>m.x===9.5); // nearby spectator, no hits
  await a.until('teleported',m=>m.x===9.5);await b.until('teleported',m=>m.x===9.5);
- a.send({type:'player',x:10.5,y:4.62,z:15.5,yaw:0});
- b.send({type:'player',x:10.8,y:4.62,z:15.8,yaw:0});
+ await delay(450);
+ a.send({type:'player',x:10.5,y:4.62,z:15.5,yaw:3.14});
+ b.send({type:'player',x:10.8,y:4.62,z:15.8,yaw:3.14});
  await delay(300);
  a.send({type:'adv_mob_attack',id:'mob0'});
  await a.until('adv_state',s=>s.monsters.some(m=>m.id==='mob0'&&m.hp===2));
  b.send({type:'adv_mob_attack',id:'mob0'});
- await b.until('adv_state',s=>s.monsters.some(m=>m.id==='mob0'&&m.hp===1));
+ const fight=await b.until('adv_state',s=>s.monsters.some(m=>m.id==='mob0'&&m.hp===1));
+ assert.deepEqual(fight.monsters.find(m=>m.id==='mob0').fighters.sort(),[room.id,bw.id].sort());
  await delay(800);
  a.send({type:'adv_mob_attack',id:'mob0'});
- await a.until('adv_reward',m=>m.coins===12);await b.until('adv_reward',m=>m.coins===12);
+ await a.until('adv_reward',m=>m.coins===12);assert.match((await b.until('adv_reward',m=>m.coins===12&&m.xp===9)).message,/Asysta/);
  const win=await a.until('adv_state',s=>s.monsters.some(m=>m.id==='mob0'&&m.hp===0));
  const profile=id=>win.profiles.find(p=>p.id===id);
  assert.equal(profile(room.id).mobKills,1);
  assert.equal(profile(bw.id).mobKills,1);
  assert.equal(profile(cw.id).mobKills,0);
  assert.equal(profile(dw.id).mobKills,0);
- console.log('PASS both nearby teammates rewarded, two distant players not rewarded');
+ for(const spectator of [c,d]){
+   await spectator.until('adv_state',s=>s.monsters.some(m=>m.id==='mob0'&&m.hp===0));
+   assert.ok(!spectator.queue.some(m=>m.type==='adv_reward'));
+ }
+ console.log('PASS two active teammates rewarded equally, nearby spectator and distant player not rewarded');
  await delay(5100);
  a.send({type:'adv_portal',where:'arena'});b.send({type:'adv_portal',where:'arena'});
  await a.until('teleported',m=>m.x===34);await b.until('teleported',m=>m.x===34);

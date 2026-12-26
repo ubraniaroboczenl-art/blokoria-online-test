@@ -50,6 +50,14 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .profile-items{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .profile-items span{background:#071d2b88;padding:6px 2px;text-align:center;border-radius:8px;font-size:13px}
 .profile-goal{margin-top:11px;color:#d9edfb;font-size:13px}
+.toast{z-index:19;width:max-content;max-width:83vw;font-size:13px}
+@media(min-height:660px){.toast{top:59%}}
+.team-guide{margin:12px auto;padding:13px 15px;border-radius:15px;text-align:left;background:linear-gradient(115deg,#154445,#162d39);border:1px solid #78cfaf60}
+.team-guide strong{color:#a7f3d9}
+.team-guide p{font-size:14px;line-height:1.45;margin:7px 0 10px;color:#e3f6f7}
+.team-guide span{font-size:13px;font-weight:650;color:#ffdf91;display:block;line-height:1.6}
+.target.active-fight{background:linear-gradient(100deg,#123d3df5,#102739f5);border:1px solid #83efd998;color:#ffebba;font-weight:700;font-size:12px;padding:7px 12px}
+.target.active-fight.credited{border-color:#9ef9c3;color:#b1ffda}
 .reward-rules{border-block:1px solid #78cfaf40;text-align:left}
 .reward-rules summary{cursor:pointer;padding:12px;color:#a6f2d9;font-size:15px;font-weight:650}
 .reward-rules p{padding:0 12px;font-size:14px;line-height:1.45}
@@ -101,7 +109,7 @@ function applyAdventureState(m){
  adventure.weather=m.weather||adventure.weather;adventure.worldClock=m.worldClock||0;
  if(m.arena)adventure.arena=m.arena;
  for(const [id,p] of online.peers){const profile=adventure.profiles.get(id);if(profile)Object.assign(p,{team:profile.team,pet:profile.pet})}
- const mine=ownProfile();const beforeHp=hp,beforeMax=maxHp;if(mine){hp=mine.hp;maxHp=mine.maxHp}
+ const mine=ownProfile();const beforeHp=hp,beforeMax=maxHp;if(mine){hp=mine.hp;maxHp=mine.maxHp;online.protectedUntil=performance.now()+(mine.shieldMs||0)}
  const w=$('#weather');if(w)w.textContent=online.active?adventure.weather:'☀️ Przyroda';
  if(hp!==beforeHp||maxHp!==beforeMax)updateUI();
 }
@@ -147,12 +155,21 @@ function nearestPvpOpponent(){
  }
  return result;
 }
+function lostTarget(){
+ return online.active&&performance.now()<(online.focusUntil||0)&&Math.cos(player.yaw-online.focusYaw)>.8;
+}
+const creatureNames={goblin:'Goblin',golem:'Golem',slime:'Szlam',boss:'Boss'};
+function combatTarget(m){
+ const fighters=m.fighters||[],mine=fighters.includes(online.id);
+ const label=mine?'Twój cios ✓':'Użyj ATAK';
+ return (creatureNames[m.kind]||'Potwór')+' · '+m.hp+'/'+m.maxHp+' ♥ · '+label+(fighters.length>1?' · 👥 '+fighters.length:'');
+}
 function adventureMenu(){
  const profile=ownProfile(),roster=[...adventure.profiles.values()];
  const team=profile?.team||'none',pet=profile?.pet||'none';
  const people=online.active?roster.map(p=>`<div class="adventure-row"><span>${safeHTML(p.nick)} · ${p.team==='red'?'🔴':p.team==='blue'?'🔵':'⚪'} · ⭐${p.score} · PvP ${p.pvpKills}</span>${p.id!==online.id?`<button data-gift="${safeHTML(p.id)}">🎁 +1</button>`:''}</div>`).join(''):'<p>Uruchom pokój online, aby walczyć wspólnie, wybrać drużynę i podarować gwiazdkę znajomemu.</p>';
- const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:'odradza się'}`).join(' · '):'Strażnicy lokalni';
- open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p><div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
+ const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(creatureNames[m.kind]||m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:'odradza się'}`).join(' · '):'Strażnicy lokalni';
+ open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, dostaje pełną nagrodę.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
  $('#adventureBack').onclick=close;
  $('#managePlots').onclick=openPlotsMenu;
  $('#dailyReward').onclick=()=>{
@@ -208,7 +225,14 @@ function plotsMenu(){
 function decodeWorld(raw){if(typeof raw!=='string'||raw.length>44000)return false;try{const bytes=atob(raw);if(bytes.length!==blocks.length)return false;for(let i=0;i<bytes.length;i++)blocks[i]=bytes.charCodeAt(i);dirty=true;return true}catch{return false}}
 function emitOnline(data){if(online.socket?.readyState===WebSocket.OPEN){try{online.socket.send(JSON.stringify(data));return true}catch{}}return false}
 function sendBlockOnline(x,y,z,id){if(online.active){sendPlayerOnline(true);emitOnline({type:'block',x,y,z,id})}}
-function sendPlayerOnline(force=false){if(!online.active)return;const now=performance.now();if(!force&&now-online.lastSend<160)return;online.lastSend=now;emitOnline({type:'player',x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(2)})}
+function sendPlayerOnline(force=false){
+ if(!online.active)return;
+ const now=performance.now(),cell=Math.floor(player.x)*N+Math.floor(player.z);
+ if(!force&&now-online.lastSend<(cell===online.lastCell?160:65))return;
+ online.lastCell=cell;online.lastSend=now;
+ // Preserve the correct side of the block boundary when rounding positions.
+ emitOnline({type:'player',x:Math.floor(player.x*1000)/1000,y:+player.y.toFixed(2),z:Math.floor(player.z*1000)/1000,yaw:+player.yaw.toFixed(2)});
+}
 
 const TEAM_ARROWS=['↑','↗','→','↘','↓','↙','←','↖'];
 function peerDistance(p){return Math.hypot(p.x-player.x,p.z-player.z)}
@@ -288,6 +312,7 @@ function onlineMenu(){
   <details class="reward-rules"><summary>Zasady nagród online</summary>
   <p><b>Raz dziennie za to samo miejsce</b> we wszystkich pokojach łącznie. Wydobycie lub skarb liczymy osobno od pierwszej budowy. Dzień zaczyna się o 00:00 UTC.</p>
   <p>Możesz dalej kopać bez nagrody. Skrzynia z odebranym już skarbem zostaje dla innych. Rozbiórka własnego bloku zwraca materiał.</p>
+  <p>Za pomoc w walce dostajesz pełną nagrodę. Traf potwora w ostatnich 20 sekundach walki i pozostań bliżej niż 10 bloków.</p>
   <p>Po wygranej na arenie odczekaj 12 sekund na kolejną nagrodę. Za tego samego potwora możesz dostać nagrodę po 20 sekundach, a za bossa po 40.</p>
   <p>Ciosy zatrzymują się na ścianach i pniach. Przez liście możesz walczyć.</p></details>
   <div class="room-actions"><button class="primary" id="onlineBack">WRÓĆ DO GRY ▶</button>
@@ -460,12 +485,18 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
-  case 'adv_reward':toast(m.message||'🏆 Nagroda z przygody!');break;
+  case 'adv_reward':online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
   case 'adv_event':if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!');else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
   case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,m.player);onlineLabel();toast('👋 Dołączył gracz: '+m.player.nick)}break;
   case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id)){online.peers.set(m.player.id,m.player)}break;
+  case 'position_fix':{
+   if(!online.active||![m.x,m.y,m.z].every(Number.isFinite))break;
+   player.x=m.x;player.z=m.z;player.y=surface(m.x,m.z)+1.62;
+   player.vy=0;player.ground=true;online.lastSend=performance.now();
+   break}
   case 'teleported':{
    if(!Number.isFinite(m.x)||!Number.isFinite(m.z))break;
+   online.focusUntil=0;
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
@@ -516,7 +547,7 @@ function updateSafetyUI(){
   const shield=$('#shield');
   if(!shield)return;
   const safe=inSafeCamp();
-  const left=Math.max(0,Math.ceil(shieldUntil-gameTime));
+  const left=Math.max(0,Math.ceil(online.active?((online.protectedUntil||0)-performance.now())/1000:shieldUntil-gameTime));
   shield.hidden=!safe&&left===0;
   const label=safe?'🛡️ Bezpieczny obóz':`🛡️ Ochrona ${left} s`;
   if(!shield.hidden&&shield.textContent!==label)shield.textContent=label;
@@ -540,7 +571,14 @@ function damage(v){
   }else toast('💔 Strażnik zaatakował! -1 serce');
 }
 function nearestEnemy(){if(online.active&&(inSafeCamp()||isArena()))return null;const candidates=online.active?adventure.monsters.filter(e=>e.hp>0).map(e=>({...e,dead:false})):enemies;let fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw),best=null,dist=3.45;for(const e of candidates){if(e.dead||!visibleEnemy(e))continue;let dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);if(d>=dist||d<.01)continue;let dot=(dx*fX+dz*fZ)/d;if(dot>.42){best=e;dist=d}}return best}
-function attack(e){if(gameTime-attackTime<.5)return;attackTime=gameTime;if(online.active){if(e){sendPlayerOnline(true);emitOnline({type:'adv_mob_attack',id:e.id})}return}if(!e){toast('Podejdź do strażnika i celuj w niego');return}e.hp-=sword;toast('⚔️ Trafienie! '+(e.hp>0?'Jeszcze '+e.hp+' życia.':'Strażnik pokonany!'));if(e.hp<=0){e.dead=true;stats.defeated++;coins+=14;inv[6]=(inv[6]||0)+1;earn(12);persist();toast('🏆 Strażnik pokonany! +14 monet i kryształ 💎')}updateUI()}
+function attack(e){
+ if(online.active){
+  const now=performance.now();
+  if(!e||now<(online.nextSwing||0))return;
+  online.nextSwing=now+650;online.focusYaw=player.yaw;online.focusUntil=now+1900;
+  sendPlayerOnline(true);emitOnline({type:'adv_mob_attack',id:e.id});return;
+ }
+ if(gameTime-attackTime<.5)return;attackTime=gameTime;if(!e){toast('Podejdź do strażnika i celuj w niego');return}e.hp-=sword;toast('⚔️ Trafienie! '+(e.hp>0?'Jeszcze '+e.hp+' życia.':'Strażnik pokonany!'));if(e.hp<=0){e.dead=true;stats.defeated++;coins+=14;inv[6]=(inv[6]||0)+1;earn(12);persist();toast('🏆 Strażnik pokonany! +14 monet i kryształ 💎')}updateUI()}
 function animateCreatures(dt){
   if(online.active)return; // przeciwnikami online steruje serwer; żadnej lokalnej symulacji walki
   for(const e of enemies){
@@ -667,7 +705,7 @@ function mine(){if(!running)return;
   else toast('👤 Gracz zasłania blok. Wyceluj obok niego.');
   return;
  }
- let foe=nearestPvpOpponent();if(foe){sendPlayerOnline(true);emitOnline({type:'adv_pvp_attack',id:foe.id});return}let enemy=nearestEnemy();if(enemy){attack(enemy);return}let chest=nearbyTreasure();if(chest){openTreasureBlock(chest.x,chest.y,chest.z);return}if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
+ let foe=nearestPvpOpponent();if(foe){sendPlayerOnline(true);emitOnline({type:'adv_pvp_attack',id:foe.id});return}let enemy=nearestEnemy();if(enemy){attack(enemy);return}if(lostTarget()){return}let chest=nearbyTreasure();if(chest){openTreasureBlock(chest.x,chest.y,chest.z);return}if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
 function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
 function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
@@ -708,13 +746,16 @@ function updatePeerLabels(vp){
 }
 function render(){resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount);drawEntities();updatePeerLabels(vp);target=raycast();
 const playerHit=raycastPeer(target),allyHit=playerHit&&alliedPeer(playerHit.peer);
-const foe=nearestPvpOpponent(),canAttack=!allyHit&&(!!nearestEnemy()||!!foe);
-const actionMode=allyHit?'ally':canAttack?'attack':'mine';
-if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
-if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':'⚔️ POTWÓR · użyj ATAK'
+const foe=nearestPvpOpponent(),enemy=allyHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
+const tag=$('#target');
+tag.classList.toggle('active-fight',online.active&&!!enemy);
+tag.classList.toggle('credited',online.active&&!!enemy?.fighters?.includes(online.id));
+const actionMode=allyHit?'ally':canAttack?'attack':lostTarget()?'aim':'mine';
+if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':actionMode==='aim'?'<span>🎯</span>CELUJ':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
+if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':online.active?combatTarget(enemy):'⚔️ POTWÓR · użyj ATAK';else if(actionMode==='aim')tag.textContent='🎯 Namierz cel lub obróć się, by kopać'
 }
-function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*travelSpeed,dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
- function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;return true}
+function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
+ function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}
  if(canGo(player.x+dx,player.z))player.x+=dx;if(canGo(player.x,player.z+dz))player.z+=dz;
  let floor=surface(player.x,player.z),feet=player.y-1.62;if(player.ground){if(floor>feet-.45&&floor<=feet+1.12)player.y=floor+1.62;else player.ground=false}
  if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}

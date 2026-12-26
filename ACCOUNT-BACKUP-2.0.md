@@ -21,6 +21,19 @@ W menu **Graj online → Zasady nagród online** znajdziesz te reguły także po
 
 Limity dotyczą jednej postaci na wszystkich jej urządzeniach. Zaczynają działać od aktualizacji i nie odbierają wcześniejszych zdobyczy.
 
+### Wspólna walka z potworami
+
+Wybierz **Przygody** w pokoju online. Przy celowaniu zobaczysz nazwę potwora i stan jego zdrowia. **Twój cios ✓** oznacza, że serwer zaliczył trafienie. Ikona dwóch osób pokazuje liczbę uczestników, gdy w walce bierze udział więcej niż jeden gracz. Po chwilowej utracie celu przycisk **CELUJ** zapobiega przypadkowemu kopaniu. Aby od razu wrócić do kopania, obróć postać w innym kierunku.
+
+Gdy potwór padnie, liczy się przynajmniej jedno trafienie w ostatnich 20 sekundach i odległość mniejsza niż 10 bloków w poziomie. Każdy spełniający warunki otrzymuje pełną nagrodę, o ile minęła jego przerwa między nagrodami. Osoba, która pomogła, zobaczy komunikat **Asysta!**. Kolor drużyny i kolejność trafień nie wpływają na wysokość nagrody.
+
+| Przeciwnik | Monety | XP | Punkty w pokoju |
+| --- | ---: | ---: | ---: |
+| Goblin, golem lub szlam | 12 | 9 | 10 |
+| Boss | 40 | 28 | 50 |
+
+Za samo przebywanie w pobliżu ani za cios zatrzymany przez ścianę nie dostajesz nagrody. Wyjście z pokoju kończy udział w trwającej walce. Po odrodzeniu potwora każdy zaczyna od nowa.
+
 ### Pierwsze wejście po aktualizacji
 
 PostgreSQL tworzy jeden wpis w `blokoria_player_progress` dla rozpoznanej postaci. W polu `legacy` zachowuje wcześniejsze dane postępu z poszczególnych pokojów. Przy kolejnych wejściach odczytuje bieżące saldo z pola `progress`. Dawne kopie w pokojach nie mogą przywrócić wydanych przedmiotów.
@@ -68,7 +81,7 @@ To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł
 - Nieprawidłowy kod odrzucony, użyty kod nie działa drugi raz.
 - Druga sesja tej samej postaci w tym samym pokoju jest blokowana.
 - Powiązanie daje dostęp do dotychczasowych monet, XP, materiałów i praw do działek.
-- Tożsamość nowego urządzenia działa również po restartcie serwera PostgreSQL.
+- Tożsamość nowego urządzenia działa również po restarcie serwera PostgreSQL.
 
 ## Kopie zapasowe
 
@@ -96,5 +109,5 @@ Zmienne: \`BLOKORIA_BACKUP_DATABASE_URL\` z połączeniem do bazy i \`BLOKORIA_B
 
 ## Następny etap
 - Logowanie za pomocą passkeys lub kont platformowych jako dodatkowa metoda odzyskiwania.
-- Sprawdzenie balansu nagród w dłuższych rozgrywkach oraz udziału graczy w walkach drużynowych.
+- Sprawdzenie balansu nagród za asysty w dłuższych rozgrywkach na telefonach.
 - Kontrole bezpieczeństwa sesji, audyt, niezależny magazyn kopii oraz test odtworzenia danych.

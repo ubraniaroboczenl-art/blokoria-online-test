@@ -4,7 +4,9 @@
 const economy=require('./online-economy.js');
 const limits=require('./reward-limits.js');
 const combat=require('./combat-geometry.js');
-const N = 40, Y = 19, PVP_RESPAWN_MS = 12000;
+const movement=require('./movement');
+const {hunt}=require('./monster-path');
+const PVP_RESPAWN_MS = 12000;
 const CAMP = {x: 20.5, z: 20.5, radius: 6.25};
 const ARENA = {x: 34, z: 34, radius: 5.3};
 const PORTALS = Object.freeze({
@@ -24,27 +26,22 @@ const SPAWNS = [
 const near = (a,b) => Math.hypot(a.x - b.x, a.z - b.z);
 const inCamp = p => Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < CAMP.radius;
 const inArena = p => Math.hypot(p.x - ARENA.x, p.z - ARENA.z) < ARENA.radius;
-const finite = n => typeof n === 'number' && Number.isFinite(n);
-const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
-function surface(room,x,z) {
-  const xx=Math.floor(x),zz=Math.floor(z);
-  if(xx<0||xx>=N||zz<0||zz>=N)return 7;
-  for(let y=Y-1;y>=0;y--) {
-    const b=room.world[(xx*Y+y)*N+zz];
-    if(b&&b!==5)return y+1;
-  }
-  return 5;
+const roamingArea = p => !inCamp(p)&&!inArena(p);
+const ASSIST_MS=20000, REWARD_RADIUS=10;
+function participants(enemy,now){
+  for(const [id,at] of enemy.hits)if(now-at>=ASSIST_MS)enemy.hits.delete(id);
+  return [...enemy.hits.keys()];
 }
 function createAdventure(){
-  return {monsters:SPAWNS.map(([kind,x,z,hp,strength],i)=>({id:'mob'+i,kind,homeX:x,homeZ:z,x,z,hp,maxHp:hp,strength,respawnAt:0,lastStrikeAt:0})),
+  return {monsters:SPAWNS.map(([kind,x,z,hp,strength],i)=>({id:'mob'+i,kind,homeX:x,homeZ:z,x,z,hp,maxHp:hp,strength,respawnAt:0,lastStrikeAt:0,hits:new Map()})),
     events:0, since:Date.now(), worldClock:0, weather:'☀️ Pogodnie'};
 }
 function ensure(room){if(!room.adventure)room.adventure=createAdventure();return room.adventure}
 function defaultProfile(){return {team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:Date.now()+12000,progress:economy.freshProgress()}}
-function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars}}
+function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars,shieldMs:Math.max(0,p.shieldUntil-Date.now())}}
 function snapshot(room){
-  const a=ensure(room);
-  return {type:'adv_state',monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:+m.x.toFixed(2),z:+m.z.toFixed(2),hp:m.hp,maxHp:m.maxHp,alive:m.hp>0})),
+  const a=ensure(room),now=Date.now();
+  return {type:'adv_state',monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:Math.floor(m.x*1000)/1000,z:Math.floor(m.z*1000)/1000,hp:m.hp,maxHp:m.maxHp,alive:m.hp>0,fighters:participants(m,now)})),
     profiles:[...room.members].map(publicProfile),arena:ARENA,portals:PORTALS,worldClock:a.worldClock,weather:a.weather};
 }
 function update(room,send){const s=snapshot(room);for(const ws of room.members)send(ws,s)}
@@ -57,12 +54,14 @@ function onEnter(ws,room,send,progress){
   send(ws,economy.state(ws.profile));
   update(room,send);
 }
-function onLeave(ws,room,send){if(room.members.size)update(room,send)}
+function onLeave(ws,room,send){
+  for(const enemy of ensure(room).monsters)enemy.hits.delete(ws.pid);
+  if(room.members.size)update(room,send);
+}
 function sendNotice(ws,send,message){send(ws,{type:'notice',message})}
 function teleport(ws,send,portal){
   ws.lastTeleportAt=Date.now();
-  ws.state={...ws.state,x:portal.x,z:portal.z,y:surface(ws.room,portal.x,portal.z)+1.62};
-  ws.lastPlayerAt=Date.now();
+  movement.relocate(ws,portal.x,portal.z,ws.lastTeleportAt);
   ws.profile.shieldUntil=Date.now()+3500;
   send(ws,{type:'teleported',x:portal.x,z:portal.z,message:'✨ Portal: '+portal.label});
 }
@@ -81,18 +80,25 @@ function mobAttack(ws,m,send){
   if(inCamp(ws.state)){sendNotice(ws,send,'Najpierw wyjdź z bezpiecznego obozu');return true}
   if(inArena(ws.state)){sendNotice(ws,send,'Wyjdź z areny, żeby walczyć z potworami');return true}
   if(!combat.canHit(ws.room.world,ws.state,enemy,'mob')){sendNotice(ws,send,'Podejdź bliżej potwora i omiń przeszkodę');return true}
+  // Only a server-verified blow earns credit for this life of the monster.
+  enemy.hits.set(ws.pid,now);
   const power=1;enemy.hp=Math.max(0,enemy.hp-power);
   for(const other of ws.room.members)send(other,{type:'adv_event',kind:'hit',x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
-    for(const member of ws.room.members)if(near(member.state,enemy)<10){
+    const fighters=participants(enemy,now);
+    enemy.hits.clear();
+    for(const member of ws.room.members){
+      if(!fighters.includes(member.pid)||near(member.state,enemy)>=REWARD_RADIUS)continue;
       const p=member.profile;if(!p)continue;
       if(!limits.claimFight(economy.ensure(p),enemy.id,now,enemy.respawnAt-now)){
         sendNotice(member,send,'Nagroda za tego potwora wróci po jego odrodzeniu');
         continue;
       }
       p.mobKills++;p.score+=enemy.kind==='boss'?50:10;
-      reward(member,send,enemy.kind==='boss'?40:12,enemy.kind==='boss'?28:9,'🏆 '+(enemy.kind==='boss'?'Pokonano bossa!':'Pokonano potwora!'));
+      const coins=enemy.kind==='boss'?40:12,xp=enemy.kind==='boss'?28:9;
+      const title=member!==ws?'🤝 Asysta!':enemy.kind==='boss'?'👑 Pokonano bossa!':'🏆 Pokonano potwora!';
+      reward(member,send,coins,xp,title+' +'+coins+' monet, +'+xp+' XP');
     }
   }
   update(ws.room,send);return true;
@@ -168,23 +174,12 @@ function tick(room,deltaMs,send){
   a.worldClock=(a.worldClock+dt)%720;
   a.weather=a.worldClock>500?'🌧️ Deszcz':a.worldClock>360?'🌙 Noc':a.worldClock>200?'☁️ Chmury':'☀️ Pogodnie';
   for(const e of a.monsters){
-    if(e.hp<=0){if(e.respawnAt&&now>e.respawnAt){e.hp=e.maxHp;e.x=e.homeX;e.z=e.homeZ;e.respawnAt=0}continue}
-    let target=null,dist=1000;
-    for(const member of room.members){
-      const p=member.profile;if(!p||!member.state||inCamp(member.state)||inArena(member.state)||now<p.shieldUntil)continue;
-      const d=near(member.state,e);
-      if(d<6.4&&d<dist){dist=d;target=member}
-    }
-    if(target&&dist>1.3){
-      const dx=target.state.x-e.x,dz=target.state.z-e.z,step=Math.min(.8*dt,dist-1.3);
-      const nx=clamp(e.x+dx/dist*step,1,N-2),nz=clamp(e.z+dz/dist*step,1,N-2);
-      if(!inCamp({x:nx,z:nz})&&!inArena({x:nx,z:nz})&&Math.abs(surface(room,nx,nz)-surface(room,e.x,e.z))<=1.2){e.x=nx;e.z=nz}
-    }else if(!target){
-      e.x+=(e.homeX-e.x)*Math.min(1,dt*.35);
-      e.z+=(e.homeZ-e.z)*Math.min(1,dt*.35);
-    }
-    if(target&&!inArena(target.state)&&near(e,target.state)<1.55&&now-e.lastStrikeAt>2400&&now>=target.profile.shieldUntil
-      &&combat.canHit(room.world,target.state,e,'incoming')){
+    if(e.hp<=0){if(e.respawnAt&&now>e.respawnAt){e.hp=e.maxHp;e.x=e.homeX;e.z=e.homeZ;e.respawnAt=0;e.lastStrikeAt=0;e.hits.clear()}continue}
+    const candidates=[...room.members].filter(m=>m.profile&&m.state&&roamingArea(m.state)
+      &&now>=m.profile.shieldUntil&&near(e,m.state)<6.4);
+    candidates.sort((a,b)=>near(e,a.state)-near(e,b.state));
+    const target=hunt(room.world,e,candidates,dt,roamingArea);
+    if(target&&now-e.lastStrikeAt>2400){
       e.lastStrikeAt=now;
       target.profile.hp=Math.max(0,target.profile.hp-1);
       send(target, {type:'adv_event',kind:'hurt',x:e.x,z:e.z,monster:e.kind,who:e.kind});

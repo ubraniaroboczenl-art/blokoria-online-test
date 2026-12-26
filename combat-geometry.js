@@ -81,7 +81,7 @@
       clear(world, from, to, true)
     );
   }
-  const api = { canHit, canOpen };
+  const api = { canHit, canOpen, surface };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.BlokoriaCombat = api;
 })();

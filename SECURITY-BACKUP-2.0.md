@@ -32,7 +32,15 @@ Wcześniejsze zapisy zachowują swój teren i budowle. Ta zmiana nie sprawdza ws
 
 Serwer i przeglądarka używają `combat-geometry.js`. Serwer sam sprawdza teren pokoju. Dla ciosu przyjmuje wysokość tułowia nad ziemią i sprawdza przecięcie odcinka z bryłami bloków. Pnie i ściany stanowią przeszkodę, liście są przepuszczalne tak jak przy chodzeniu. Zasięg wynosi 3,25 bloku w PvP, 3,45 przy atakowaniu potwora i 1,55 przy jego kontrataku. Maksymalna różnica wysokości punktów trafienia to 1,5 bloku.
 
-Każda pobliska postać ma własny czas oczekiwania na nagrodę za danego potwora. Zwycięstwo na arenie podczas przerwy nadal powoduje odrodzenie przeciwnika. Nadal brakuje pełnej serwerowej symulacji ruchu, sprawdzania kierunku celowania i oceny udziału każdego gracza w pokonaniu potwora.
+Serwer zapisuje czas ostatniego uznanego trafienia dla każdej pary gracz–potwór w danym pokoju. Identyfikator sesji w pokoju jest publiczny. Stały identyfikator postaci pozostaje na serwerze. Trafienie wygasa po 20 sekundach, przy wyjściu z pokoju lub śmierci potwora. Po pokonaniu celu nagrodę dostają aktywni uczestnicy w odległości mniejszej niż 10 bloków w poziomie, z uwzględnieniem indywidualnych przerw między nagrodami. Lista trafień istnieje tylko w pamięci, tak jak bieżąca walka. Wygrana na arenie w trakcie przerwy nadal powoduje odrodzenie przeciwnika.
+
+Moduł `monster-path.js` szuka pozycji, z której potwór może trafić gracza. Sprawdza sąsiednie pola w czterech kierunkach, do 12 kroków i w promieniu 9 bloków od miejsca odrodzenia. Omija obóz i arenę. Różnica wysokości między polami wynosi najwyżej jeden blok. Jeżeli nie ma osiągalnego celu, potwór próbuje wrócić do miejsca odrodzenia. Zabudowanie wszystkich wyjść może zatrzymać potwora do czasu otwarcia przejścia.
+
+## Ruch online
+
+Serwer sprawdza kolejne pozycje w `movement.js`. Sprint klienta wynosi 6 bloków na sekundę. Serwer pozwala na 6,35 bloku na sekundę z niewielkim zapasem na opóźnienia. Gracz ma początkowo 1,6 bloku zapasu, najwyżej 3,75 po dłuższym postoju. Portal i odrodzenie ustawiają pozycję według terenu i przywracają początkowy zapas. Premia do biegu z trybu solo pozostaje lokalna.
+
+Serwer sprawdza wszystkie kolumny na odcinku między kolejnymi pozycjami. W trybie online pojedynczy krok w górę może mieć najwyżej jeden blok. Liście są przepuszczalne. Po odrzuceniu ruchu klient otrzymuje `position_fix` i wraca do ostatniej prawidłowej pozycji. Serwer ogranicza zgłaszaną wysokość skoku, ale nie odtwarza całej fizyki. Przy znacznym opóźnieniu lub szybkim zakręcie gracz może odczuć korektę. Kierunek celowania wciąż wybiera klient.
 
 ## Kopie zapasowe i odtwarzanie
 
@@ -58,6 +66,7 @@ Według dokumentacji Render płatny PostgreSQL obejmuje **PITR** — możliwoś�
 - https://render.com/articles/how-to-backup-and-restore-postgresql-databases
 
 ## Weryfikacja jakości
+- `node movement-team-test.mjs` sprawdza ruch, zachowanie potworów na mapie i reguły asyst. `node four-player-test.mjs` obejmuje dwie walczące postaci oraz bliskiego i dalekiego obserwatora.
 - `npm test` sprawdza m.in. przeszkody, wysokość, dostępność skarbów i potworów, zmianę dnia UTC oraz nagrody za walkę.
 - Test PostgreSQL obejmuje również równoczesne otwieranie skarbu w dwóch pokojach, przeniesienie limitów po restarcie i drugie urządzenie. Test kopii porównuje profile wraz z limitami po odtworzeniu.
 - `node block-protection-test.mjs`: reguły własności i trwałe znaczniki.

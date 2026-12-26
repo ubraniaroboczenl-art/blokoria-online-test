@@ -11,6 +11,7 @@ const recovery=require('./recovery');
 const economy=require('./online-economy.js');
 const limits=require('./reward-limits.js');
 const combat=require('./combat-geometry.js');
+const movement=require('./movement');
 const protection=require('./block-protection.js');
 const plots=require('./plot-claims.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
@@ -97,7 +98,8 @@ async function enter(ws,room,nick,token){
  // A returning guest can recover the same server-side profile in a saved room.
  // No account or authentication system exists yet; guest keys are local secrets.
  if(ws.guestKey&&room.guestProfiles?.has(ws.guestKey))ws.profile=sanitizeProfile(room.guestProfiles.get(ws.guestKey));
- ws.state={id:ws.pid,nick:ws.nick,x:20.5,y:7,z:20.5,yaw:0};
+ ws.state={id:ws.pid,nick:ws.nick,yaw:0};
+ movement.relocate(ws,20.5,20.5);
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
  send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
@@ -292,29 +294,28 @@ wss.on('connection',ws=>{
    return;
   }
   if(m.type==='player'){
-   const p={id:ws.pid,nick:ws.nick,x:Number(m.x),y:Number(m.y),z:Number(m.z),yaw:Number(m.yaw)};
-   if(!positionOkay(p))return;
-   // Prosta ochrona przed skokiem po mapie. To nie jest jeszcze pełny system anti-cheat.
-   const old=ws.state, dt=Math.max(.08,Math.min(3,(now-(ws.lastPlayerAt||now-250))/1000));
-   if(Math.hypot(p.x-old.x,p.z-old.z)>Math.max(4,dt*11))return;
-   ws.lastPlayerAt=now;ws.state={...ws.state,...p};
+   if(!positionOkay(m)||!movement.move(ws,m,now)){
+    const {x,y,z}=ws.state;
+    send(ws,{type:'position_fix',x,y,z});
+    return;
+   }
    broadcast(ws.room,{type:'player',player:ws.state},ws);return;
   }
   // Teleportacja działa wyłącznie do postaci w tym samym pokoju; cel wybiera serwer.
   if(m.type==='teleport_to'||m.type==='teleport_camp'){
    if(now-(ws.lastTeleportAt||0)<5000){send(ws,{type:'notice',message:'⚡ Teleportacja dostępna co 5 sekund'});return}
-   let x=20.5,z=20.5,y=7,description='🏕️ Powrót do bezpiecznego obozu';
+   let x=20.5,z=20.5,description='🏕️ Powrót do bezpiecznego obozu';
    if(m.type==='teleport_to'){
     const friend=Array.from(ws.room.members).find(other=>other!==ws&&other.pid===m.id);
     if(!friend)return fail(ws,'Nie znaleziono znajomego w tym pokoju');
     const fp=friend.state;
     if(!positionOkay(fp))return fail(ws,'Znajomy nie ma jeszcze pozycji');
     // Odsuwamy przybywającego gracza o około dwa bloki, aby postacie nie nachodziły na siebie.
-    x=Math.max(.6,Math.min(N-.6,fp.x+2));z=Math.max(.6,Math.min(N-.6,fp.z+1));y=fp.y;
+    x=Math.max(.6,Math.min(N-.6,fp.x+2));z=Math.max(.6,Math.min(N-.6,fp.z+1));
     description='⚡ Jesteś obok gracza '+friend.nick;
    }
    ws.lastTeleportAt=now;
-   ws.state={...ws.state,x,y,z};ws.lastPlayerAt=now;
+   const y=movement.relocate(ws,x,z,now);
    send(ws,{type:'teleported',x,y,z,message:description});
    send(ws,plots.state(ws.room,ws));
    broadcast(ws.room,{type:'player',player:ws.state},ws);

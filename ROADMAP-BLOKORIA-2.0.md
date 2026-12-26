@@ -62,11 +62,14 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 - [x] Serwer sprawdza odległość w trzech wymiarach, wysokość terenu i przeszkody przy pojedynkach, atakach na potwory, ciosach potworów i otwieraniu skrzyń. Test mapy obejmuje wszystkie początkowe skarby i potwory.
 - [x] [Limity nagród wspólnej postaci](ACCOUNT-BACKUP-2.0.md#nagrody-po-zmianie-pokoju) dla wydobycia, skarbów, budowania i walk. Zmiana pokoju lub urządzenia nie odnawia nagrody. Wygrane PvP nie zaliczają misji pokonania potworów.
-- [ ] Sprawdzić ruch postaci przy dużych opóźnieniach, przechodzenie przez przeszkody oraz zasady przyznawania nagród za faktyczny udział w walce.
+- [x] [Wspólna walka](ACCOUNT-BACKUP-2.0.md#wspólna-walka-z-potworami) daje pełne nagrody za trafienie w ostatnich 20 sekundach i pozostanie w pobliżu. Obserwatorzy nie dostają nagród. Gra pokazuje stan zdrowia celu i potwierdza własne trafienia.
+- [x] Potwory szukają przejścia wokół przeszkód, wybierają osiągalny cel i wracają w okolice miejsca odrodzenia. Droga uwzględnia zmiany dokonane przez graczy.
+- [x] Serwer ogranicza prędkość, uwzględnia krótkie opóźnienia, sprawdza teren pomiędzy kolejnymi pozycjami i wysyła poprawkę tylko graczowi, którego pozycję odrzucił. Przetestowano sprint, kroki, ściany, skumulowane wiadomości i portale.
+- [ ] Sprawdzić sterowanie na fizycznych telefonach przy większych opóźnieniach oraz sprawdzanie kierunku ciosu na serwerze.
 - [x] Ochrona **nowo postawionych bloków** przed niszczeniem przez obcych graczy; nadzór właściciela pokoju i zapis praw po restarcie.
 - [x] Ochrona nowych działek i prawa współbudowniczych, z możliwością cofnięcia dostępu i zapisem praw w bazie.
 - [ ] Migracja/obsługa starszych niezidentyfikowanych budowli, panel uprawnień użytkowników offline i pełny model kont między pokojami.
-- [ ] Wspólne misje, potwory, boss, uczciwy podział nagród.
+- [ ] Dodać pierwszą wspólną misję z celem drużynowym, widocznym postępem i nagrodą za udział.
 - [x] Brak nagród za wielokrotne stawianie i kopanie w tej samej komórce; materiał wraca tylko do budowniczego bez nowych monet i XP.
 - [ ] Pełne zabezpieczenia przed fałszowaniem świata przy tworzeniu pokoju, automatycznym farmieniem i spamem.
 - [ ] Rozgrywka ma być przyjemna, nie pay-to-win.
