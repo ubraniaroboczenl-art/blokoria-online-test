@@ -326,6 +326,49 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 .hud.duel #onlineIndicator{top:calc(env(safe-area-inset-top) + 153px)!important;left:12px!important}
 @media(max-width:370px){#maneHud{font-size:12px}#maneHud small{font-size:11px}}
 @media(max-height:650px){#maneHud{top:calc(env(safe-area-inset-top) + 54px);font-size:12px;padding:6px;width:min(214px,calc(100vw - 125px))}#maneHud small{font-size:11px}.hud.duel #teamRadar,.hud.duel #onlineIndicator{display:none!important}}
+#sparkStart{border:1px solid #68dbd18c;color:#fff4ce;font-size:18px;font-weight:840;display:flex;align-items:center;text-align:left;width:100%;margin:12px 0 2px;padding:8px 14px 8px 8px;gap:7px;border-radius:16px;background:radial-gradient(ellipse at 5% 10%,#295d73,transparent 65%),linear-gradient(115deg,#18335b,#19344e 60%,#174c51)}
+#sparkStart svg{flex:none}#sparkStart span{flex:1}#sparkStart b{font-size:26px;color:#95ffda}#sparkStart small{display:block;color:#9deddb;font-size:12px;margin-top:3px}
+#keyGuide summary{font-size:13px;font-weight:650;cursor:pointer;color:#beebe1;padding:9px}
+.panel:has(#sparkCard){padding:0;max-width:430px;overflow-x:hidden;background:linear-gradient(145deg,#163247,#101a32);border-color:#6bf5e455}
+#sparkCard{color:#eafaff;text-align:left}
+#sparkCard header,.sparkInfo,.sparkFooter,.sparkTools{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#sparkCard header{background:#182552;padding:3px 14px 0 18px;font-weight:850;font-size:12px;color:#ffe399;letter-spacing:1.75px}
+#sparkPause,#sparkSkip,.sparkQuiet{background:transparent;border:0;padding:12px 4px;color:#b1eced;font-size:13px;font-weight:700;min-height:44px}
+.sparkView{position:relative;background:#182552}
+#sparkArt{width:100%;display:block}
+#sparkSign{position:absolute;top:5%;left:4%;display:flex;align-items:center;gap:5px;font-weight:750;color:#fff6ce;background:#0d1832ee;border-radius:22px;border:1px solid #fddd90;padding:2px 12px 2px 8px}
+#sparkArt [data-island-hit]{cursor:pointer;touch-action:manipulation}
+.sparkView:has(#sparkSign) .sparkMoon{visibility:hidden}
+.sparkBody{padding:0 20px 6px}
+.sparkBars{display:flex;gap:5px;padding:13px 0}
+.sparkBars i{height:5px;border-radius:3px;background:#344e62;flex:1}.sparkBars i.past{background:#64ebd2}.sparkBars i.current{background:#ffd982}
+.sparkInfo{letter-spacing:1.6px;font-weight:800;font-size:11px;color:#73eadc}
+.sparkInfo b{font-size:13px;color:#ffe3a2;letter-spacing:1px}
+#sparkCard h2{color:#fff3ce;line-height:1.15;font-size:clamp(20px,5.8vw,25px);margin:7px 0}
+#sparkHint{min-height:4.2em;line-height:1.4;margin:0 0 10px;color:#d5e8f3}
+.sparkTools span{font-size:13px;color:#cae2ee;font-weight:650}
+.sparkAction,#sparkSlots button,#sparkRunes button{border:1px solid #ffe6af;background:linear-gradient(115deg,#ffe499,#ffb962);border-radius:14px;font-weight:850;color:#322539;min-height:49px;padding:10px 12px;font-size:15px}
+.sparkAction{width:100%}.sparkTools .sparkAction{width:auto;min-width:44%}
+#sparkCard[data-step="3"] .sparkTools{flex-wrap:wrap}
+#sparkCard[data-step="3"] .sparkAction{flex:1}
+#sparkSlots,#sparkRunes{display:flex;gap:8px}
+#sparkSlots button,#sparkRunes button{flex:1;background:#203956;border-color:#76e3d69c;color:#ebfffa;font-size:14px;padding:7px 3px}
+#sparkRunes svg{display:block;margin:auto}
+#sparkCard button:active,#sparkStart:active{filter:brightness(1.22)}
+#sparkCard button:focus-visible,#sparkStart:focus-visible{outline:3px solid #8ffff0;outline-offset:1px}
+.sparkFooter{margin-top:8px;border-top:1px solid #b1dbff25;color:#a6bfd3}
+.sparkFooter small{font-size:11px}.sparkQuiet{width:100%;text-align:center}
+@media(prefers-reduced-motion:no-preference){.sparkBuddy{animation:liftGem 2.5s ease-in-out infinite}}
+@media(max-width:360px){.sparkBody{padding:0 12px 2px}#sparkHint{font-size:13px}#sparkStart{padding:6px;gap:2px}#sparkStart svg{width:42px}#sparkStart small{font-size:11px}.sparkFooter small{max-width:46%}}
+@media(orientation:landscape) and (max-height:590px){
+ .panel:has(#sparkCard){width:min(820px,100%);max-width:820px;max-height:calc(100dvh - 26px)}
+ #sparkCard{display:grid;grid-template-columns:46% 54%;align-items:center}
+ #sparkCard header{grid-column:1;align-self:end}
+ .sparkView{grid-column:1;align-self:start;border-radius:0 0 14px 14px;overflow:hidden}
+ .sparkBody{grid-area:1/2/3/3;padding:6px 14px}
+ .sparkBars{padding:5px 0 7px}#sparkCard h2{font-size:20px}#sparkHint{font-size:13px;min-height:0}
+ #sparkSlots button,#sparkRunes button{font-size:12px}.sparkFooter{margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -1503,12 +1546,13 @@ function connectOnline(mode){if(online.pending||online.active)return;
  reconnect.token=getGuestToken();
  if(!reconnect.token){toast('Nie można zapisać identyfikatora postaci. Sprawdź pamięć urządzenia.');return}
  online.pending=true;online.nick=nick;
- entry={mode,nick,code,start:Date.now(),attempts:0,sent:false};
+ entry={mode,nick,code,fromIsland:$('#onlineCreate')?.dataset.fromIsland==='yes',start:Date.now(),attempts:0,sent:false};
  entryPanel(entry);
  entry.clock=setInterval(updateEntry,1000);
  probeServer(entry);
 }
 function startRoomSocket(mode,nick,code,resuming){
+ let showHeart=!resuming&&entry?.fromIsland;
  online.pending=true;
  let ws,reason='';
  function failed(closeCode){
@@ -1598,6 +1642,10 @@ function startRoomSocket(mode,nick,code,resuming){
    if(m.phase==='playing'&&m.beat===previous?.beat){
     online.heart.pending=previous.pending;
     online.heart.missed=previous.missed;
+   }
+   if(showHeart){
+    showHeart=false;
+    if(overlay.hidden)heartMenu();
    }
    if(resuming&&reconnect.trial){
     const target=reconnect.trial;
@@ -2206,11 +2254,212 @@ function copyMenu(){
 function open(html){running=false;panel.innerHTML=html;panel.scrollTop=0;overlay.hidden=false}
 function close(){overlay.hidden=true;running=true;lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+// Practice island. All positions, inventory and completed work are derived
+// from one bounded local step. No access to the actual world's block array.
+const SPARK_KEY='blokoria_island_v1',SPARK_END=22;
+let sparkStep=0,sparkSaved=true;
+try{
+ const n=Number(localStorage.getItem(SPARK_KEY));
+ if(Number.isInteger(n)&&n>=0&&n<=SPARK_END)sparkStep=n;
+}catch{sparkSaved=false}
+function sparkChapter(n){return n<2?1:n<4?2:n<9?3:n<19?4:5}
+function sparkSprite(){
+ return `<g class="sparkBuddy">
+ <circle r="24" fill="url(#sparkHalo)"/>
+ <path fill="#fff5be" d="M-7 0Q-25-13-19-2Q-17 3-8 4M7 0Q25-13 19-2Q17 3 8 4"/>
+ <path fill="#ffb02e" stroke="#fff5a4" stroke-width="1.5" d="M0-15L10-3L7 7L0 13L-7 7L-10-3Z"/>
+ <path fill="#fffbd0" d="M0-15L-3-5L-9-3Z"/><path fill="#ffe67d" d="M0-15L10-3L-3-5Z"/>
+ <path fill="#f17431" d="M0 13L-7 7L6 7Z"/><path fill="#3c2540" d="M-7-3Q0-6 7-3L5 4Q0 7-5 4Z"/>
+ <path stroke="#fff4b1" stroke-width="2.4" stroke-linecap="round" d="M-3 0v1.5M3 0v1.5"/>
+ </g>`;
+}
+function sparkScene(n){
+ const phase=sparkChapter(n),built=n>=19,win=n===SPARK_END;
+ const point=(u,v,h=0)=>[190+23*(u-v),60+11*(u+v)-22*h];
+ const path=(points,color)=>'<polygon points="'+points.map(p=>p.join(',')).join(' ')+'" fill="'+color+'"/>';
+ const grass=['#85d581','#407c52','#2a6053'],stone=['#b5c8cf','#688295','#45576d'];
+ const wood=['#f9ca7a','#ad5d37','#713b38'],board=['#ffe2a0','#cd8248','#995038'];
+ const leaves=['#4de1ac','#159784','#137073'],rock=['#42587a','#334563','#24344e'];
+ function cube(u,v,h,w,d,z,[top,left,right]){
+  const a=point(u,v,h+z),b=point(u+w,v,h+z),c=point(u+w,v+d,h+z),f=point(u,v+d,h+z);
+  const low=p=>[p[0],p[1]+22*z];
+  return path([f,c,low(c),low(f)],left)+path([c,b,low(b),low(c)],right)+path([a,b,c,f],top);
+ }
+ const rect=(u,v,h,w,d,color)=>path([point(u,v,h),point(u+w,v,h),point(u+w,v+d,h),point(u,v+d,h)],color);
+ let scene=`<svg id="sparkArt" viewBox="0 0 380 270" role="img" aria-label="Wyspa Iskry · ${['','dwa pnie na leśnej polanie','polana po zebraniu drewna','budowa podpór','zielony dach',win?'rozświetlona chatka':'obrona kryształu'][phase]}">
+ <defs>
+ <linearGradient id="sparkSky" x2="0" y2="1"><stop stop-color="#182552"/><stop offset=".54" stop-color="#387496"/><stop offset="1" stop-color="#142d50"/></linearGradient>
+ <radialGradient id="sparkHalo"><stop stop-color="#ffdc72" stop-opacity=".85"/><stop offset="1" stop-color="#ffb32f" stop-opacity="0"/></radialGradient>
+ <radialGradient id="sparkGlow"><stop stop-color="#9bffff" stop-opacity=".64"/><stop offset="1" stop-color="#4ef9ef" stop-opacity="0"/></radialGradient>
+ </defs><rect width="380" height="270" fill="url(#sparkSky)"/>
+ <path class="sparkMoon" fill="#ffffcd" d="M69 18a17 17 0 1 0 17 23a20 20 0 0 1-17-23"/>
+ <path fill="#648fad" opacity=".45" d="M0 115l36-54 15 20 13-9 68 65 144-23 42-61 16 26 15-10 31 37v100H0Z"/>
+ <path fill="#244465" d="M0 149l40-53 53 56 195-12 31-31 16 11 31-33 14 14v169H0Z"/>
+ <path fill="#1b3355" d="M0 192l49-41 88 47h148l71-52 24 11v113H0Z"/>
+ <ellipse cx="190" cy="247" rx="100" ry="12" fill="#121e38" opacity=".5"/>`;
+ for(let i=1;i<=38;i++){
+  const x=(i*127)%379,y=(i*43)%96,r=i%6===0?2.8:.94;
+  scene+='<path fill="#edfff8" opacity=".75" transform="translate('+x+' '+y+') scale('+r+')" d="M0-1L.24-.24 1 0 .24.24 0 1-.24.24-1 0-.24-.24Z"/>';
+ }
+ function gem(x,y,r){
+  return `<g transform="translate(${x} ${y}) scale(${r})"><circle r="2" fill="url(#sparkGlow)"/><path d="M0-1.6L.86-.3 0 1.4-.86-.3Z" fill="#86ffed"/><path d="M0-1.6L.86-.3.1-.1Z" fill="white"/><path d="M.86-.3L0 1.4.1-.1Z" fill="#18b2d8"/><path d="M0 1.4L-.86-.3.1-.1Z" fill="#3486cb"/></g>`;
+ }
+ for(const [x,y,r] of [[43,181,6],[330,190,9],[113,221,5],[262,232,4]])scene+=gem(x,y,r);
+ const cells=[];
+ for(let u=0;u<7;u++)for(let v=0;v<7;v++){
+  if(Math.abs(u-3)+Math.abs(v-3)<6)cells.push([u,v]);
+ }
+ cells.sort(([u,v],[a,b])=>u+v-a-b);
+ for(const [u,v] of cells){
+  const k=(u*23+v*13)%5;
+  scene+=cube(u,v,-1.45-k*.17,1,1,1+k*.17,rock);
+  scene+=cube(u,v,-.45,1,1,.45,[['#74c77c','#84ce78','#8bd47b','#7bce7e','#92d87c'][k],grass[1],grass[2]]);
+ }
+ for(const [u,v] of cells){
+  if(u>=2&&u<=4&&v>=2&&v<=4){
+   scene+=cube(u+.02,v+.02,0,.96,.96,.19,stone);
+   scene+=rect(u+.055,v+.055,.195,.89,.89,'#8eacb4');
+  }else if((u+2*v)%4===0){
+   const [x,y]=point(u+.5,v+.5);
+   scene+='<path fill="#398a5e" d="M'+x+' '+y+'l-6-5 5 1 2-6 1 6 6-2-4 6Z"/><circle fill="#fff290" cx="'+(x+2)+'" cy="'+(y-6)+'" r="2.1"/>';
+  }
+ }
+ for(const [u,v,s] of [[.1,2.4,.85],[1.3,1,1.1],[3.6,.1,.76],[.24,4.7,.6]]){
+  scene+=cube(u+.28,v+.28,0,.36,.36,1.3*s,wood);
+  for(let i=0;i<3;i++){
+   const w=s*(1.22-.32*i);
+   scene+=cube(u+.46-w/2,v+.46-w/2,(.74+i*.51)*s,w,w,.67*s,[['#38b788','#56cd90','#93e897'][i],'#128174','#115864']);
+  }
+ }
+ for(const [u,v] of [[5,.85],[1.7,5.55],[5.6,5.7]]){
+  const [x,y]=point(u+.5,v+.5);
+  scene+=gem(x,y-10,9)+gem(x-8,y-5,5);
+ }
+ const logs=[[5,2],[5,4]],posts=[[2,2],[2,4],[4,2],[4,4]];
+ const roof=cells.filter(([u,v])=>u>=2&&u<=4&&v>=2&&v<=4);
+ let focus=null;
+ logs.forEach(([u,v],i)=>{
+  if(i<n)return;
+  scene+=cube(u,v,0,1,1,1,wood)+rect(u+.14,v+.14,1,.72,.72,'#b37540')+rect(u+.21,v+.21,1,.58,.58,'#ffce87')+rect(u+.37,v+.37,1,.26,.26,'#ce8645');
+  for(const a of [.13,.59,.79])scene+=cube(u+a,v+1,.07,.07,.005,.72,['#69352e','#904733','#633033']);
+  if(i===n)focus=point(u+.5,v+.5,1);
+ });
+ posts.forEach(([u,v],i)=>{
+  if(n<=5+i){
+   if(phase===3)scene+=rect(u+.1,v+.1,.205,.8,.8,i===n-5?'#fff79d':'#5d8195');
+   if(i===n-5)focus=point(u+.5,v+.5,.2);
+   return;
+  }
+  scene+=cube(u+.16,v+.16,.19,.68,.68,.23,stone);
+  scene+=cube(u+.22,v+.22,.42,.56,.56,1.29,board);
+  scene+=cube(u+.16,v+.16,1.61,.68,.68,.23,wood);
+ });
+ if(n>=9){
+  for(const v of [2.2,4.2])scene+=cube(2.16,v,1.8,2.68,.56,.22,board);
+  for(const u of [2.2,4.2])scene+=cube(u,2.2,1.8,.56,2.56,.22,board);
+  roof.forEach(([u,v],i)=>{
+   if(i<n-10)scene+=cube(u-.025,v-.025,2.02,1.05,1.05,.51,leaves);
+   else if(i===n-10){
+    scene+=rect(u,v,2.03,1,1,'#fff6ac');focus=point(u+.5,v+.5,2.03);
+   }
+  });
+ }
+ if(built){
+  scene+=cube(2.5,2.5,2.53,2,2,.34,leaves)+cube(3,3,2.87,1,1,.19,wood);
+  scene+=gem(190,55,14);
+  for(const x of [167,213])scene+='<circle cx="'+x+'" cy="135" r="24" fill="url(#sparkHalo)"/><rect x="'+(x-4)+'" y="130" width="8" height="11" rx="2" fill="#ffe499"/>';
+ }
+ if(focus){
+  const [x,y]=focus;
+  scene+='<g transform="translate('+x+' '+y+')"><path d="M0-14L28 0 0 14-28 0Z" fill="none" stroke="#fff6a1" stroke-width="2.5"/><path class="sparkBuddy" fill="#fff59a" stroke="#6b4c27" d="M-6-28H6V-19H11L0-9-11-19H-6Z"/><rect data-island-hit="" x="-29" y="-30" width="58" height="56" fill="transparent"/></g>';
+ }
+ scene+='<g transform="translate(316 52) scale(1.34)">'+sparkSprite()+'</g>';
+ return scene+'</svg>';
+}
+function sparkLink(){
+ const n=sparkStep;
+ const label=n===SPARK_END?'Zobacz ukończoną wyspę':n?'Wznów samouczek · '+sparkChapter(n)+' z 5':'Samouczek · 5 krótkich zadań';
+ return `<button id="sparkStart"><svg viewBox="-25 -25 50 50" width="56" height="56" aria-hidden="true"><defs><radialGradient id="sparkHalo"><stop stop-color="#ffdc72"/><stop offset="1" stop-color="#ffb32f" stop-opacity="0"/></radialGradient></defs>${sparkSprite()}</svg><span>Wyspa Iskry<small>${label}</small></span><b>›</b></button>`;
+}
+function sparkPlay(){
+ if(!localOnly())return;
+ resetControls();
+ const n=sparkStep,chapter=sparkChapter(n),done=n===SPARK_END;
+ const titles=['','Zbierz drewno','Wytwórz deski','Postaw podpory','Zbuduj dach','Obroń kryształ'];
+ const picked=n===4||n===9;
+ const building=n>=5&&n<19&&!picked;
+ const match=n>=19&&!done;
+ const target=[1,2,0][n-19];
+ const hint=n===0?'Iskra wskazuje pień. Dotknij go lub naciśnij KOP, żeby zebrać drewno.':
+  n===1?'Zbierz drugi pień. W grze celujesz, przesuwając palcem po prawej stronie ekranu.':
+  n===2?'Drewno jest już w plecaku. Otwórz warsztat, żeby zrobić deski.':
+  n===3?'Z dwóch kawałków drewna zrobisz cztery deski. Wybierz przepis.':
+  n===4?'Czas na schronienie. Wybierz deski na pasku materiałów.':
+  n<9?'Dotknij oznaczonego pola lub naciśnij BUDUJ. Każda podpora kosztuje jedną deskę.':
+  n===9?'Podpory gotowe! Wybierz liście z zapasu Iskry na zielony dach.':
+  n<19?'Ułóż dach z liści. Dotykaj pól pod strzałką lub użyj przycisku BUDUJ.':
+  match?'Dotknij runy pasującej do znaku. Tu ćwiczysz bez limitu czasu.':
+  'W pokoju online znajdziesz wyprawę w Przygodach. Wybierz Serce BLOKORII i odbij dziewięć ataków.';
+ const action=n<2?'KOP':n===2?'Warsztat':n===3?'Wytwórz 4 deski':'BUDUJ';
+ const count=n<2?n+' / 2':n<4?'2 → 4':n<9?Math.max(0,n-5)+' / 4':n<19?Math.max(0,n-10)+' / 9':(n-19)+' / 3';
+ const material=n<9?'Deski':'Liście';
+ const stash=n<2?'🪵 Drewno  ·  '+n:n<4?'🪵 2 drewna   →   🟧 4 deski':building?(n<9?'🟧 Deski  ·  '+(9-n):'🍃 Liście  ·  '+(19-n)):'';
+ let buttons='';
+ if(done)buttons='<button class="sparkAction" id="sparkTrip">Przejdź do gry online ›</button><button class="sparkQuiet" id="sparkSolo">Zagraj solo</button>';
+ else if(match)buttons='<div id="sparkRunes">'+runeNames.map((name,i)=>'<button data-practice="'+i+'">'+runeIcon(i)+name+'</button>').join('')+'</div>';
+ else if(picked)buttons='<div id="sparkSlots"><button data-pick="Deski">🟧 Deski · '+(n===4?4:0)+'</button><button data-pick="Liście">🍃 Liście · 9</button></div>';
+ else buttons='<div class="sparkTools"><span>'+stash+'</span><button class="sparkAction" id="sparkNext">'+action+'</button></div>';
+ open(`<section id="sparkCard" data-step="${n}">
+ <header><span>✦ &nbsp; WYSPA ISKRY</span><button id="sparkPause">${done?'Menu':'Przerwij'}</button></header>
+ <div class="sparkView">${sparkScene(n)}${match?'<div id="sparkSign" aria-label="Znak '+runeNames[target]+'">'+runeIcon(target)+' '+runeNames[target]+'</div>':''}</div>
+ <div class="sparkBody">
+ <div class="sparkBars" aria-hidden="true">${[1,2,3,4,5].map(i=>'<i class="'+(done||i<chapter?'past':chapter===i?'current':'')+'"></i>').join('')}</div>
+ <div class="sparkInfo"><span>${done?'WYSPA UKOŃCZONA':'ZADANIE '+chapter+' Z 5'}</span><b>${count}</b></div>
+ <h2>${done?'Iskra jest bezpieczna!':titles[chapter]}</h2>
+ <p id="sparkHint" role="status">${hint}</p>
+ ${buttons}
+ <div class="sparkFooter"><small>${!sparkSaved?'Postęp tylko do zamknięcia gry':done?'Trening offline':'Trening · osobny zapis'}</small>
+ <button id="sparkSkip">${done?'Powtórz':'Pomiń i graj solo'}</button></div></div></section>`);
+ function advance(next=n+1){
+  if(!localOnly()||overlay.hidden||sparkStep!==n)return;
+  sparkStep=next;
+  try{localStorage.setItem(SPARK_KEY,String(next));sparkSaved=true}catch{sparkSaved=false}
+  sparkPlay();
+  if(keyboard)panel.querySelector('#sparkNext,[data-pick],[data-practice],#sparkTrip')?.focus({preventScroll:true});
+ }
+ let keyboard=false;
+ $('#sparkCard').onkeydown=()=>{keyboard=true};
+ $('#sparkPause').onclick=()=>menu(!hadSave);
+ $('#sparkSkip').onclick=()=>done?advance(0):close();
+ if(done){
+  $('#sparkSolo').onclick=close;
+  $('#sparkTrip').onclick=()=>{
+   onlineMenu();
+   $('#onlineHint').textContent='Po wejściu do pokoju otworzę dla Ciebie Serce BLOKORII. Ty zdecydujesz, kiedy rozpocząć obronę.';
+   $('#onlineCreate').dataset.fromIsland='yes';
+  };
+ }else if(match){
+  for(const b of panel.querySelectorAll('[data-practice]'))b.onclick=()=>{
+   if(Number(b.dataset.practice)===target)advance();
+   else $('#sparkHint').textContent='To inny znak. Poszukaj runy „'+runeNames[target]+'”. Spróbuj jeszcze raz.';
+  };
+ }else if(picked){
+  for(const b of panel.querySelectorAll('[data-pick]'))b.onclick=()=>{
+   if(b.dataset.pick===material)advance();
+   else $('#sparkHint').textContent='Teraz wybierz materiał „'+material+'”.';
+  };
+ }else{
+  $('#sparkNext').onclick=()=>advance();
+  const spot=panel.querySelector('[data-island-hit]');
+  if(spot)spot.onclick=()=>advance();
+ }
+}
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
  if(!localOnly())return;
+ $('#sparkStart').onclick=sparkPlay;
  soloWarning(soloProblem);
  $('#soloCopies').onclick=copyMenu;
  $('#exportSave').onclick=exportSave;
@@ -2528,6 +2777,11 @@ function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.
  if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
 function frame(t){
+ if(!overlay.hidden&&$('#sparkCard')){
+  lastTime=t;
+  requestAnimationFrame(frame);
+  return;
+ }
  // The rune panel pauses the world. Keep its last rendered frame so that
  // the 3D terrain cannot delay taps or the two-dimensional clock.
  const runes=!overlay.hidden&&online.active&&online.heart?.phase==='playing'&&$('#heartCard');
@@ -2573,7 +2827,11 @@ canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerI
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
-window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(!overlay.hidden&&$('#sparkCard')){
+ if(e.code==='Escape'){e.preventDefault();menu(!hadSave)}
+ return;
+}
+if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 

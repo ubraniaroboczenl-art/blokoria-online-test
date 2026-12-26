@@ -79,6 +79,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Serce BLOKORII · LAB 12](SERCE-BLOKORII.md). Wspólna obrona obozu przed Mgłowcem, trzy runy, osłona odnawiana dzięki współpracy i zapisywany w pokoju portal do Kryształowej Doliny.
 - [x] [Kryształogrzyw · LAB 13](KRYSZTALOGRZYW.md). Próba w Dolinie, wspólne zatrzymanie ryku i korona strażnika zapisana w pokoju.
 - [x] [Wyprawa przy słabszym połączeniu · LAB 14](WYPRAWA-LAB-14.md). Czas na automatyczny powrót, zegary uwzględniające opóźnienie oraz tarcza w miejscu ataku.
+- [x] [Wyspa Iskry · LAB 15](WYSPA-ISKRY.md). Pięć opcjonalnych ćwiczeń offline z osobnym zapisem oraz przejście do obrony Serca po wyborze pokoju.
 - [ ] Sprawdzić rytm trzech fal na telefonach i przy większych opóźnieniach. Rozwijać własne krainy, postacie i stworzenia. Przed premierą sprawdzić nazwę oraz pochodzenie i licencje zasobów.
 - [x] [Kompas wyprawy](ACCOUNT-BACKUP-2.0.md#kompas-wyprawy) prowadzi od portalu w lesie lub z aktualnego miejsca do potwora. Uwzględnia widoczność celu, wysokość terenu i zasięg ciosu. Po zaliczeniu walki przez drużynę wskazówka znika. Obrót kamerą za pomocą myszy nie rozpoczyna już kopania.
 - [ ] Ocenić trudność wyprawy z dwiema i czterema osobami na telefonach oraz sprawdzić, czy początkujący trafiają z portalu w lesie do goblina.

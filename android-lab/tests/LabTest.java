@@ -79,6 +79,15 @@ public final class LabTest extends Instrumentation {
                 check("in-place update", "typeof window.BlokoriaCombat.moveAvatar==='function' && document.getElementById('soloCopies') && document.getElementById('resetWorld') && localStorage.ciPriorWorld", 12);
                 check("saved solo world after update", "JSON.parse(localStorage.ciPriorWorld).w===JSON.parse(localStorage.blokoria_save_v1).w && JSON.parse(localStorage.blokoria_save_v1).inv[8]===4 && JSON.parse(localStorage.blokoria_save_v1).coins===26 && JSON.parse(localStorage.blokoria_save_v1).xp===4", 8);
                 check("identity survived installation", "localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
+                click("sparkStart");
+                check("offline island", "document.getElementById('sparkCard').dataset.step==='0' && document.getElementById('sparkArt')", 8);
+                click("sparkNext");
+                check("first log saved", "localStorage.blokoria_island_v1==='1'", 8);
+                runOnMainSync(app::onBackPressed);
+                check("back from island", "document.getElementById('sparkStart').innerText.includes('Wznów')", 8);
+                click("sparkStart");
+                check("continue practice", "document.getElementById('sparkCard').dataset.step==='1'", 8);
+                click("sparkPause");
                 click("soloCopies");
                 check("solo inventory in memory", "document.getElementById('soloPanel').innerText.includes('26') && document.getElementById('soloPanel').innerText.includes('4 XP')", 8);
                 click("copyBack");
@@ -100,6 +109,7 @@ public final class LabTest extends Instrumentation {
                 SystemClock.sleep(7500);
             } else {
                 check("solo reload from disk", "localStorage.getItem('blokoria_save_v1')", 8);
+                check("practice survived app restart", "localStorage.blokoria_island_v1==='1'", 8);
                 check("world restored", "document.getElementById('resetWorld')", 8);
                 // Only the existing synthetic CI profile and room from live-persistence-test.mjs.
                 check("retained online identity", "localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 6);
