@@ -103,7 +103,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Przed wysłaniem do Google Play potwierdzić docelowy identyfikator aplikacji, bezpieczną kopię klucza przesyłania, konfigurację Play App Signing i wymagania konta. Przygotować zamknięty test.
 - [ ] Wersja iOS, zgodność z App Store.
 - [x] Informacje „Prywatność i zapisy” w menu oraz przed wejściem online. Android 2.0-lab.3 i wersja przeglądarkowa. Pomijanie pustych wywołań rysowania postaci.
-- [ ] Przed publikacją przygotować usuwanie profilu z serwera z zachowaniem praw innych graczy, zasady retencji i weryfikację właściciela bez przesyłania kluczy do obsługi.
+- [x] [Usuwanie postaci online](ACCOUNT-BACKUP-2.0.md#usuwanie-postaci-online-w-lab) z aktywnej bazy w menu pokoju i z osobnej strony. Android 2.0-lab.5 i przeglądarka. Weryfikacja aktywnej sesji lub klucza ratunkowego, potwierdzenie jednorazowe, wylogowanie urządzeń, utrzymanie świata i praw innych graczy.
+- [ ] Ustalić retencję kopii i logów oraz procedurę, która po odtworzeniu starszej kopii zapobiegnie przywróceniu usuniętych profili. Zapewnić kontakt w przypadku utraty dostępu i klucza.
 - [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.

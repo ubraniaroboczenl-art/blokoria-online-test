@@ -9,6 +9,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
 const healing=require('./camp-healing.js');
 const recovery=require('./recovery');
+const removal=require('./erase-profile');
 const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
@@ -37,10 +38,14 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/','/index.html','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/','/index.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test'})); }
+ if(pathname==='/usun-postac.html'){
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' wss://blokoria-2-0-lab.onrender.com ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  res.setHeader('Referrer-Policy','no-referrer');
+ }
  if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
  const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
  if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
@@ -97,12 +102,16 @@ async function enter(ws,room,nick,token,expectedTag){
  do{
   revision=identityRevision;
   key=await principalFor(token);
+  if(expectedTag!==undefined&&key&&roomStore.canResume&&!await roomStore.canResume(key)){
+   ws.close(4001,'Sesja wygasła');return false;
+  }
   progress=key?await roomStore.progressFor(key):null;
  }while(revision!==identityRevision);
  if(ws.readyState!==WebSocket.OPEN||ws.room)return false;
  // A private consistency check, never a credential. Resolve the device first,
  // even when resuming. Recovery may have changed its owner while offline.
- const resumeTag=key?guestKey('resume-v1:'+room.code+':'+guestKey(token)+':'+key):null;
+ const epoch=key&&roomStore.sessionEpoch?.(key);
+ const resumeTag=key?guestKey('resume-v1:'+room.code+':'+guestKey(token)+':'+key+(epoch?':'+epoch:'')):null;
  if(expectedTag!==undefined&&(!resumeTag||expectedTag!==resumeTag)){
   ws.close(4001,'Zmiana postaci');return false;
  }
@@ -119,7 +128,7 @@ async function enter(ws,room,nick,token,expectedTag){
  movement.relocate(ws,20.5,20.5);
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
+ send(ws,{type:'welcome',saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
@@ -180,6 +189,65 @@ async function joinSavedRoom(ws,m){
  }
 }
 
+// The LAB has one active server. Wait for in-flight room loads, device
+// reassignments and profile creation before admitting a deletion. No identity
+// operation can load a stale snapshot until the database and RAM agree.
+let identityWork=0,removing=null;
+function track(promise){
+ identityWork++;
+ return promise.finally(()=>{identityWork--});
+}
+function finishRemoval(key){
+ identityRevision++;
+ for(const peer of wss.clients){
+  if(peer.guestKey!==key||!peer.room)continue;
+  leave(peer);
+  peer.pendingRemoval=null;
+  peer.pendingRecovery=null;
+  peer.profile=null;peer.guestKey=null;
+  send(peer,{type:'profile_erased'});
+  peer.close(4003,'Usunięto postać');
+ }
+ for(const room of ROOMS.values()){
+  removal.forget(room,key);
+  if(room.members.size){broadcastPlots(room);mission.sync(room,send)}
+ }
+}
+function deletion(ws,m,now){
+ const refuse=(busy=false)=>send(ws,{type:'erase_failed',busy});
+ if(m.type==='erase_cancel'){ws.pendingRemoval=null;return}
+ if(!roomStore.eraseProfile||ws.connecting||ws.removalCheck||removing)return refuse(true);
+ if(m.type==='erase_prepare'){
+  ws.pendingRemoval=null;
+  if(now-(ws.lastRemoval||0)<1000)return refuse(true);
+  ws.lastRemoval=now;
+  const prepare=(key,room,proof)=>{
+   if(!key||key===removal.probe||ws.readyState!==WebSocket.OPEN)return refuse();
+   const nonce=randomBytes(16).toString('hex');
+   ws.pendingRemoval={...proof,key,nonce,until:Date.now()+120000};
+   send(ws,{type:'erase_ready',nonce,room});
+  };
+  if(ws.room)return prepare(ws.guestKey,ws.room.code,{device:ws.deviceKey});
+  const hash=recovery.digest(m.recoveryKey);
+  if(!hash||++ws.linkAttempts>3)return refuse();
+  ws.removalCheck=true;
+  void roomStore.fromRecovery(hash).then(row=>prepare(row?.principal_key,row?.room_code,{hash}))
+   .catch(()=>refuse(true)).finally(()=>{ws.removalCheck=false});
+  return;
+ }
+ const proof=ws.pendingRemoval;
+ ws.pendingRemoval=null;
+ if(!proof||proof.nonce!==m.nonce||now>=proof.until||m.confirm!=='USUN')return refuse();
+ if(proof.hash?ws.room:(!ws.room||ws.guestKey!==proof.key||ws.deviceKey!==proof.device))return refuse();
+ if(identityWork||roomStore.delayed)return refuse(true);
+ const external=!!proof.hash;
+ removing=roomStore.eraseProfile(proof,()=>finishRemoval(proof.key))
+  .then(ok=>{
+   if(!ok)return refuse();
+   if(external)send(ws,{type:'profile_erased'});
+  }).catch(()=>refuse(true)).finally(()=>{removing=null});
+}
+
 wss.on('connection',ws=>{
  ws.room=null;ws.pid=null;ws.rate={t:Date.now(),n:0};ws.isAlive=true;
  ws.linkAttempts=0;ws.lastLinkIssue=0;
@@ -190,6 +258,9 @@ wss.on('connection',ws=>{
   let m;try{m=JSON.parse(buffer.toString())}catch{return}
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
   if(ws.readyState!==WebSocket.OPEN)return;
+  if(['erase_prepare','erase_confirm','erase_cancel'].includes(m.type))return deletion(ws,m,now);
+  if((removing||ws.removalCheck)&&['create','join','link_redeem','link_issue','recovery_redeem','recovery_prepare','recovery_activate'].includes(m.type))
+   return fail(ws,'Trwa aktualizacja danych. Spróbuj za chwilę.');
   if(ws.connecting&&['create','join','link_redeem','recovery_redeem'].includes(m.type))return;
   if((m.type==='join'||m.type==='create')&&!ws.room)ws.compact=m.compact===true;
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
@@ -210,7 +281,7 @@ wss.on('connection',ws=>{
     const pending=ws.pendingRecovery;
     ws.pendingRecovery=null;
     if(!pending||now>pending.until||recovery.digest(m.code)!==pending.hash)return refuse();
-    void roomStore.activateRecovery(ws.deviceKey,ws.guestKey,pending.hash,ws.room.code)
+    void track(roomStore.activateRecovery(ws.deviceKey,ws.guestKey,pending.hash,ws.room.code))
      .then(result=>result.ok?send(ws,{type:'recovery_active'}):refuse()).catch(refuse);
    }
    return;
@@ -220,7 +291,7 @@ wss.on('connection',ws=>{
    if(!ws.room||!ws.guestKey)return fail(ws,'Najpierw wejdź do swojego pokoju online');
    if(now-ws.lastLinkIssue<20000)return fail(ws,'Kolejny kod za kilka sekund');
    ws.lastLinkIssue=now;
-   void roomStore.issueDeviceLink(ws.guestKey,ws.deviceKey).then(link=>{
+   void track(roomStore.issueDeviceLink(ws.guestKey,ws.deviceKey)).then(link=>{
     if(ws.readyState===WebSocket.OPEN&&link)send(ws,{type:'link_code',...link});
    }).catch(()=>fail(ws,'Nie udało się utworzyć kodu przeniesienia'));
    return;
@@ -243,7 +314,7 @@ wss.on('connection',ws=>{
    ws.connecting=true;
    bindingDevices.add(device);
    const redeem=recovering?roomStore.recoverAvatar:roomStore.redeemDeviceLink;
-   void redeem(m.code,device).then(result=>{
+   void track(redeem(m.code,device)).then(result=>{
     if(!result.ok)return rejected(result.reason);
     identityRevision++;
     if(recovering){
@@ -265,7 +336,7 @@ wss.on('connection',ws=>{
    // Older clients still send a world. Never use client terrain or seed.
    if(roomStore.reserveRoom){
     ws.connecting=true;
-    void createSavedRoom(ws,m).finally(()=>{ws.connecting=false});
+    void track(createSavedRoom(ws,m)).finally(()=>{ws.connecting=false});
     return;
    }
    ws.connecting=true;
@@ -283,7 +354,7 @@ wss.on('connection',ws=>{
   if(m.type==='join'&&!ws.room){
    if(roomStore.findRoom){
     ws.connecting=true;
-    void joinSavedRoom(ws,m).finally(()=>{ws.connecting=false});
+    void track(joinSavedRoom(ws,m)).finally(()=>{ws.connecting=false});
     return;
    }
    const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
@@ -485,7 +556,7 @@ async function stop(signal){
  clearInterval(adventureInterval);clearInterval(storageInterval);
  console.log('[server] '+signal+' – flushing LAB snapshots');
  setTimeout(()=>process.exit(1),10000).unref();
- try{await roomStore.flush(ROOMS.values())}
+ try{if(removing)await removing;await roomStore.flush(ROOMS.values())}
  catch{console.error('[room-storage] final flush failed');process.exitCode=1}
  for(const client of wss.clients)client.terminate();
  server.close(()=>process.exit(process.exitCode||0));

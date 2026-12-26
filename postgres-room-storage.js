@@ -2,6 +2,7 @@
 // Postgres adapter for BLOKORIA 2.0 LAB. Enabled ONLY when BLOKORIA_DATABASE_URL
 // is set. Do not log the connection URL or store raw guest tokens.
 const playerProgress=require('./player-progress');
+const removal=require('./erase-profile');
 const {Pool}=require('pg');
 const {sanitizeProfile}=require('./room-storage.js');
 const protection=require('./block-protection.js');
@@ -68,6 +69,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    'code_hash CHAR(64) PRIMARY KEY, principal_key CHAR(64) NOT NULL, expires_at BIGINT NOT NULL)');
   await pool.query(recovery.schema);
   await pool.query(playerProgress.schema);
+  await pool.query("ALTER TABLE blokoria_player_progress ADD COLUMN IF NOT EXISTS session_epoch TEXT NOT NULL DEFAULT ''");
   await pool.query('CREATE INDEX IF NOT EXISTS blokoria_link_codes_expiry_idx ON blokoria_link_codes(expires_at)');
   const {rows}=await pool.query('SELECT code FROM blokoria_room_saves');
   for(const row of rows)if(ROOM_CODE.test(row.code.trim()))knownCodes.add(row.code.trim());
@@ -142,7 +144,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   onDelay(value);
  }
  function arm(delay=300){
-  if(timer||writing||closing||!pending.size)return;
+  if(timer||writing||closing||deleting||!pending.size)return;
   timer=setTimeout(()=>{
    timer=null;
    void save().then(()=>arm(),()=>arm(1500));
@@ -197,6 +199,27 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   }).finally(()=>{clearTimeout(slow);writing=null});
   return writing;
  }
+ // Serialize deletion with the ordinary snapshot writer. Live edits by other
+ // players stay queued and are serialized from sanitized objects on release.
+ let deleting=false;
+ async function eraseProfile(proof,apply){
+  if(deleting||closing||delayed)return false;
+  deleting=true;
+  clearTimeout(timer);timer=null;
+  try{
+   if(writing)await writing;
+   if(pending.size)await save();
+   if(!await removal.erase(pool,proof,report))return false;
+   apply();
+   changedKeys.delete(proof.key);
+   players.forget(proof.key);
+   return true;
+  }finally{
+   deleting=false;
+   if(!unconfirmed&&!pending.size)report(false);
+   arm();
+  }
+ }
  async function flush(rooms){
   for(const room of rooms)if(room.members.size)schedule(room);
   closing=true;
@@ -216,6 +239,8 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
  }
  return {enabled:true,mode:'postgres',get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
   hasCode:code=>knownCodes.has(code),schedule,flush,
+  sessionEpoch:players.epoch,eraseProfile,fromRecovery:hash=>removal.fromRecovery(pool,hash),
+  canResume:async key=>(await pool.query('SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1',[key])).rowCount>0,
   resolveDeviceKey,issueDeviceLink,redeemDeviceLink,...recovery.createRecovery(pool)};
 }
 module.exports={createPostgresRoomStore};

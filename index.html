@@ -80,6 +80,15 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .team-guide span{font-size:13px;font-weight:650;color:#ffdf91;display:block;line-height:1.6}
 .target.active-fight{background:linear-gradient(100deg,#123d3df5,#102739f5);border:1px solid #83efd998;color:#ffebba;font-weight:700;font-size:12px;padding:7px 12px}
 .target.active-fight.credited{border-color:#9ef9c3;color:#b1ffda}
+#erasePanel .erase-info{padding:14px;background:#57242d55;border:1px solid #fc9a8966;border-radius:14px;text-align:left;color:#ffb7a7}
+#erasePanel .erase-info p{margin:5px 0 0}
+#erasePanel .note{font-size:13px!important}
+#eraseWord{max-width:185px;margin:9px auto;text-align:center;letter-spacing:5px;text-transform:uppercase}
+#eraseStatus{font-size:13px}
+#erasePanel button{min-height:44px;margin:5px 2px}
+#eraseStart{margin-top:16px;background:none;border-color:transparent;color:#ffc1b4;text-decoration:underline;text-underline-offset:4px}
+#confirmErase{background:#a52e40;border-color:#ffab97;color:white}
+#confirmErase:disabled{background:#263545;color:#abbcc9;border-color:#4b6170;cursor:default}
 .data-guide{margin:14px 0;border:1px solid #65cfbf60;background:#0a2335;border-radius:14px;text-align:left;overflow:hidden}
 .data-guide summary{display:flex;align-items:center;gap:10px;padding:12px;min-height:48px;color:#c3fff2;font-size:15px;font-weight:700;cursor:pointer;list-style:none}
 .data-guide summary::-webkit-details-marker{display:none}
@@ -678,7 +687,7 @@ function dataGuide(){
  <p>Gracze w pokoju widzą m.in. Twój pseudonim, postać i budowle. Pseudonim może zostać przy działce po wyjściu. Kod pokoju dawaj tylko zaufanym osobom.</p></section>
  <section class="protect"><h3>Zanim wyczyścisz dane</h3>
  <p>W pokoju zapisz klucz ratunkowy i kod pokoju. Klucz zachowaj dla siebie. Po wyczyszczeniu danych możesz stracić dostęp do postaci.</p>
- <p>Wyczyszczenie urządzenia nie usuwa profilu z serwera. W tej wersji nie ma jeszcze opcji usunięcia profilu online.</p></section>
+ <p>Wyczyszczenie urządzenia nie usuwa profilu z serwera. Aby usunąć profil, wejdź do swojego pokoju i wybierz w jego menu „Usuń postać online”.</p></section>
  </details>`;
 }
 function onlineMenu(){
@@ -695,7 +704,7 @@ function onlineMenu(){
   <p>Ciosy zatrzymują się na ścianach i pniach. Przez liście możesz walczyć.</p></details>
   <div class="room-actions"><button class="primary" id="onlineBack">WRÓĆ DO GRY ▶</button>
   <button class="secondary" id="switchRoom">Zmień pokój</button></div>
-  <button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button>${online.recoveryAvailable?'<button class="secondary" id="setupRescue" style="margin-top:12px">🔑 Zapisz klucz ratunkowy</button>':''}<button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`
+  <button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button>${online.recoveryAvailable?'<button class="secondary" id="setupRescue" style="margin-top:12px">🔑 Zapisz klucz ratunkowy</button>':''}<button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>${online.eraseAvailable?'<button class="secondary" id="eraseStart">Usuń postać online</button>':''}`:`
   <h2 style="margin-top:12px">🌍 Wspólna kraina</h2>
   <p id="onlineHint">Jedna postać we wszystkich pokojach online. Postępy z gry solo zapisują się oddzielnie.</p>
   <div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i opłat</div></div>
@@ -707,6 +716,7 @@ function onlineMenu(){
   updateOnlineProfile();
   $('#switchRoom').onclick=switchRoom;
  }
+ if($('#eraseStart'))$('#eraseStart').onclick=eraseForm;
  if($('#setupRescue'))$('#setupRescue').onclick=()=>emitOnline({type:'recovery_prepare'});
  if($('#rescueStart'))$('#rescueStart').onclick=rescueForm;
  const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
@@ -723,6 +733,65 @@ function getGuestToken(){
   const token=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   localStorage.setItem(key,token);return token;
  }catch{return null}
+}
+let eraseTimer,eraseSent=false;
+function eraseDisconnected(){
+ clearTimeout(eraseTimer);
+ eraseSent=false;
+ detachSocket();reconnect.locked=true;
+ returnPanel('Brak potwierdzenia','Nie wiadomo, czy serwer zakończył usuwanie. Gra nie ponowi operacji. Sprawdź stan postaci przed kolejną próbą.',false);
+}
+function profileErased(){
+ clearTimeout(eraseTimer);eraseSent=false;
+ try{
+  if(localStorage.getItem('blokoria_lab_guest_token_v1')===reconnect.token)
+   localStorage.removeItem('blokoria_lab_guest_token_v1');
+  sessionStorage.removeItem(roomSwitchKey);
+ }catch{}
+ detachSocket();reconnect.locked=true;reconnect.tag=null;reconnect.token=null;
+ resetControls();online.peers.clear();adventure.profiles.clear();plotState=null;
+ returnPanel('Postać online usunięta','Profil i klucze usunięto z aktywnej bazy we wszystkich pokojach. Budowle pozostały na mapie. Zapis solo jest bez zmian.',false);
+}
+function eraseForm(){
+ open(`<div id="erasePanel"><div class="tag">BLOKORIA LAB · WSZYSTKIE POKOJE</div>
+ <h2>Usunąć postać online?</h2>
+ <p><b>${safeHTML(online.nick)}</b> · aktualny pokój ${safeHTML(online.code)}</p>
+ <div class="erase-info"><b>Utracisz na stałe</b>
+ <p>Postęp, monety, ekwipunek, działki i uprawnienia. Wylogujemy wszystkie urządzenia. Kody i klucz ratunkowy przestaną działać.</p></div>
+ <p>Twoje bloki zostaną bez przypisania do Ciebie. Twoje działki wrócą do wspólnego użytku. Zapis solo i pliki na telefonie zostaną bez zmian.</p>
+ <p class="note">Usunięcie dotyczy aktywnej bazy. Starsze kopie zapasowe mogą jeszcze zawierać dane. Tej decyzji nie możesz cofnąć.</p>
+ <label for="eraseWord">Aby potwierdzić, wpisz <b>USUN</b></label>
+ <input id="eraseWord" class="rescue-key" autocomplete="off" autocapitalize="characters" maxlength="4" spellcheck="false" disabled>
+ <p id="eraseStatus" role="status">Sprawdzam połączenie…</p>
+ <button class="secondary" id="cancelErase">Anuluj</button>
+ <button class="secondary" id="confirmErase" disabled>Usuń postać na zawsze</button></div>`);
+ $('#cancelErase').onclick=()=>{
+  clearTimeout(eraseTimer);emitOnline({type:'erase_cancel'});onlineMenu();
+ };
+ if(!emitOnline({type:'erase_prepare'}))return eraseRejected(true);
+ eraseTimer=setTimeout(()=>eraseRejected(true),15000);
+}
+function eraseRejected(busy){
+ if(!$('#erasePanel'))return;
+ clearTimeout(eraseTimer);eraseSent=false;
+ rescueMessage('Nie usunięto postaci',busy?'Serwer jest zajęty. Spróbuj ponownie za chwilę.':'Potwierdzenie wygasło lub jest nieprawidłowe. Zacznij od początku.');
+}
+function eraseReady(m){
+ if(!$('#erasePanel')||eraseSent||m.room!==online.code||!/^[a-f0-9]{32}$/.test(m.nonce))return;
+ clearTimeout(eraseTimer);
+ eraseTimer=setTimeout(()=>eraseRejected(false),120000);
+ const field=$('#eraseWord'),confirmButton=$('#confirmErase');
+ $('#eraseStatus').textContent='Masz 2 minuty na potwierdzenie.';
+ field.disabled=false;
+ field.oninput=()=>{confirmButton.disabled=field.value.toUpperCase()!=='USUN'};
+ confirmButton.onclick=()=>{
+  if(eraseSent||field.value.toUpperCase()!=='USUN')return;
+  clearTimeout(eraseTimer);
+  if(!emitOnline({type:'erase_confirm',nonce:m.nonce,confirm:field.value.toUpperCase()}))return eraseRejected(true);
+  eraseSent=true;field.disabled=confirmButton.disabled=$('#cancelErase').disabled=true;
+  $('#eraseStatus').textContent='Czekam na wynik usuwania…';
+  eraseTimer=setTimeout(eraseDisconnected,30000);
+ };
 }
 function showRescueKey(code){
  if(!online.active||!/^([A-F0-9]{4}-){7}[A-F0-9]{4}$/.test(code))return;
@@ -878,12 +947,15 @@ function scheduleReturn(reason=''){
  if(!document.hidden)reconnect.timer=setTimeout(tryReturn,delay*1000);
 }
 function connectionLost(code,reason){
+ if(code===4003)return profileErased();
+ if(eraseSent)return eraseDisconnected();
+ clearTimeout(eraseTimer);
  detachSocket();
  reconnect.locked=true;
  resetControls();
  online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
  onlineLabel();
- if(code===4001)return returnPanel('Dostęp do postaci wygasł','Postać została odzyskana na innym urządzeniu. Zapis solo pozostaje na miejscu.',false);
+ if(code===4001)return returnPanel('Dostęp do postaci wygasł','Postać odzyskano na innym urządzeniu lub poprzednia sesja wygasła. Zapis solo pozostaje na miejscu.',false);
  if(code===1008)return returnPanel('Sesja zakończona','Serwer przerwał sesję. Wróć do menu.',false);
  if(!reconnect.tag||!reconnect.token)return returnPanel('Połączenie przerwane','Brak danych do bezpiecznego powrotu. Wejdź do pokoju ponownie z menu.',false);
  scheduleReturn(reason);
@@ -1114,12 +1186,15 @@ function startRoomSocket(mode,nick,code,resuming){
     online.wasOnline=true;
    }
    gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
-   online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.eraseAvailable=m.eraseAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
    if(!resuming){close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!')}
    break}
+  case 'erase_ready':eraseReady(m);break;
+  case 'erase_failed':eraseRejected(m.busy);break;
+  case 'profile_erased':profileErased();break;
   case 'recovery_key':showRescueKey(m.code);break;
   case 'recovery_active':rescueMessage('Klucz aktywny','Po utracie telefonu wybierz „Graj online” i „Odzyskaj postać”. Klucz pozostaje ważny do użycia lub zastąpienia.');break;
   case 'recovery_failed':rescueMessage('Nie udało się aktywować klucza','Odczekaj kilka sekund i utwórz klucz ponownie.');break;
@@ -1676,7 +1751,7 @@ function updatePeerLabels(vp){
   el.style.left=`${(a+1)*50}%`;el.style.top=`${(1-b)*50}%`;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount);drawEntities();updatePeerLabels(vp);target=raycast();
+function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}drawEntities();updatePeerLabels(vp);target=raycast();
 const playerHit=raycastPeer(target),allyHit=playerHit&&alliedPeer(playerHit.peer);
 const foe=nearestPvpOpponent(),enemy=playerHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
 drawGuide(enemy,playerHit);
@@ -1724,7 +1799,7 @@ canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerI
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
-window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 

@@ -40,6 +40,7 @@ replace_section('let hadSave=recover();', 'if(!hadSave)generate();', """
 document.addEventListener('freeze',persist);
 window.blokoriaBack=()=>{
  if(checking||reconnect.locked||$('#activateRescue')||$('#recoverNow'))return true;
+ if($('#erasePanel')){if(!eraseSent)$('#cancelErase').click();return true}
  if(entry){leaveEntry(entry);return true}
  if(!overlay.hidden&&$('#startGame')){persist();return false}
  if(!overlay.hidden&&$('#entryBack')){$('#entryBack').click();return true}

@@ -1,10 +1,12 @@
 'use strict';
 // The identity is the server-resolved character key, never a nickname or device token.
 const economy = require('./online-economy');
+const { randomUUID } = require('node:crypto');
 const schema = `CREATE TABLE IF NOT EXISTS blokoria_player_progress (
  principal_key CHAR(64) PRIMARY KEY,
  progress JSONB NOT NULL,
  revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0),
+ session_epoch TEXT NOT NULL DEFAULT '',
  legacy JSONB NOT NULL DEFAULT '{}'::jsonb
 )`;
 
@@ -55,7 +57,7 @@ function postgresProgress(pool) {
     loading = new Map();
   async function read(key) {
     const existing = await pool.query(
-      'SELECT progress,revision FROM blokoria_player_progress WHERE principal_key=$1',
+      'SELECT progress,revision,session_epoch FROM blokoria_player_progress WHERE principal_key=$1',
       [key],
     );
     if (existing.rowCount) return existing.rows[0];
@@ -67,14 +69,14 @@ function postgresProgress(pool) {
     const legacy = Object.fromEntries(rows.filter((r) => r.progress).map((r) => [r.code, r.progress]));
     const initial = mergeLegacy(legacy);
     const added = await pool.query(
-      `INSERT INTO blokoria_player_progress(principal_key,progress,legacy)
-   VALUES ($1,$2,$3) ON CONFLICT(principal_key) DO NOTHING RETURNING progress,revision`,
-      [key, initial, legacy],
+      `INSERT INTO blokoria_player_progress(principal_key,progress,legacy,session_epoch)
+   VALUES ($1,$2,$3,$4) ON CONFLICT(principal_key) DO NOTHING RETURNING progress,revision,session_epoch`,
+      [key, initial, legacy, randomUUID()],
     );
     if (added.rowCount) return added.rows[0];
     // A concurrent first visit already published the canonical balance.
     return (
-      await pool.query('SELECT progress,revision FROM blokoria_player_progress WHERE principal_key=$1', [
+      await pool.query('SELECT progress,revision,session_epoch FROM blokoria_player_progress WHERE principal_key=$1', [
         key,
       ])
     ).rows[0];
@@ -85,7 +87,7 @@ function postgresProgress(pool) {
       const pending = read(key)
         .then((row) => {
           const value = economy.sanitizeProgress(row.progress);
-          entries.set(key, { value, revision: row.revision, saved: JSON.stringify(value) });
+          entries.set(key, { value, epoch: row.session_epoch, revision: row.revision, saved: JSON.stringify(value) });
           return value;
         })
         .finally(() => loading.delete(key));
@@ -138,6 +140,8 @@ function postgresProgress(pool) {
     if (applied && applied !== changes.length) throw Error('Inconsistent save batch');
     if (applied) committed(changes);
   }
-  return { progressFor, snapshot, write, committed, reconcile };
+  function forget(key) { entries.delete(key); }
+  function epoch(key) { return entries.get(key)?.epoch || ''; }
+  return { progressFor, snapshot, write, committed, reconcile, forget, epoch };
 }
 module.exports = { schema, mergeLegacy, postgresProgress };

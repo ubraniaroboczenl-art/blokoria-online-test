@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usuwanie postaci online · BLOKORIA LAB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(150deg,#123b46,#0b192c 60%);color:#eaf7fa;font:16px/1.53 system-ui,sans-serif;min-height:100vh}
+main{width:min(100%,640px);margin:auto;padding:30px clamp(16px,5vw,36px) 55px}
+header{display:flex;align-items:center;gap:12px;color:#ffdf92;font-weight:850;letter-spacing:2px}
+svg{width:34px;height:40px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.13;margin:28px 0 12px}
+h2{font-size:19px;margin:0 0 8px;color:#a6f4dd}
+p{margin:8px 0 15px;color:#c6dce7}strong,label{color:#fff3ca}
+section{padding:20px;margin-top:22px;background:#193847;border:1px solid #396371;border-radius:20px}
+a{color:#96eed9;text-underline-offset:3px}
+input,button{display:block;width:100%;margin-top:12px;border:1px solid #6f9fa9;border-radius:12px;padding:13px;font:inherit}
+input{background:#0e2232;color:white}
+button{background:#86e7cf;border:1px solid transparent;color:#142f3a;cursor:pointer;font-weight:750}
+button:disabled{opacity:.52;cursor:default}
+#remove{background:#ae3243;color:white;border-color:#ffc2ac}
+#cancel{background:transparent;color:#e3eff4;border-color:#76a4ac}
+#phrase{text-transform:uppercase;letter-spacing:5px;text-align:center}
+#status{color:#ffdc94;font-weight:600;overflow-wrap:anywhere}
+details{margin-top:18px;border-bottom:1px solid #396371}
+summary{cursor:pointer;color:#a6f4dd;font-weight:650;padding:10px 0}
+footer{margin-top:25px}small{color:#b6cfd9;font-size:14px}
+</style>
+<script src="/usun-postac.js" defer></script>
+</head>
+<body><main>
+<header><svg viewBox="0 0 34 40" aria-hidden="true"><path fill="#f3ce78" d="M17 1 34 10 17 20 0 10Z"/><path fill="#27958e" d="M0 10 17 20V39L0 29Z"/><path fill="#197083" d="M34 10 17 20V39L34 29Z"/><path fill="#93fae1" d="M17 13 23 20 17 29 11 20Z"/></svg>BLOKORIA LAB</header>
+<h1>Usuń postać online</h1>
+<p>Masz dostęp do gry? W swoim pokoju otwórz menu, wybierz przycisk z kodem pokoju, a potem <strong>Usuń postać online</strong>. Możesz też zrobić to tutaj bez instalowania aplikacji.</p>
+<details open><summary>Co zostanie usunięte?</summary>
+<p>Wszystkie pokoje stracą powiązanie z Twoją postacią. Z aktywnej bazy usuniemy profil, monety, ekwipunek, postępy, pseudonim przy działkach, prawa do działek i powiązania urządzeń. Wylogujemy postać i unieważnimy klucze oraz kody przeniesienia.</p>
+<p>Wspólne światy, bloki i wkład w misję pozostaną bez przypisania do Ciebie. Twoje działki staną się wspólne. Zapisy solo i pobrane pliki zostaną na urządzeniach. Starsze kopie zapasowe mogą jeszcze zawierać dane. W LAB nie ustalono terminu ich usunięcia.</p>
+</details>
+<section id="verify">
+<h2>Potwierdź dostęp do postaci</h2>
+<p>Wpisz swój aktywny klucz ratunkowy wyłącznie na stronie BLOKORII LAB. Nie wysyłaj go w wiadomości. Kod pokoju i kod przenoszenia nie wystarczą.</p>
+<label for="secret">Klucz ratunkowy · 32 znaki</label>
+<input id="secret" type="password" maxlength="64" autocomplete="off" spellcheck="false">
+<button id="check" disabled>Sprawdź klucz</button>
+<noscript>Włącz JavaScript, aby skorzystać z formularza.</noscript>
+</section>
+<section id="confirm" hidden>
+<h2>Usunąć postać we wszystkich pokojach?</h2>
+<p>Klucz zapisano w pokoju <strong id="room"></strong>. Jeśli nie rozpoznajesz pokoju, anuluj. Po usunięciu nie odzyskasz postaci. Masz 2 minuty na decyzję.</p>
+<label for="phrase">Aby potwierdzić, wpisz <strong>USUN</strong></label>
+<input id="phrase" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
+<button id="cancel">Anuluj</button>
+<button id="remove" disabled>Usuń postać na zawsze</button>
+</section>
+<p id="status" role="status" tabindex="-1"></p>
+<details><summary>Nie masz klucza?</summary>
+<p>Skorzystaj z urządzenia, na którym masz dostęp do postaci. Jeśli utraciłeś też dostęp do wszystkich urządzeń, gra nie może potwierdzić, że to Twoja postać. Nie podawaj nikomu swoich danych logowania.</p>
+</details>
+<footer><a href="/">Wróć do BLOKORII LAB</a></footer>
+</main></body></html>

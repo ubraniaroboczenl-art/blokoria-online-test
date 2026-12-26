@@ -192,3 +192,23 @@ Zmienne: \`BLOKORIA_BACKUP_DATABASE_URL\` z połączeniem do bazy i \`BLOKORIA_B
 - Logowanie za pomocą passkeys lub kont platformowych jako dodatkowa metoda odzyskiwania.
 - Sprawdzenie balansu nagród za asysty w dłuższych rozgrywkach na telefonach.
 - Kontrole bezpieczeństwa sesji, audyt, niezależny magazyn kopii oraz test odtworzenia danych.
+
+## Usuwanie postaci online w LAB
+
+**Decyzja jest nieodwracalna dla gracza.** Aby tylko przenieść grę na drugi telefon, użyj funkcji przeniesienia. Aby usunąć sam lokalny świat, użyj „Nowy świat”. Poniższe czynności dotyczą postaci online w każdym pokoju.
+
+- W aplikacji od wersji 5 lub w bieżącej przeglądarce wejdź do swojego pokoju. Otwórz menu, wybierz przycisk z kodem pokoju, a potem „Usuń postać online”. Przeczytaj skutki, wpisz **USUN** i wybierz „Usuń postać na zawsze”. Możesz wcześniej anulować.
+- Po utracie dostępu do aplikacji użyj [strony BLOKORIA LAB](https://blokoria-2-0-lab.onrender.com/usun-postac.html). Wpisz aktywny 32-znakowy klucz ratunkowy wyłącznie na tej stronie. Sprawdź kod pokoju, w którym utworzono klucz. Dopiero drugie potwierdzenie uruchamia usuwanie. Nie wysyłaj klucza nikomu, także obsłudze.
+- Potwierdzenie jest jednorazowe i wygasa po 2 minutach. Sam nick lub kod pokoju nie potwierdza dostępu. Przy braku zarówno urządzenia z dostępem, jak i klucza nie ma obecnie możliwości samodzielnej weryfikacji. Jeśli odpowiedź nie dotarła, gra nie ponowi automatycznie operacji.
+
+Z aktywnej bazy znikają wspólne postępy, profile pokojowe, nazwy przy działkach, prawa do działek i bloków, powiązania postaci z urządzeniami, klucz ratunkowy i kody przeniesienia. Bieżące sesje tej postaci zostaną zamknięte. Wylogowane urządzenia mogą nadal mieć lokalny identyfikator, który nie przywróci usuniętej postaci. Ponowne zwykłe wejście może rozpocząć nową grę. Lokalny zapis solo i wyeksportowane pliki pozostają na urządzeniu.
+
+Teren i postawione bloki nie znikają. Własne działki stają się wspólne. Jeśli zbudowano blok na cudzej działce, nadal obowiązują uprawnienia do tej działki. Bloki pozostałych graczy zachowują właścicieli. Funkcja nie przekazuje nikomu praw administratora pokoju. Udział w misji pozostaje jako niezależny, losowy wpis w danym pokoju bez danych postaci, aby inni nie stracili nagrody.
+
+### Zakres i testowanie
+
+Mechanizm wymaga bazy PostgreSQL i jednego aktywnego serwera LAB. W pamięci i w plikach lokalnego serwera testowego funkcja jest niedostępna. Test techniczny publicznego pokoju ma wyłączone usuwanie z uwagi na wspólny identyfikator kontrolny. Usuwanie na czas transakcji blokuje nowe operacje identyfikacji i zapisu. Nie uruchamiać równolegle dwóch serwerów zapisujących te same pokoje. Przed skalowaniem lub migracją potrzebna będzie synchronizacja między procesami.
+
+Uruchom `node erase-profile-test.mjs` z `BLOKORIA_TEST_POSTGRES_URL` wskazującą lokalny klaster testowy. Test tworzy i usuwa tylko własną losową bazę. Obejmuje wycofanie zmian przy błędzie, utratę odpowiedzi COMMIT, restart, cofnięcie dostępu, odrzucone potwierdzenia, aktywne i niezaładowane pokoje, zachowanie mapy, pozostałych graczy i przyznanych nagród. Nie wywołuj prawdziwego usunięcia przy sprawdzaniu publicznego wdrożenia.
+
+**Kopie i logi.** Mechanizm nie usuwa danych z historycznych kopii ani logów hostingu. Nie wolno uruchamiać serwera na starszej odtworzonej kopii bez uwzględnienia późniejszych żądań usunięcia. Przed wydaniem sklepowym trzeba ustalić terminy, zasady obsługi wniosków oraz przetestować ochronę przed przywróceniem usuniętych danych z kopii. Nie ma jeszcze automatycznego mechanizmu takiej ochrony.
