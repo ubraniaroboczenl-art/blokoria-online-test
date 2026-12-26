@@ -77,6 +77,15 @@ Dwóch graczy może na przykład rozdzielić budowanie i wydobycie, a potem wsp�
 
 Postęp wyprawy jest zapisany w tym pokoju. Jeśli zostaniesz sam, postęp poczeka na powrót drugiej postaci. Jeśli pomożesz i stracisz połączenie przed finałem, wróć do tego pokoju po premię. Urządzenia połączone z tą samą postacią mają jedną wspólną premię.
 
+### Kompas wyprawy
+
+W pokoju online otwórz **Misja → Portal do lasu**. Jeśli drużyna ma jeszcze pokonać potwora, kompas włączy się po przejściu przez portal. Wybierz **Prowadź**, żeby zacząć z miejsca, w którym stoisz. Kompas możesz wyłączyć w tym samym menu. Po wyłączeniu portal nie włączy go ponownie podczas tego pobytu w pokoju.
+
+- Obracaj kamerę, aż złota strzałka wskaże górę tarczy. Na telefonie przesuń palcem po świecie gry, na komputerze przeciągnij myszą z wciśniętym lewym przyciskiem. Samo kliknięcie nadal służy do kopania lub atakowania.
+- Strzałka wskazuje kolejny odcinek drogi do miejsca, z którego można trafić potwora. Liczba metrów oznacza odległość do przeciwnika w linii prostej. Kompas szuka przejścia przy ścianach i uskokach. Może zmienić cel, gdy potwór zginie albo zmieni się teren.
+- Kiedy pojawi się **W zasięgu · ATAK**, użyj przycisku **ATAK**. Potwór może sam do Ciebie podejść. Serwer sprawdza ciosy tak jak dotychczas. Do zaliczenia zadania potrzeba przynajmniej dwóch zapisanych postaci w pokoju.
+- Na arenie PvP kompas się chowa. Po zaliczeniu walki przez drużynę wraca widok zadania osobistego. Pozostałe cele drużyny sprawdzisz pod przyciskiem **Misja**.
+
 ### Pierwsze wejście po aktualizacji
 
 PostgreSQL tworzy jeden wpis w `blokoria_player_progress` dla rozpoznanej postaci. W polu `legacy` zachowuje wcześniejsze dane postępu z poszczególnych pokojów. Przy kolejnych wejściach odczytuje bieżące saldo z pola `progress`. Dawne kopie w pokojach nie mogą przywrócić wydanych przedmiotów.

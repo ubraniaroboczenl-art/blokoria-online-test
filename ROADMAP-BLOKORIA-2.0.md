@@ -73,6 +73,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] Ochrona nowych działek i prawa współbudowniczych, z możliwością cofnięcia dostępu i zapisem praw w bazie.
 - [ ] Migracja/obsługa starszych niezidentyfikowanych budowli, panel uprawnień użytkowników offline i pełny model kont między pokojami.
 - [x] [Strażnicy obozu](ACCOUNT-BACKUP-2.0.md#strażnicy-obozu) to pierwsza misja drużynowa. Wspólny postęp w pokoju, trzy cele i co najmniej dwie aktywne postacie. Premia za udział wynosi 40 monet i 25 XP raz na postać. Serwer przyznaje ją również po powrocie uczestnika, który rozłączył się przed finałem.
+- [x] [Kompas wyprawy](ACCOUNT-BACKUP-2.0.md#kompas-wyprawy) prowadzi od portalu w lesie lub z aktualnego miejsca do potwora. Uwzględnia widoczność celu, wysokość terenu i zasięg ciosu. Po zaliczeniu walki przez drużynę wskazówka znika. Obrót kamerą za pomocą myszy nie rozpoczyna już kopania.
 - [ ] Ocenić trudność wyprawy z dwiema i czterema osobami na telefonach oraz sprawdzić, czy początkujący trafiają z portalu w lesie do goblina.
 - [x] Brak nagród za wielokrotne stawianie i kopanie w tej samej komórce; materiał wraca tylko do budowniczego bez nowych monet i XP.
 - [ ] Pełne zabezpieczenia przed fałszowaniem świata przy tworzeniu pokoju, automatycznym farmieniem i spamem.

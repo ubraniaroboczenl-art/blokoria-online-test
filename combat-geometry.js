@@ -81,7 +81,91 @@
       clear(world, from, to, true)
     );
   }
-  const api = { canHit, canOpen, surface };
+  // Visit every grid column crossed by the segment, including thin walls between
+  // two valid endpoints. A corner needs at least one valid orthogonal route.
+  function canWalk(world, from, to, canEnter) {
+    let x = Math.floor(from.x),
+      z = Math.floor(from.z);
+    const endX = Math.floor(to.x),
+      endZ = Math.floor(to.z);
+    const dx = to.x - from.x,
+      dz = to.z - from.z;
+    const sx = Math.sign(dx),
+      sz = Math.sign(dz);
+    let height = surface(world, x, z);
+    while (x !== endX || z !== endZ) {
+      const tx = x === endX ? Infinity : (x + (sx > 0 ? 1 : 0) - from.x) / dx;
+      const tz = z === endZ ? Infinity : (z + (sz > 0 ? 1 : 0) - from.z) / dz;
+      if (Math.abs(tx - tz) < 1e-9) {
+        const dest = surface(world, x + sx, z + sz);
+        const sideOK = (h) => h <= height + 1 && dest <= h + 1;
+        if (!sideOK(surface(world, x + sx, z)) && !sideOK(surface(world, x, z + sz))) return false;
+        x += sx;
+        z += sz;
+      } else if (tx < tz) x += sx;
+      else z += sz;
+      if (canEnter && !canEnter({ x: x + 0.5, z: z + 0.5 })) return false;
+      const next = surface(world, x, z);
+      if (next > height + 1) return false;
+      height = next;
+    }
+    return true;
+  }
+
+  // Positive angles turn right, matching camera yaw. A full turn must not
+  // change which way the needle points, even across the +/- pi seam.
+  function bearing(from, to) {
+    const dx = to.x - from.x,
+      dz = to.z - from.z;
+    const angle = Math.atan2(dx, -dz) - from.yaw;
+    return Math.hypot(dx, dz) < 0.01 ? 0 : Math.atan2(Math.sin(angle), Math.cos(angle));
+  }
+
+  // Search for a melee position, not the occupied tile. Both walls and
+  // different ground heights matter, even when a monster looks close.
+  function approach(world, player, monsters, { canFight, canEnter }) {
+    const alive = monsters.filter((m) => inside(m) && m.hp > 0);
+    if (!alive.length || !inside(player)) return null;
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    alive.sort((a, b) => distance(a, player) - distance(b, player));
+    const key = (p) => Math.floor(p.z) * N + Math.floor(p.x);
+    const visited = new Uint8Array(N * N);
+    const queue = [{ x: player.x, z: player.z, y: surface(world, player.x, player.z) + 1.62 }];
+    visited[key(player)] = 1;
+    for (let i = 0; i < queue.length; i++) {
+      const here = queue[i];
+      if (canFight(here)) {
+        const mob = alive.find(
+          (m) => distance(m, here) < 3.45 && distance(m, here) > 0.01 && canHit(world, here, m, 'mob'),
+        );
+        if (mob) {
+          if (!i) return { mob, waypoint: mob, ready: true };
+          // Look ahead along a clear stretch, stopping before a corner.
+          let step = here;
+          while (step.prev && !canWalk(world, player, step, canEnter)) step = step.prev;
+          return { mob, waypoint: { x: step.x, z: step.z }, ready: false };
+        }
+      }
+      const x = Math.floor(here.x) + 0.5,
+        z = Math.floor(here.z) + 0.5;
+      for (const [dx, dz] of [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ]) {
+        const next = { x: x + dx, z: z + dz };
+        if (!inside(next) || visited[key(next)] || !canEnter(next)) continue;
+        next.y = surface(world, next.x, next.z) + 1.62;
+        if (next.y > here.y + 1.0001) continue;
+        visited[key(next)] = 1;
+        next.prev = here;
+        queue.push(next);
+      }
+    }
+    return null;
+  }
+  const api = { canHit, canOpen, surface, canWalk, bearing, approach };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.BlokoriaCombat = api;
 })();

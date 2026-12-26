@@ -61,11 +61,11 @@ function onLeave(ws,room,send){
   if(room.members.size)update(room,send);
 }
 function sendNotice(ws,send,message){send(ws,{type:'notice',message})}
-function teleport(ws,send,portal){
+function teleport(ws,send,portal,where){
   ws.lastTeleportAt=Date.now();
   movement.relocate(ws,portal.x,portal.z,ws.lastTeleportAt);
   ws.profile.shieldUntil=Date.now()+3500;
-  send(ws,{type:'teleported',x:portal.x,z:portal.z,message:'✨ Portal: '+portal.label});
+  send(ws,{type:'teleported',x:portal.x,z:portal.z,portal:where,message:'✨ Portal: '+portal.label});
 }
 function reward(ws,send,coins,xp,message,isMonster=true){
  const earned=economy.battleReward(ws.profile,coins,xp,isMonster);
@@ -148,10 +148,10 @@ function handle(ws,m,send,broadcast){
     broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
   }
   if(m.type==='adv_portal'){
+    if(typeof m.where!=='string'||!Object.hasOwn(PORTALS,m.where))return true;
     const dest=PORTALS[m.where];
-    if(!dest)return true;
     if(Date.now()-(ws.lastTeleportAt||0)<5000){sendNotice(ws,send,'⚡ Poczekaj 5 sekund na kolejny portal');return true}
-    teleport(ws,send,dest);broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
+    teleport(ws,send,dest,m.where);broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
   }
   if(m.type==='adv_craft'){
     const ok=economy.craft(p,m.recipe);

@@ -30,6 +30,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 #teamRadar[hidden],#peerLabels[hidden]{display:none}
 .radar-title{color:#ffe8a6;font-weight:800;font-size:11px;margin:0 0 5px}
 .radar-person{display:flex;align-items:center;gap:6px;margin:4px 0}
+.peer-arrow{display:inline-block;width:11px;height:12px;background:#a0f4e3;clip-path:polygon(50% 0,98% 95%,50% 73%,2% 95%);vertical-align:-1px;margin:0 3px 0 1px}
 .radar-person span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .radar-person button,.radar-home{border:1px solid #7ef5d1a0;border-radius:8px;background:#215b60;color:#f1fff8;padding:5px 8px;font-size:11px;font-weight:800}
 .radar-home{width:100%;margin-top:5px}
@@ -132,6 +133,37 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .potion-hearts .dose{color:#acffdf}
 #energyPanel button:disabled{opacity:.65}
 #energyPanel .energy-message{color:#abf6dc;font-weight:650}
+#compassControl{margin:0 19px 12px;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#1a3a47;border:1px solid #47717a;text-align:left}
+#compassControl[hidden],#huntCompass[hidden],.hud.guided #quest{display:none}
+#compassControl div{flex:1}
+#compassControl strong{font-size:14px;color:#ffdf91}
+#compassControl small{display:block;color:#cadfe6;line-height:1.35;font-size:12px;margin-top:3px}
+#compassToggle{font-weight:700;font-size:13px;border:1px solid #83d2bc88;color:#afffe2;background:#184c4d;padding:10px;margin:0;border-radius:10px}
+#huntCompass{position:absolute;top:calc(env(safe-area-inset-top) + 79px);left:12px;width:min(254px,calc(100vw - 136px));display:flex;gap:9px;align-items:center;padding:7px 10px 7px 7px;border-radius:16px;border:1px solid #eac57bba;background:linear-gradient(112deg,#183b44fa,#0e2133f5);box-shadow:0 5px 16px #00131d55;line-height:1.3}
+#huntCompass svg{width:44px;flex:none}
+#huntCompass section{min-width:0}
+#huntCompass strong{display:block;color:#ffe1a0;font-size:14px;font-variant-numeric:tabular-nums}
+#huntCompass span{display:block;margin-top:2px;color:#e3f5ff;font-size:12px;font-weight:650}
+#huntCompass.ready{border-color:#79ffbb}
+#huntCompass.ready span{color:#97ffcb}
+#huntCompass.waiting #compassNeedle{visibility:hidden}
+.hud.guided #onlineIndicator{top:calc(env(safe-area-inset-top) + 144px)!important;left:12px!important;font-size:11px!important}
+.hud.guided #teamRadar{top:calc(env(safe-area-inset-top) + 177px);width:min(254px,calc(100vw - 136px));max-height:min(174px,24vh)}
+@media(max-width:365px){
+ #huntCompass{gap:6px;left:7px;padding:6px;width:calc(100vw - 123px)}
+ #huntCompass svg{width:36px}
+ #huntCompass strong{font-size:13px}
+ #huntCompass span{font-size:11px}
+ .hud.guided #teamRadar{width:calc(100vw - 123px);left:7px}
+}
+@media(max-height:550px){
+ #huntCompass{top:calc(env(safe-area-inset-top) + 50px);width:206px;padding:4px 8px}
+ #huntCompass svg{width:34px}
+ #huntCompass strong{font-size:12px}
+ #huntCompass span{font-size:11px}
+ .hud.guided #onlineIndicator{display:none}
+ .hud.guided #teamRadar{top:calc(env(safe-area-inset-top) + 101px);width:206px;max-height:min(85px,21vh)}
+}
 </style>
 </head>
 <body>
@@ -140,6 +172,19 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
  <div class="top"><div class="brand"><strong>◆ BLOKORIA</strong><small>KRÓLESTWA I PRZYGODY · 2.0</small></div><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
  <div id="teamRadar" hidden aria-label="Znajomi w pokoju online"></div><div id="peerLabels" aria-hidden="true"></div><div id="onlineIndicator" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></div><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
  <div class="tool"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button><button id="openAdventures">⚔️ Przygody</button><button id="missionOpen" hidden></button></div>
+ <div id="huntCompass" hidden aria-label="Kompas wyprawy">
+  <svg aria-hidden="true" viewBox="0 0 48 48">
+   <circle cx="24" cy="24" r="22.5" stroke="#f7cf80" stroke-width="2" fill="#0b2533"/>
+   <path d="M24 3v4m0 34v4M3 24h4m34 0h4M9 9l3 3m24 24 3 3M9 39l3-3m24-24 3-3" stroke="#abcac8" stroke-width="2"/>
+   <g id="compassNeedle">
+    <path d="M24 5 15 28 24 24 33 28Z" fill="#ffdb83"/>
+    <path d="M24 5V24L33 28Z" fill="#ff914e"/>
+    <path d="M24 41 19 28 24 26 29 28Z" fill="#76d4c8"/>
+    <circle cx="24" cy="24" r="3" fill="#19313e" stroke="#fff0b8" stroke-width="1.5"/>
+   </g>
+  </svg>
+  <section><strong id="compassGoal"></strong><span id="compassHint"></span></section>
+ </div>
  <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
  <div class="hotbar" id="hotbar" aria-label="Ekwipunek"></div>
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
@@ -172,6 +217,7 @@ function biome(x=player.x,z=player.z){return z<9?'🏜️ Pustynia':x<13?'🌲 S
 function safeHTML(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function applyAdventureState(m){
  if(!Array.isArray(m.monsters)||!Array.isArray(m.profiles))return;
+ guide.next=0;
  adventure.monsters=m.monsters.filter(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.z));
  adventure.profiles=new Map(m.profiles.filter(p=>p&&typeof p.id==='string').map(p=>[p.id,p]));
  adventure.weather=m.weather||adventure.weather;adventure.worldClock=m.worldClock||0;
@@ -232,6 +278,63 @@ function combatTarget(m){
  const label=online.energy?.left<5?'Bez monet i XP':mine?'Twój cios ✓':'Użyj ATAK';
  return (creatureNames[m.kind]||'Potwór')+' · '+m.hp+'/'+m.maxHp+' ♥ · '+label+(fighters.length>1?' · 👥 '+fighters.length:'');
 }
+// Display only. The server still chooses which actions count for the team.
+const guide={mode:'auto',path:null,next:0};
+const compass=$('#huntCompass'),needle=$('#compassNeedle'),goal=$('#compassGoal'),hint=$('#compassHint');
+function setGuide(mode){
+ guide.mode=mode;guide.next=0;guide.path=null;
+ compass.hidden=true;
+ compass.parentElement.classList.remove('guided');
+}
+function huntOpen(){
+ const m=online.mission;
+ return online.active&&m&&!m.complete&&m.defeated<m.goals.defeated&&!!window.BlokoriaCombat?.approach;
+}
+function guideMenu(){
+ const box=$('#compassControl');
+ if(!box)return;
+ box.hidden=!huntOpen();
+ const button=$('#compassToggle');
+ button.textContent=guide.mode==='on'?'Wyłącz':'Prowadź';
+ button.setAttribute('aria-pressed',String(guide.mode==='on'));
+ $('#compassInfo').textContent=guide.mode==='auto'?'Włączy się po przejściu do lasu. Możesz też zacząć tutaj.':
+  guide.mode==='on'?'Idź za złotą strzałką. Odległość mierzymy do potwora.':'Wyłączony w tym pokoju.';
+}
+const walkingZone=p=>!isArena(p.x,p.z);
+const guideRules={canEnter:walkingZone,canFight:p=>walkingZone(p)&&!inSafeCamp(p.x,p.z)};
+function drawGuide(enemy,blocked){
+ if(guide.mode!=='on')return;
+ if(!huntOpen()){setGuide('auto');return}
+ if(!running)return;
+ if(isArena()){
+  if(!compass.hidden){compass.hidden=true;compass.parentElement.classList.remove('guided')}
+  guide.next=0;
+  return;
+ }
+ if(compass.hidden){compass.hidden=false;compass.parentElement.classList.add('guided')}
+ const geometry=window.BlokoriaCombat;
+ const now=performance.now();
+ if(now>=guide.next){
+  guide.path=geometry.approach(blocks,player,adventure.monsters,guideRules);
+  guide.next=now+180;
+ }
+ const path=guide.path,mob=enemy||path?.mob;
+ const putText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ compass.classList.toggle('waiting',!mob);
+ compass.classList.toggle('ready',!!enemy);
+ if(!mob){
+  putText(goal,adventure.monsters.some(m=>m.hp>0)?'Brak przejścia':'Brak potworów');
+  putText(hint,'Szukam celu…');
+  return;
+ }
+ const distance=Math.hypot(mob.x-player.x,mob.z-player.z);
+ const direction=geometry.bearing(player,enemy||path.waypoint);
+ const degrees=Math.round(direction*180/Math.PI);
+ needle.setAttribute('transform','rotate('+degrees+' 24 24)');
+ putText(goal,(creatureNames[mob.kind]||'Potwór')+' · '+Math.max(1,Math.round(distance))+' m');
+ const turn=Math.abs(degrees)>158?'Odwróć się':degrees>12?'Obróć w prawo':degrees< -12?'Obróć w lewo':'Idź prosto';
+ putText(hint,enemy?'W zasięgu · ATAK':blocked?'Omiń gracza':distance<.15?'Cofnij się':turn);
+}
 const missionSteps=[['mined','⛏️','Wydobądźcie surowce'],['placed','🧱','Postawcie bloki'],['defeated','⚔️','Pokonajcie potwora']];
 function missionBanner(){
  return `<header class="mission-head">
@@ -260,13 +363,19 @@ function missionBanner(){
 }
 function missionMenu(){
  if(!online.active)return;
- open(missionBanner()+'<section id="missionCard" aria-live="polite"></section><div class="mission-buttons"><button class="primary" id="missionBack">Wróć do gry</button><button class="secondary" id="missionForest">🌲 Portal do lasu</button></div>');
+ open(missionBanner()+'<section id="missionCard" aria-live="polite"></section><div id="compassControl" hidden><div><strong>🧭 Kompas wyprawy</strong><small id="compassInfo"></small></div><button id="compassToggle"></button></div><div class="mission-buttons"><button class="primary" id="missionBack">Wróć do gry</button><button class="secondary" id="missionForest">🌲 Portal do lasu</button></div>');
  $('#missionBack').onclick=close;
+ $('#compassToggle').onclick=()=>{
+  setGuide(guide.mode==='on'?'off':'on');guideMenu();
+  if(guide.mode==='on')close();
+ };
  $('#missionForest').onclick=()=>{if(emitOnline({type:'adv_portal',where:'las'}))close()};
  updateMission();
 }
 function updateMission(){
  const m=online.mission,btn=$('#missionOpen');
+ if(!online.active||!m||m.complete||m.defeated>=m.goals.defeated)setGuide('auto');
+ guideMenu();
  btn.hidden=!online.active||!m;
  if(btn.hidden)return;
  const count=missionSteps.filter(([k])=>m[k]>=m.goals[k]).length;
@@ -369,12 +478,17 @@ function sendPlayerOnline(force=false){
  emitOnline({type:'player',x:Math.floor(player.x*1000)/1000,y:+player.y.toFixed(2),z:Math.floor(player.z*1000)/1000,yaw:+player.yaw.toFixed(2)});
 }
 
-const TEAM_ARROWS=['↑','↗','→','↘','↓','↙','←','↖'];
+const TEAM_DIRECTIONS=['przed Tobą','z przodu po prawej','po prawej','z tyłu po prawej','za Tobą','z tyłu po lewej','po lewej','z przodu po lewej'];
 function peerDistance(p){return Math.hypot(p.x-player.x,p.z-player.z)}
 function peerDirection(p){
  const dx=p.x-player.x,dz=p.z-player.z;
  const relative=Math.atan2(dx,-dz)-player.yaw;
- return TEAM_ARROWS[((Math.round(relative/(Math.PI/4))%8)+8)%8];
+ const icon=document.createElement('i');
+ icon.className='peer-arrow';
+ icon.setAttribute('role','img');
+ icon.setAttribute('aria-label',TEAM_DIRECTIONS[((Math.round(relative/(Math.PI/4))%8)+8)%8]);
+ icon.style.transform='rotate('+relative+'rad)';
+ return icon;
 }
 function teleportToPeer(pid){
  if(!online.active){toast('Najpierw dołącz do pokoju');return}
@@ -395,7 +509,7 @@ function updateTeamRadar(){
  for(const [id,p] of online.peers){
   if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;
   const row=document.createElement('div');row.className='radar-person';
-  const name=document.createElement('span');name.textContent=`${peerDirection(p)} ${p.nick||'Gracz'} · ${Math.round(peerDistance(p))} m`;
+  const name=document.createElement('span');name.append(peerDirection(p),` ${p.nick||'Gracz'} · ${Math.round(peerDistance(p))} m`);
   const go=document.createElement('button');go.type='button';go.textContent='⚡ DOŁĄCZ';go.title='Przenieś się obok '+p.nick;
   go.onclick=()=>teleportToPeer(id);row.append(name,go);el.append(row);
  }
@@ -593,6 +707,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
+   setGuide('auto');
    clearTimeout(timeout);online.active=true;online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
@@ -650,7 +765,8 @@ function connectOnline(mode){if(online.pending||online.active)return;
    break}
   case 'teleported':{
    if(!Number.isFinite(m.x)||!Number.isFinite(m.z))break;
-   online.focusUntil=0;
+   online.focusUntil=0;guide.next=0;
+   if(m.portal==='las'&&guide.mode==='auto'&&huntOpen())setGuide('on');
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
@@ -1009,7 +1125,8 @@ function updatePeerLabels(vp){
 }
 function render(){resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount);drawEntities();updatePeerLabels(vp);target=raycast();
 const playerHit=raycastPeer(target),allyHit=playerHit&&alliedPeer(playerHit.peer);
-const foe=nearestPvpOpponent(),enemy=allyHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
+const foe=nearestPvpOpponent(),enemy=playerHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
+drawGuide(enemy,playerHit);
 const tag=$('#target');
 tag.classList.toggle('active-fight',online.active&&!!enemy);
 tag.classList.toggle('credited',online.active&&!!enemy?.fighters?.includes(online.id));
@@ -1027,8 +1144,32 @@ function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.
 function frame(t){let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running){physics(dt);sendPlayerOnline();if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
 function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;let max=r.width*.31,len=Math.max(1,Math.hypot(dx,dy)),factor=Math.min(1,max/len);joy.x=dx*factor/max;joy.y=dy*factor/max;$('#joydot').style.transform=`translate(${joy.x*max}px,${joy.y*max}px)`}
 $('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);
-canvas.addEventListener('pointerdown',e=>{if(!running)return;if(e.pointerType==='mouse'){if(e.button!==0)return;mine()}lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!running||!lookPointer||lookPointer.id!==e.pointerId)return;let dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer.x=e.clientX;lookPointer.y=e.clientY;player.yaw=(player.yaw+dx*.005+Math.PI)%(Math.PI*2)-Math.PI;if(player.yaw< -Math.PI)player.yaw+=Math.PI*2;player.pitch=clamp(player.pitch-dy*.004,-1.34,1.34)});canvas.addEventListener('pointerup',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
+// A camera drag must not spend a swing, mine a block or open a chest.
+canvas.addEventListener('pointerdown',e=>{
+ if(!running||lookPointer||(e.pointerType==='mouse'&&e.button!==0))return;
+ lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragged:false};
+ canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+ const p=lookPointer;
+ if(!running||p?.id!==e.pointerId)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>4)p.dragged=true;
+ p.x=e.clientX;p.y=e.clientY;
+ player.yaw=(player.yaw+dx*.005+Math.PI)%(Math.PI*2)-Math.PI;
+ if(player.yaw< -Math.PI)player.yaw+=Math.PI*2;
+ player.pitch=clamp(player.pitch-dy*.004,-1.34,1.34);
+});
+canvas.addEventListener('pointerup',e=>{
+ const p=lookPointer;
+ if(p?.id!==e.pointerId)return;
+ lookPointer=null;
+ if(running&&e.pointerType==='mouse'&&e.button===0&&!p.dragged&&
+    Math.hypot(e.clientX-p.startX,e.clientY-p.startY)<=4)mine();
+});
+canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
+canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 'use strict';
 
-const { surface } = require('./combat-geometry');
+const { surface, canWalk } = require('./combat-geometry');
 const EYE = 1.62;
 const SPEED = 6.35; // Browser sprint is 6 blocks/s. Leave a small margin for timing.
 const MAX_CREDIT = 3.75; // Accommodate delayed packets without banking a long teleport.
@@ -11,36 +11,6 @@ function relocate(ws, x, z, now = Date.now()) {
   ws.state = { ...ws.state, x, y, z };
   ws.walk = { at: now, credit: INITIAL_CREDIT };
   return y;
-}
-
-// Visit every grid column crossed by the segment, including thin walls between
-// two valid endpoints. A corner needs at least one valid orthogonal route.
-function canWalk(world, from, to) {
-  let x = Math.floor(from.x),
-    z = Math.floor(from.z);
-  const endX = Math.floor(to.x),
-    endZ = Math.floor(to.z);
-  const dx = to.x - from.x,
-    dz = to.z - from.z;
-  const sx = Math.sign(dx),
-    sz = Math.sign(dz);
-  let height = surface(world, x, z);
-  while (x !== endX || z !== endZ) {
-    const tx = x === endX ? Infinity : (x + (sx > 0 ? 1 : 0) - from.x) / dx;
-    const tz = z === endZ ? Infinity : (z + (sz > 0 ? 1 : 0) - from.z) / dz;
-    if (Math.abs(tx - tz) < 1e-9) {
-      const dest = surface(world, x + sx, z + sz);
-      const sideOK = (h) => h <= height + 1 && dest <= h + 1;
-      if (!sideOK(surface(world, x + sx, z)) && !sideOK(surface(world, x, z + sz))) return false;
-      x += sx;
-      z += sz;
-    } else if (tx < tz) x += sx;
-    else z += sz;
-    const next = surface(world, x, z);
-    if (next > height + 1) return false;
-    height = next;
-  }
-  return true;
 }
 
 function move(ws, p, now) {
