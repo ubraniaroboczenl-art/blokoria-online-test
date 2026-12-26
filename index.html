@@ -189,6 +189,15 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .forge button:disabled{opacity:.68;cursor:default}
 .forge .gear-info .missing-text{margin:7px 0 0;color:#ffca9d}
 @media(max-width:350px){#panel:has(.forge){padding:12px}.gear-slots svg{width:60px;height:60px}.gear-info{padding:11px}.forge-heading h2{font-size:21px}}
+#saveWarning{position:fixed;pointer-events:none;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4px);max-width:96vw;width:max-content;text-align:center;padding:5px 12px;background:#3a2815f7;color:#ffe4a3;border:1px solid #e8ad4c;border-radius:12px;font-size:12px;font-weight:650;line-height:1.35;box-shadow:0 3px 14px #0006}
+body:has(#saveWarning:not([hidden])) .footnote{visibility:hidden}
+body:has(#saveWarning:not([hidden])) .overlay{bottom:calc(env(safe-area-inset-bottom) + 36px)}
+body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
+@media(min-height:551px),(orientation:portrait){body:has(#saveWarning:not([hidden])) .controls{bottom:calc(env(safe-area-inset-bottom) + 22px)}}
+@media(max-height:550px) and (orientation:landscape){
+ #saveWarning{bottom:auto;top:calc(env(safe-area-inset-top) + 82px);font-size:11px;padding:4px 9px}
+ body:has(#saveWarning:not([hidden])) .overlay{bottom:0;top:calc(env(safe-area-inset-top) + 110px)}
+}
 </style>
 </head>
 <body>
@@ -215,6 +224,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
  <div class="footnote" id="footnote">Przesuń palcem po prawej stronie, aby się rozglądać</div>
 </div>
+<div id="saveWarning" role="status" hidden>⏳ Zapis opóźniony · Serwer ponawia próbę</div>
 <input type="file" id="saveFileInput" accept=".json,application/json" style="display:none" aria-label="Wczytaj zapis gry"/>
 <div class="overlay" id="overlay">
   <div class="panel" id="panel"></div>
@@ -748,7 +758,13 @@ function redeemDeviceLink(recovering){
 // Rejoin only an established session. No action queue: the server supplies
 // the authoritative world and progress even if a purchase reply was lost.
 const reconnect={locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
+function showSaveDelay(delayed){
+ const warning=$('#saveWarning');
+ if(!delayed&&!warning.hidden)toast('✓ Zapis znów działa');
+ warning.hidden=!delayed;
+}
 function detachSocket(){
+ $('#saveWarning').hidden=true;
  const ws=online.socket;
  online.socket=null;
  clearTimeout(reconnect.timer);
@@ -868,6 +884,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
    if(!resuming)setGuide('auto');
    reconnect.tag=m.resumeTag;
+   showSaveDelay(m.saveDelayed===true);
    if(!resuming)clearTimeout(online.joinTimeout);
    gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
    online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
@@ -892,6 +909,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(m.paidNow)toast('🏆 Strażnicy obozu! +'+m.bonus.coins+' monet i +'+m.bonus.xp+' XP');
    else if(m.finished)toast('🛡️ Drużyna obroniła obóz!');
    break}
+  case 'save_status':if(online.active)showSaveDelay(m.delayed===true);break;
   case 'adv_clock':if(Number.isFinite(m.worldClock))adventure.worldClock=m.worldClock;break;
   case 'adv_state':applyAdventureState(m);break;
   case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;

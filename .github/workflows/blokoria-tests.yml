@@ -86,6 +86,11 @@ jobs:
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: node backup-roundtrip-test.mjs
+      - name: PostgreSQL outage and lost commit response
+        timeout-minutes: 2
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: npm run test:postgres-outage
       - name: Concurrent building and combat with PostgreSQL (80 players)
         timeout-minutes: 5
         env:

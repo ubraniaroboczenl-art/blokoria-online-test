@@ -25,7 +25,12 @@ const {createPostgresRoomStore} = require('./postgres-room-storage.js');
 const PORT = Number(process.env.PORT || 10000);
 const HOST = '0.0.0.0';
 const ROOMS = new Map();
-const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore():createRoomStore();
+const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore(undefined,saveStatus):createRoomStore();
+function saveStatus(delayed){
+ if(stopping)return;
+ for(const ws of wss.clients)if(ws.room)send(ws,{type:'save_status',delayed});
+ if(!delayed)console.log('[room-storage] saving resumed');
+}
 const loadingRooms=new Map();
 const activeRoomCount=()=>[...ROOMS.values()].filter(room=>room.members.size>0).length;
 const {N,Y,index,createWorld}=require('./world-generator.js');
@@ -114,7 +119,7 @@ async function enter(ws,room,nick,token,expectedTag){
  movement.relocate(ws,20.5,20.5);
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
+ send(ws,{type:'welcome',saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
@@ -473,12 +478,13 @@ wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval);cle
 let stopping=false;
 async function stop(signal){
  if(stopping)return;stopping=true;
+ clearInterval(adventureInterval);clearInterval(storageInterval);
  console.log('[server] '+signal+' – flushing LAB snapshots');
  setTimeout(()=>process.exit(1),10000).unref();
  try{await roomStore.flush(ROOMS.values())}
- catch(err){console.error('[room-storage] final flush failed: '+err.message)}
+ catch{console.error('[room-storage] final flush failed');process.exitCode=1}
  for(const client of wss.clients)client.terminate();
- server.close(()=>process.exit(0));
+ server.close(()=>process.exit(process.exitCode||0));
 }
 process.once('SIGTERM',()=>stop('SIGTERM'));
 process.once('SIGINT',()=>stop('SIGINT'));

@@ -26,6 +26,7 @@ function prepare() {
 // these infrequent operations, including invalidation of pending pairing codes.
 async function transaction(pool, work) {
   const db = await pool.connect();
+  let discard = false;
   try {
     await db.query('BEGIN');
     await db.query('SELECT pg_advisory_xact_lock(28640, 2)');
@@ -33,10 +34,11 @@ async function transaction(pool, work) {
     await db.query(result.ok ? 'COMMIT' : 'ROLLBACK');
     return result;
   } catch (error) {
-    await db.query('ROLLBACK').catch(() => {});
+    // On a timeout the session may still have an open transaction.
+    discard = true;
     throw error;
   } finally {
-    db.release();
+    db.release(discard);
   }
 }
 async function resolve(db, device) {

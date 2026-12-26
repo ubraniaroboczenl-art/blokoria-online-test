@@ -120,6 +120,24 @@ function postgresProgress(pool) {
       entry.revision++;
     }
   }
-  return { progressFor, snapshot, write, committed };
+  // Check only the batch whose COMMIT reply was lost. Row locks wait out
+  // any in-flight commit. Never accept another writer's conflicting balance.
+  async function reconcile(db, changes) {
+    let applied = 0;
+    for (const { key, entry, json } of changes) {
+      const { rows } = await db.query(
+        'SELECT revision, progress=$2::jsonb AS matches FROM blokoria_player_progress WHERE principal_key=$1 FOR UPDATE',
+        [key, json],
+      );
+      const row = rows[0];
+      if (row?.revision === entry.revision) continue;
+      if (row?.revision !== entry.revision + 1 || !row.matches)
+        throw Error('Conflicting character revision during save recovery');
+      applied++;
+    }
+    if (applied && applied !== changes.length) throw Error('Inconsistent save batch');
+    if (applied) committed(changes);
+  }
+  return { progressFor, snapshot, write, committed, reconcile };
 }
 module.exports = { schema, mergeLegacy, postgresProgress };

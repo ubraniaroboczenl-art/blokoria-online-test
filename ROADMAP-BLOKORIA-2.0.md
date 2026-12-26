@@ -91,7 +91,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Test obciążenia z PostgreSQL](postgres-load-test.mjs) obejmuje 20 pokoi i 80 symulowanych graczy. W czterech rundach gracze zmieniają role, budują i walczą. Test sprawdza 7680 zmian bloków, 960 zapisów własności, 80 pokonanych goblinów i 80 asyst. Każda postać otrzymuje premię drużynową tylko raz. Wielokrotne stawianie bloku na tym samym polu nie daje dodatkowych nagród.
   - Po drugiej rundzie test odczytuje zatwierdzony zapis z bazy i nagle zatrzymuje lokalny proces gry. Po czwartej uruchamia zwykłe zamknięcie tuż po wytworzeniu desek. Po obu restartach porównuje światy, monety, XP, ekwipunek, energię i misje. Próba nie określa przepustowości Render ani nie gwarantuje zachowania zmian oczekujących na zapis w chwili awarii.
   - Polecenie `npm run test:postgres-load` wymaga Node 22+, lokalnego serwera PostgreSQL przeznaczonego do testów i zmiennej `BLOKORIA_TEST_POSTGRES_URL` z adresem lokalnym oraz uprawnieniem do tworzenia baz. Skrypt tworzy oddzielną bazę o losowej nazwie i usuwa ją na koniec.
-- [ ] Sprawdzić zachowanie serwera podczas krótkiej niedostępności bazy. Zmierzyć opóźnienie zapisu i sprawdzić, czy po powrocie bazy serwer zapisuje ostatni stan świata i ekwipunku.
+- [x] [Krótka przerwa w zapisie PostgreSQL](SECURITY-BACKUP-2.0.md#krótka-przerwa-w-zapisie-postgresql). Test sprawdza przerwanie bezczynnej sesji i aktywnej transakcji, wolną bazę, zagubioną odpowiedź na COMMIT, dwie sesje postaci, ochronę przed podwójnym wydatkiem oraz przywrócenie zapisu w trakcie zamykania serwera.
+- [ ] Sprawdzić uruchamianie gry po wybudzeniu serwera na wolnym łączu i odróżnić oczekiwanie na start od nieudanego dołączenia do pokoju.
 - [ ] Kontrola limitów użycia serwera i budżetu.
 
 ## Etap 4 – PRZYGOTOWANIE DO SKLEPÓW

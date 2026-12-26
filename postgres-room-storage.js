@@ -28,9 +28,18 @@ const INSERT=[
  'updated_at=EXCLUDED.updated_at,',
  'room_security=EXCLUDED.room_security'
 ].join(' ');
-function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_URL){
+function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_URL,onDelay=()=>{}){
  if(!connectionString||typeof connectionString!=='string')throw Error('Missing PostgreSQL URL');
- const pool=new Pool({connectionString,max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:20000});
+ const pool=new Pool({connectionString,max:3,connectionTimeoutMillis:3000,idleTimeoutMillis:20000,
+  statement_timeout:4500,query_timeout:5500});
+ // pg emits errors on idle pooled connections and on checked-out clients.
+ // A broken connection is discarded by pg. Its active query also rejects.
+ function interrupted(){
+  console.warn('[postgres-room-storage] connection interrupted');
+ }
+ pool.on('error',interrupted);
+ pool.on('acquire',client=>client.on('error',interrupted));
+ pool.on('release',(_err,client)=>client.removeListener('error',interrupted));
  const knownCodes=new Set();
  function cleanProfiles(value){
   if(!value||typeof value!=='object'||Array.isArray(value))return new Map();
@@ -126,15 +135,17 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
  // rooms and their shared balances together, then commit them as one unit.
  const players=playerProgress.postgresProgress(pool);
  const pending=new Map(),changedKeys=new Set();
- let timer=null,writing=null,closing=false;
+ let timer=null,writing=null,closing=false,unconfirmed=null,delayed=false;
+ function report(value){
+  if(delayed===value)return;
+  delayed=value;
+  onDelay(value);
+ }
  function arm(delay=300){
   if(timer||writing||closing||!pending.size)return;
   timer=setTimeout(()=>{
    timer=null;
-   void save().then(()=>arm(),err=>{
-    console.error('[postgres-room-storage] save failed: '+err.message);
-    arm(1500);
-   });
+   void save().then(()=>arm(),()=>arm(1500));
   },delay);
   timer.unref?.();
  }
@@ -144,44 +155,66 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   for(const member of room.members)if(member.guestKey)changedKeys.add(member.guestKey);
   arm();
  }
- async function commit(rooms,keys){
-  const records=rooms.map(serialize);
-  const changes=players.snapshot(keys);
+ async function commit(){
   const db=await pool.connect();
+  let rooms,keys,discard=false;
   try{
    await db.query('BEGIN');
+   // A previous COMMIT may have reached PostgreSQL even though its reply
+   // never reached us. Resolve that before taking the next live snapshot.
+   if(unconfirmed){
+    await players.reconcile(db,unconfirmed);
+    unconfirmed=null;
+   }
+   rooms=[...pending.values()];
+   keys=[...changedKeys];
+   pending.clear();changedKeys.clear();
+   const records=rooms.map(serialize);
+   const changes=players.snapshot(keys);
    await players.write(db,changes);
    for(const values of records)await db.query(INSERT,values);
+   unconfirmed=changes;
    await db.query('COMMIT');
    players.committed(changes);
+   unconfirmed=null;
   }catch(err){
-   await db.query('ROLLBACK').catch(()=>{});
+   // Discard the connection, rolling back any open transaction even if
+   // a timed-out query is still in flight. Never replay actions or old totals.
+   discard=true;
+   if(rooms)for(const room of rooms)pending.set(room.code,room);
+   if(keys)for(const key of keys)changedKeys.add(key);
    throw err;
-  }finally{db.release()}
+  }finally{db.release(discard)}
  }
  function save(){
   if(writing)return writing;
   if(!pending.size)return Promise.resolve();
-  const rooms=[...pending.values()],keys=[...changedKeys];
-  pending.clear();changedKeys.clear();
-  writing=commit(rooms,keys).catch(err=>{
-   // Re-snapshot from live objects, never replay older balances over new ones.
-   for(const room of rooms)pending.set(room.code,room);
-   for(const key of keys)changedKeys.add(key);
+  const slow=setTimeout(()=>report(true),2000);
+  writing=commit().then(()=>report(false),err=>{
+   if(!delayed)console.error('[postgres-room-storage] save failed, retrying');
+   report(true);
    throw err;
-  }).finally(()=>{writing=null});
+  }).finally(()=>{clearTimeout(slow);writing=null});
   return writing;
  }
  async function flush(rooms){
   for(const room of rooms)if(room.members.size)schedule(room);
   closing=true;
   clearTimeout(timer);
+  // Stay within the game server's 10 second shutdown grace period.
+  const deadline=Date.now()+7000;
   try{
-   if(writing)await writing.catch(()=>{}); // failed work is requeued above
-   await save();
+   if(writing)await writing.catch(()=>{});
+   while(pending.size){
+    try{await save()}
+    catch(err){
+     if(Date.now()>=deadline)throw err;
+     await new Promise(resolve=>setTimeout(resolve,400));
+    }
+   }
   }finally{await pool.end()}
  }
- return {enabled:true,mode:'postgres',load,findRoom,reserveRoom,progressFor:players.progressFor,
+ return {enabled:true,mode:'postgres',get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
   hasCode:code=>knownCodes.has(code),schedule,flush,
   resolveDeviceKey,issueDeviceLink,redeemDeviceLink,...recovery.createRecovery(pool)};
 }

@@ -66,6 +66,15 @@ W polu `room_security.guardians` są trzy liczniki i prywatna lista identyfikato
 
 Zapis pokoju i obecnych postaci korzysta ze wspólnej transakcji PostgreSQL. Nadal zakładamy jeden aktywny serwer. Nagłe przerwanie procesu przed zapisem może cofnąć ostatnie akcje. Powiązane urządzenia reprezentują jedną postać, ale gra nie ustala, czy jedna osoba korzysta z wielu osobnych profili.
 
+## Krótka przerwa w zapisie PostgreSQL
+
+Jeśli zapis trwa ponad 2 sekundy lub kończy się błędem, gracze widzą komunikat „Zapis opóźniony”. Po udanej transakcji ostrzeżenie znika. Nie powtarzaj zakupu. Po przywróceniu zapisu sprawdź saldo i wyposażenie w warsztacie.
+
+- Serwer przechowuje oczekujące zmiany w pamięci. Przy próbie ponownego zapisu pobiera aktualny stan pokojów i postaci. Nie odtwarza listy akcji graczy. Po błędzie wznawia próby po 1,5 sekundy. W trakcie przerwy wejście do pokoju albo zmiana urządzenia może się nie udać.
+- Jeśli zaginie odpowiedź na COMMIT, następna transakcja sprawdza poprzednie wersje profili pod blokadą wierszy. Uznaje zatwierdzenie tylko wtedy, gdy wszystkie zmienione profile mają oczekiwaną kolejną wersję i dokładnie odpowiadają wysłanym danym. Przy konflikcie wstrzymuje zapis. W przypadku utrzymującego się ostrzeżenia sprawdź dostępność bazy i czy działa tylko jeden serwer gry. Nie wymuszaj nadpisania profili.
+- Przy zwykłym zamykaniu serwer zatrzymuje symulację i ponawia zapis przez kilka sekund. Jeśli nadal nie może zapisać zmian, kończy pracę z kodem błędu. Nagła utrata procesu lub zbyt długa awaria podczas wyłączania mogą spowodować utratę niezapisanych zmian. Ta kolejka nie zastępuje niezależnej kopii zapasowej.
+- Test `npm run test:postgres-outage` wymaga lokalnej instancji testowej z uprawnieniami do tworzenia baz i zmiennej `BLOKORIA_TEST_POSTGRES_URL` z adresem localhost lub 127.0.0.1. Tworzy oddzielną bazę o losowej nazwie. Przerywa tylko sesje tej bazy, sprawdza odtworzenie i usuwa ją po teście. Utratę odpowiedzi po zatwierdzeniu symuluje w procesie testowym po rzeczywistym COMMIT.
+
 ## Ruch online
 
 Serwer sprawdza kolejne pozycje w `movement.js`. Sprint klienta wynosi 6 bloków na sekundę. Serwer pozwala na 6,35 bloku na sekundę z niewielkim zapasem na opóźnienia. Gracz ma początkowo 1,6 bloku zapasu, najwyżej 3,75 po dłuższym postoju. Portal i odrodzenie ustawiają pozycję według terenu i przywracają początkowy zapas. Premia do biegu z trybu solo pozostaje lokalna.
