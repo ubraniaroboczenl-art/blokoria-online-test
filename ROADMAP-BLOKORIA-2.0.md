@@ -88,7 +88,10 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Testy wydajności i sterowania na Androidzie, iPhonie oraz słabszych urządzeniach.
 - [x] Mniejszy ruch sieciowy. Przeglądarka pomija powtarzające się pozycje, a serwer wysyła krótkie aktualizacje ruchu i zegara. Nowy klient rozpoznaje też pełne wiadomości. W tym samym pokoju nadal mogą grać osoby ze starszą otwartą kartą. Ruch modeli poza areną jest wygładzany przez maksymalnie 110 ms. Serwer nadal sprawdza prędkość, teren oraz zasięg ciosów.
 - [x] Lokalny test 10 pokoi po 4 graczy z opóźnionymi seriami ruchów w obozie. Polecenie `node network-load-test.mjs` uruchamia serwer w pamięci, sprawdza końcowe pozycje, aktualizacje drużyny i niezależność pokoi. Test jest częścią `npm test`.
-- [ ] Dłuższy test wielu pokoi z walką, budową i zapisami do testowej bazy PostgreSQL. Krótka symulacja ruchu w obozie nie wyznacza limitu graczy na Render.
+- [x] [Test obciążenia z PostgreSQL](postgres-load-test.mjs) obejmuje 20 pokoi i 80 symulowanych graczy. W czterech rundach gracze zmieniają role, budują i walczą. Test sprawdza 7680 zmian bloków, 960 zapisów własności, 80 pokonanych goblinów i 80 asyst. Każda postać otrzymuje premię drużynową tylko raz. Wielokrotne stawianie bloku na tym samym polu nie daje dodatkowych nagród.
+  - Po drugiej rundzie test odczytuje zatwierdzony zapis z bazy i nagle zatrzymuje lokalny proces gry. Po czwartej uruchamia zwykłe zamknięcie tuż po wytworzeniu desek. Po obu restartach porównuje światy, monety, XP, ekwipunek, energię i misje. Próba nie określa przepustowości Render ani nie gwarantuje zachowania zmian oczekujących na zapis w chwili awarii.
+  - Polecenie `npm run test:postgres-load` wymaga Node 22+, lokalnego serwera PostgreSQL przeznaczonego do testów i zmiennej `BLOKORIA_TEST_POSTGRES_URL` z adresem lokalnym oraz uprawnieniem do tworzenia baz. Skrypt tworzy oddzielną bazę o losowej nazwie i usuwa ją na koniec.
+- [ ] Sprawdzić zachowanie serwera podczas krótkiej niedostępności bazy. Zmierzyć opóźnienie zapisu i sprawdzić, czy po powrocie bazy serwer zapisuje ostatni stan świata i ekwipunku.
 - [ ] Kontrola limitów użycia serwera i budżetu.
 
 ## Etap 4 – PRZYGOTOWANIE DO SKLEPÓW
