@@ -44,3 +44,27 @@ assert.deepEqual(backup.reconcile({blocks:[relation]},[],valid),[]);
 assert.throws(()=>backup.reconcile({blocks:[relation]},undefined,valid));
 assert.deepEqual(backup.reconcile({},[relation],valid),[{...relation,label:'Gracz'}]);
 console.log('PASS selection boundaries, save/reload, occupied restore, old approval replay, malformed and stale block lists');
+
+// A removal needs the original marker and an explicit tombstone for every
+// coordinate. A plot conflict still requires an operator, even if all match.
+import moderation from './moderation-backup.js';
+const {compareBuild}=moderation;
+const removed=review.apply(room,{...job,area:review.collect(room,evidence,owner)});
+assert.equal(removed.status,'removed');
+const snapshot={...job,status:'removed',world:room.world,marks:Object.fromEntries(room.blockMarks),marker:removed.marker,stamps:Object.fromEntries(room.buildStamps)};
+const report=compareBuild(snapshot);
+assert.equal(report.check,'removal-matches');
+assert.equal(compareBuild({...snapshot,picks:[1,0]}).cells[0].x,job.evidence.x);
+assert(report.cells.every(c=>c.state==='removal-matches'));
+assert.equal(compareBuild({...snapshot,world:null}).check,'missing-room');
+assert.equal(compareBuild({...snapshot,marker:null}).check,'inspect-map');
+assert.equal(compareBuild({...snapshot,marks:{}}).check,'inspect-map');
+assert.equal(compareBuild({...snapshot,plots:{'2:2':{ownerKey:actor}}}).check,'inspect-map');
+assert.throws(()=>compareBuild({...snapshot,area:[job.area[0],job.area[0]]}));
+assert.throws(()=>compareBuild({...snapshot,world:new Uint8Array(2)}));
+assert.equal(compareBuild({...snapshot,status:'restored',world:unchanged,marks:Object.fromEntries(restart.blockMarks),
+ stamps:Object.fromEntries(restart.buildStamps)}).cells[0].state,'different-placement');
+const legacy={...job,status:'open',picks:null,world:unchanged,area:[{...job.area[0],stamp:'legacy'}],
+ marks:{[index(20,6,20)]:owner}};
+assert.equal(compareBuild(legacy).cells[0].state,'unknown-stamp');
+console.log('PASS quarantine comparison, missing marker, tombstone, changed plot, legacy and duplicate coordinates');

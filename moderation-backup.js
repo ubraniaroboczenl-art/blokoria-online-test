@@ -4,6 +4,7 @@
 const {validKey}=require('./device-links');
 const {N,Y,index}=require('./world-generator');
 const review=require('./build-review');
+const plots=require('./plot-claims');
 const fields='id,actor,target,room,category,evidence,created,status,until_ms,area,picks,marker,ticket,appeal,outcome';
 const sortedFields=fields.split(',').sort().join(',');
 const retention=30*86400000;
@@ -59,24 +60,56 @@ async function insert(db,rows){
  if(rows.length)await db.query('INSERT INTO blokoria_reports ('+fields+') SELECT '+fields+
   ' FROM jsonb_populate_recordset(NULL::blokoria_reports,$1::jsonb)',[JSON.stringify(rows)]);
 }
-// Read-only operator check before cutover. A matching marker confirms only
-// the reviewed cells, never that the surrounding building is safe.
-async function audit(db,now=Date.now()){
+// Compare a quarantined map with the actual decision, never replay the job.
+// Stamps are opaque identities. Different stamps cannot establish chronology.
+function compareBuild(r){
+ const {x,y,z,block}=r.evidence;
+ if(!cell(r.evidence))throw Error('Invalid focus');
+ const hasSelection=r.picks!==null;
+ const selected=hasSelection?review.selected(r):null;
+ if(hasSelection&&!selected)throw Error('Invalid selection');
+ const focus=r.area?.[0];
+ const cells=selected?[r.area[0],...selected.filter((_,i)=>r.picks[i]!==0)]:[focus&&['x','y','z','block'].every(k=>focus[k]===r.evidence[k])?focus:{x,y,z,block}];
+ const seen=new Set();
+ const details=cells.map(c=>{
+  const n=index(c.x,c.y,c.z);
+  if(seen.has(n))throw Error('Duplicate coordinate');
+  seen.add(n);
+  const current=r.world?.[n]??null;
+  const item={x:c.x,y:c.y,z:c.z,reported:c.block,current};
+  if(!r.world)return {...item,state:'missing-room'};
+  if(r.world.length!==N*N*Y||current===null||current>10)throw Error('Invalid world');
+  const owner=r.marks?.[n],stamp=r.stamps?.[n];
+  const plot=r.plots?.[plots.idAt(c.x,c.z)];
+  const otherPlot=!!r.target&&!!plot&&plot.ownerKey!==r.target;
+  let state;
+  if(current===0){
+   state=r.status==='removed'&&selected&&uuid(r.marker)&&stamp===r.marker&&owner===null?
+    'removal-matches':'empty-unverified';
+  }else if(current!==c.block)state='different-block';
+  else if(!r.target||!owner)state='unknown-owner';
+  else if(owner!==r.target)state='different-owner';
+  else if(!uuid(c.stamp)||!uuid(stamp))state='unknown-stamp';
+  else state=stamp===c.stamp?'original':'different-placement';
+  return {...item,state,otherPlot};
+ });
+ const matched=r.status==='removed'&&selected&&details.every(c=>c.state==='removal-matches'&&!c.otherPlot);
+ const check=!r.world?'missing-room':matched?'removal-matches':'inspect-map';
+ return {id:r.id,room:r.room,status:r.status,x,y,z,check,scope:hasSelection?'selection':'focus',cells:details};
+}
+// Caller uses a single repeatable, read-only snapshot for guard and map.
+async function audit(db,now=Date.now(),id=null){
  const {rows}=await db.query('SELECT released,restored_from FROM blokoria_restore_guard WHERE singleton');
  if(rows[0]?.released!==false||!rows[0].restored_from)throw Error('Expected quarantined database');
  const builds=await db.query(`SELECT r.id,r.room,r.status,r.evidence,r.area,r.picks,r.marker,r.target,
-   b.world,b.room_security->'buildStamps' AS stamps
+   b.world,b.room_security->'buildStamps' AS stamps,b.room_security->'marks' AS marks,
+   b.room_security->'plots' AS plots
    FROM blokoria_reports r LEFT JOIN blokoria_room_saves b ON b.code=r.room
-   WHERE r.category='build' AND r.created>$1 ORDER BY r.room,r.id`,[now-retention]);
- for(const r of builds.rows){
-  const cells=review.selected(r);
-  let check=r.world?'inspect-map':'missing-room';
-  if(r.status==='removed'&&r.marker&&cells&&cells.every(c=>{
-   const n=index(c.x,c.y,c.z);
-   return r.world?.[n]===0&&r.stamps?.[n]===r.marker;
-  }))check='removal-matches';
-  const {x,y,z}=r.evidence;
-  console.log(JSON.stringify({id:r.id,room:r.room,status:r.status,x,y,z,check}));
- }
+   WHERE r.category='build' AND r.created>$1 AND ($2::uuid IS NULL OR r.id=$2) ORDER BY r.room,r.id`,[now-retention,id]);
+ if(id&&builds.rows.length!==1)throw Error('Expected one current build report');
+ return builds.rows.map(r=>{
+  const {scope,cells,...summary}=compareBuild(r);
+  return id?{...summary,scope,cells}:summary;
+ });
 }
-module.exports={snapshot,reconcile,insert,retention,audit};
+module.exports={snapshot,reconcile,insert,retention,audit,compareBuild};

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BLOKORIA · Kontrola budowli</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1521;color:#f4f6fb;font:16px/1.5 system-ui,sans-serif}
+main{width:min(960px,92%);margin:5vh auto}
+header,section,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #324258;padding-bottom:18px;color:#75e3ce}
+b,small,strong{font-weight:750}
+small,header{font-size:12px;letter-spacing:1.6px;text-transform:uppercase}
+h1{font-size:clamp(27px,4vw,40px);margin:26px 0 0;letter-spacing:-.04em}
+p{margin:6px 0 20px;color:#c1cede}
+section{align-items:stretch;gap:18px}
+article{background:#132437;border:1px solid #314258;border-radius:20px;padding:24px;flex:1;min-width:0}
+article+article{display:flex;flex-direction:column}
+nav{flex-wrap:wrap;justify-content:start;gap:6px}
+button{color:inherit;font:inherit;border:1px solid #405672;background:#20354c;cursor:pointer;border-radius:9px;min-height:44px;padding:6px 12px}
+button[aria-pressed=true],button:hover{border-color:white;box-shadow:0 0 0 2px white}
+button:focus-visible{outline:3px solid #ffcc78;outline-offset:3px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:20px 0 12px}
+#grid>*{aspect-ratio:1;border-radius:10px}
+#grid span{background:#192d42;border:1px dashed #354c65}
+#grid button{font-weight:800;font-size:clamp(16px,3vw,23px);padding:0;min-height:0;border-bottom-width:5px}
+.teal{background:#16534f;color:#90f4df;border-color:#22877a}
+.gold{background:#584328;color:#ffda8b;border-color:#9c7240}
+.blue{background:#254675;color:#b9daff;border-color:#3866a2}
+.gray{background:#333e53;color:#dce1f0;border-color:#52617d}
+small,#count,footer{color:#a7bbd0}
+h2{font-size:24px;line-height:1.2;margin:16px 0}
+#pair{background:#0b1b2c;display:grid;grid-template-columns:1fr 1fr;padding:16px;gap:10px;border-radius:12px;margin:5px 0 14px}
+#pair small{display:block;font-size:11px;letter-spacing:1px;margin-bottom:5px}
+#plot{padding:12px 14px;border-left:3px solid #ffce75;color:#ffdc95;background:#332f2c;margin-bottom:16px}
+#count,footer{font-size:14px}
+footer{padding:18px 4px}
+.row{margin-top:auto}
+#grid+div{font-size:14px;color:#bdcfe2}
+@media(max-width:700px){section{flex-direction:column}main{margin:18px auto}article{padding:16px}header{font-size:10px;letter-spacing:1px}#grid{gap:7px;margin:14px 0}h1{margin-top:14px}h2{font-size:21px}p{font-size:15px;margin-bottom:14px}}
+</style>
+<main>
+<header><b>◆ BLOKORIA &nbsp; / &nbsp; LAB 19.2</b><strong>TYLKO ODCZYT</strong></header>
+<h1>Kontrola budowli</h1>
+<p id="verdict"></p>
+<section>
+<article>
+<nav id="levels" aria-label="Wysokość"></nav>
+<div id="grid" role="group" aria-label="Wycinek mapy z góry"></div>
+<div>Wybierz numer pola. Przerywany obrys oznacza miejsce poza zakresem kontroli.</div>
+</article>
+<article>
+<div aria-live="polite">
+<small id="pos"></small>
+<h2 id="title"></h2>
+<div id="pair"><div><small>Zgłoszenie</small><b id="before"></b></div><div><small>Po imporcie</small><b id="after"></b></div></div>
+<p id="why"></p>
+<div id="plot">Działka należy do innej postaci niż autor wskazany w zgłoszeniu. Sprawdź prawa do terenu.</div>
+</div>
+<div class="row"><button id="prev" aria-label="Poprzednie pole">←</button><span id="count"></span><button id="next" aria-label="Następne pole">→</button></div>
+</article>
+</section>
+<footer>Podgląd prywatny · Działa bez internetu. Nie zmienia mapy ani decyzji moderatora. Po zmianie danych wygeneruj go ponownie.</footer>
+</main>
+<script>
+'use strict';
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const names=['Puste pole','Trawa','Ziemia','Kamień','Drewno','Liście','Kryształ','Piasek','Deski','Świetlny blok','Skrzynia skarbów'];
+const states={
+ 'original':['blue','Blok ze zgłoszenia','Materiał, autor i znacznik postawienia są zgodne. Sprawdź decyzję moderatora przed wznowieniem gry.'],
+ 'removal-matches':['teal','Ślad usunięcia potwierdzony','Pole jest puste. Zapis usunięcia i jego znacznik są zgodne z decyzją. Dotyczy to wyłącznie tego pola.'],
+ 'different-placement':['gold','Ten sam materiał, inny blok','Zgadza się autor i materiał, ale znacznik postawienia jest inny. To może być nowa budowla. Zostaw blok na miejscu.'],
+ 'different-owner':['gold','Inny autor bloku','Ten blok należy do innej postaci. Nie stosuj do niego wcześniejszej decyzji.'],
+ 'different-block':['gold','Inny materiał','W tym miejscu znajduje się inny rodzaj bloku. Pozostaw go bez zmian.'],
+ 'empty-unverified':['gray','Puste miejsce bez potwierdzenia','Brakuje zgodnego śladu usunięcia. Samo puste miejsce nie wystarcza do cofnięcia decyzji.'],
+ 'unknown-owner':['gray','Nieznany autor','Brakuje potwierdzenia autorstwa. Zostaw blok na miejscu.'],
+ 'unknown-stamp':['gray','Brak znacznika','Nie da się potwierdzić, czy to nadal ten sam blok. Zostaw go na miejscu.'],
+ 'missing-room':['gray','Brak mapy pokoju','Sprawdź, czy właściwy pokój znajduje się w wybranej kopii.']
+};
+const labels={open:'Otwarte zgłoszenie',removed:'Decyzja o usunięciu',restored:'Cofnięte usunięcie',conflict:'Konflikt',stale:'Nieaktualne zgłoszenie',dismissed:'Oddalone zgłoszenie'};
+function show({cells,check,status,scope}){
+ const verdict=check==='removal-matches'?'Potwierdzono usunięcie na wszystkich wybranych polach.':
+  check==='missing-room'?'W kopii brakuje pokoju.':'Wymagana ocena moderatora.';
+ el('verdict').textContent=labels[status]+' · '+verdict+(scope==='focus'?' Kontrola obejmuje tylko wskazany blok.':'');
+ const heights=[...new Set(cells.map(c=>c.y))].sort((a,b)=>a-b);
+ const focus=cells[0];
+ let i=0;
+ function choose(k){
+  i=(k+cells.length)%cells.length;
+  const c=cells[i],state=states[c.state];
+  el('pos').textContent='Pole '+(i+1)+'   ·   X '+c.x+'   Y '+c.y+'   Z '+c.z;
+  el('title').textContent=state[1];
+  el('why').textContent=state[2];
+  el('before').textContent=names[c.reported];
+  el('after').textContent=names[c.current]||'Brak danych';
+  el('plot').hidden=!c.otherPlot;
+  el('count').textContent='Pole '+(i+1)+' z '+cells.length;
+  for(const button of document.querySelectorAll('nav button'))button.setAttribute('aria-pressed',+button.value===c.y);
+  if(el('grid').dataset.y!==String(c.y)){
+   el('grid').dataset.y=c.y;
+   el('grid').replaceChildren();
+   for(let z=focus.z-2;z<=focus.z+2;z++)for(let x=focus.x-2;x<=focus.x+2;x++){
+    const j=cells.findIndex(v=>v.y===c.y&&v.x===x&&v.z===z);
+    const tile=document.createElement(j<0?'span':'button');
+    if(j>=0){
+     tile.value=j;
+     tile.className=states[cells[j].state][0];
+     tile.textContent=j+1;
+     tile.setAttribute('aria-label','Pole '+(j+1)+', '+states[cells[j].state][1]);
+     tile.onclick=()=>choose(j);
+    }
+    el('grid').append(tile);
+   }
+  }
+  for(const button of document.querySelectorAll('#grid button'))button.setAttribute('aria-pressed',+button.value===i);
+ }
+ for(const y of heights){
+  const level=document.createElement(heights.length>1?'button':'b');
+  level.textContent='Poziom '+y;
+  level.value=y;
+  if(heights.length>1)level.onclick=()=>choose(cells.findIndex(c=>c.y===y));
+  el('levels').append(level);
+ }
+ for(const id of ['next','prev']){
+  el(id).disabled=cells.length<2;
+  el(id).onclick=()=>choose(i+(id==='next'?1:-1));
+ }
+ choose(0);
+}
+if(data)show(data);
+</script>
+</html>

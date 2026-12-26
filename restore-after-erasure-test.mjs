@@ -102,7 +102,40 @@ async function checkModeration(registry){
  const saved=(await get(source,'nick'))[0];
  const previous=file;
  file=join(dir,'during-restriction.enc');
+ // Mix an old map, a replacement of the same material and a changed plot.
+ const marker=randomUUID(),ticket=randomUUID(),savedStamps={},reportStamps=new Map();
+ const original=(await source.pool.query("SELECT room_security FROM blokoria_room_saves WHERE code='AAA001'")).rows[0].room_security;
+ const security=structuredClone(original),fragment=Buffer.from(world);
+ security.buildStamps=savedStamps;
+ room.buildStamps=reportStamps;
+ const states=new Map();
+ for(const [x,z,state] of [[4,4,'original'],[5,4,'different-placement'],[6,4,'different-owner'],
+   [4,5,'different-block'],[5,5,'removal-matches'],[6,5,'empty-unverified'],
+   [4,6,'unknown-owner'],[5,6,'unknown-stamp'],[6,6,'original']]){
+  const n=terrain.index(x,8,z);
+  room.world[n]=4;
+  room.blockMarks.set(n,racing);
+  const stamp=randomUUID();
+  reportStamps.set(n,stamp);
+  fragment[n]=4;
+  security.marks[n]=racing;
+  savedStamps[n]=stamp;
+  if(state==='different-placement')savedStamps[n]=randomUUID();
+  if(state==='different-owner')security.marks[n]=survivor;
+  if(state==='different-block')fragment[n]=3;
+  if(state==='unknown-owner')delete security.marks[n];
+  if(state==='unknown-stamp')delete savedStamps[n];
+  if(state==='removal-matches'||state==='empty-unverified'){
+   fragment[n]=0;
+   security.marks[n]=null;
+   savedStamps[n]=state==='removal-matches'?marker:randomUUID();
+  }
+  states.set(n,state);
+ }
+ const saveMap=(bytes,meta)=>source.pool.query("UPDATE blokoria_room_saves SET world=$1,room_security=$2 WHERE code='AAA001'",[bytes,meta]);
+ await saveMap(fragment,security);
  await cli('export');
+ await saveMap(world,original);
  assert(!JSON.stringify(readArchive(file,passphrase)).includes(saved.ticket));
  await cli('restore');
  const restricted=(await get(target,'nick'))[0];
@@ -118,7 +151,9 @@ async function checkModeration(registry){
  await moderate('lift',id);
  await assert.rejects(cli('activate'),/Identity changes/);
  target=await fresh();
- await report({category:'build',x:0,y:1,z:7,block:4});
+ ws.state={x:5,y:8,z:5};
+ await report({category:'build',x:5,y:8,z:5,block:4});
+ ws.state={x:0,y:1,z:7};
  const building=(await get(source,'build'))[0];
  const {token}=JSON.parse(await moderate('preview',building.id));
  await cli('restore');
@@ -130,13 +165,12 @@ async function checkModeration(registry){
  const opened=(await get(target,'build'))[0];
  assert.equal(opened.preview,null);
  assert.equal(opened.preview_until,null);
- await moderate('remove',building.id,token,'0');
+ await moderate('remove',building.id,token,'0,1,2,3,4,5,6,7,8');
  await assert.rejects(cli('verify'),/Identity changes/);
  target=await fresh();
  await report({category:'build',x:0,y:1,z:8,block:2});
  const current=(await get(source,'build')).find(r=>!r.target);
  // A pending undo, an expired case, and an unowned location on a surviving map.
- const marker=randomUUID(),ticket=randomUUID();
  await recovery.transaction(source.pool,async db=>{
   await db.query(`INSERT INTO blokoria_reports(id,actor,target,room,category,evidence,created,status,area,picks,marker,ticket,appeal)
     SELECT gen_random_uuid(),actor,target,room,category,evidence,created,'restoring',area,picks,$2,$3,'mistake'
@@ -180,8 +214,31 @@ async function checkModeration(registry){
  assert.equal(undo.marker,marker);
  assert.equal(undo.status,'removed');
  assert.equal(undo.appeal,'mistake');
- assert.deepEqual(undo.picks,[0]);
- assert.deepEqual((await target.pool.query("SELECT world FROM blokoria_room_saves WHERE code='AAA001'")).rows[0].world,world);
+ assert.equal(undo.picks.length,9);
+ const inspect=async id=>JSON.parse((await promisify(execFile)(process.execPath,['moderate.mjs','inspect',id],{
+  env:{...process.env,BLOKORIA_DATABASE_URL:target.url},timeout:15000})).stdout);
+ const detail=await inspect(undo.id);
+ const {stdout:page}=await promisify(execFile)(process.execPath,['moderate.mjs','inspect',undo.id,'html'],{
+  env:{...process.env,BLOKORIA_DATABASE_URL:target.url},timeout:15000});
+ assert(page.includes(JSON.stringify(detail.cells)));
+ assert(!page.includes(undo.id)&&!page.includes(undo.room));
+ assert.equal(detail.check,'inspect-map');
+ assert.equal(detail.scope,'selection');
+ assert.equal(detail.cells.length,9);
+ for(const c of detail.cells){
+  assert.equal(c.state,states.get(terrain.index(c.x,c.y,c.z)));
+  assert.equal(c.otherPlot,true);
+ }
+ for(const value of [racing,survivor,gone,ticket,token,marker,...reportStamps.values(),...Object.values(savedStamps)])
+  assert(!JSON.stringify(detail).includes(value)&&!page.includes(value));
+ assert.equal((await inspect(reset.id)).cells.length,1);
+ assert.equal((await inspect(current.id)).scope,'focus');
+ for(const bad of [id,randomUUID()])await assert.rejects(inspect(bad));
+ await assert.rejects(moderate('inspect',undo.id));
+ assert.deepEqual((await target.pool.query("SELECT world,room_security FROM blokoria_room_saves WHERE code='AAA001'")).rows[0],
+  {world:fragment,room_security:security});
+ assert.deepEqual(await get(target,'build'),builds);
+ console.log('PASS isolated nine-cell comparison, replacement, different plot, no identity leaks or writes');
  assert.equal((await target.pool.query("SELECT 1 FROM blokoria_reports WHERE status IN ('queued','restoring')")).rowCount,0);
  file=previous;
  target=await fresh();

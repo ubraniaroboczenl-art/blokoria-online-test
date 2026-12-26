@@ -54,6 +54,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] Test zaszyfrowanego eksportu logicznego i odtworzenia do **oddzielnej pustej bazy CI**.
 - [ ] Wykonać oddzielny eksport rzeczywistej bazy Render, zaplanować przechowywanie poza Render i okresowo potwierdzać odtwarzanie.
 - [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
+- [x] [LAB 19.2 · kontrola budowli w kwarantannie](MODERATION-RECOVERY-2.0.md). Prywatny podgląd zgłoszonych bloków po imporcie, rozpoznanie ponownej budowy i konfliktu działki. Testy na danych syntetycznych w obu wariantach odzyskiwania.
 - [ ] Zweryfikować wykorzystanie całego dysku u dostawcy, miesięczne rozliczenia i dostarczanie prywatnych powiadomień. Ograniczyć nadużycia i wzrost zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI

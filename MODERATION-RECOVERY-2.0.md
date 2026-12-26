@@ -1,4 +1,4 @@
-# BLOKORIA LAB 11.1 · Odzyskiwanie zgłoszeń i odwołań
+# BLOKORIA LAB 19.2 · Odzyskiwanie zgłoszeń i odwołań
 
 **Próba na danych testowych.** Nie uruchomiono zewnętrznego rejestru dla graczy na Render. Plik świata sam nie wystarczy do odzyskania spraw.
 
@@ -22,6 +22,33 @@
 3. Dla `missing-room` brak mapy. Przy `inspect-map` obejrzyj miejsce na odizolowanej kopii. Wynik `removal-matches` potwierdza puste pola i zgodne znaczniki usunięcia we wszystkich wybranych komórkach. Nie ocenia reszty budowli. Pusty raport nie wyklucza dawnych treści, których zgłoszenia usunięto.
 4. Starszy świat może zawierać usunięte wcześniej bloki. Oczekujące usunięcie wraca do oceny jako `open`, bez zaznaczenia i kodu podglądu. Oczekujące cofnięcie wraca do `removed`, z zachowanym odwołaniem. Żadne z tych zleceń nie zmienia mapy automatycznie.
 5. Próbę zakończ na weryfikacji. Przy rzeczywistym przełączeniu sprawdź wyniki przed aktywacją. Rozbieżności pozostaw do decyzji moderatora przy wyłączonym dostępie publicznym. Po aktywacji ponownie sprawdź sprawę przed wydaniem polecenia. Nie usuwaj nowszych budowli na podstawie starego zgłoszenia.
+
+## LAB 19.2 · Odczyt wskazanych bloków
+
+Po imporcie, w odizolowanej bazie w kwarantannie, użyj numeru sprawy budowlanej z `audit`. W obu poleceniach zastąp `ID` tym numerem. Pracuj w prywatnym katalogu poza serwerem WWW i repozytorium.
+
+```sh
+umask 077
+node moderate.mjs inspect ID
+node moderate.mjs inspect ID html > kontrola.html
+```
+
+Pierwsze polecenie daje szczegóły w JSON. Drugie tworzy interaktywny raport do otwarcia lokalnie w przeglądarce. Otwórz go tylko po pomyślnym zakończeniu polecenia. Plik działa bez sieci. Wybierz poziom i numer pola lub przechodź strzałkami. Numeracja zaczyna się od wskazanego bloku. Pozostałe numery dotyczą tylko zaznaczenia w tej decyzji. Nie używaj ich w poleceniu usuwania. Przy braku zaznaczenia widać wyłącznie punkt zgłoszenia. Obrys przerywany oznacza brak oceny danego miejsca. Raport HTML pomija kod pokoju i numer sprawy, ale zawiera współrzędne i stan decyzji. Chroń go i usuń po kontroli.
+
+| Wynik pola | Znaczenie dla moderatora |
+|---|---|
+| `original` | Zgadza się materiał, autor i znacznik postawienia. Przy decyzji o usunięciu starsza mapa może znów zawierać zgłoszony blok. |
+| `different-placement` | Zgadza się materiał i autor, ale znacznik jest inny. Pozostaw blok na miejscu. Sam znacznik nie określa daty budowy. |
+| `different-block`, `different-owner` | Materiał lub właściciel są inni. Zachowaj istniejący blok. |
+| `unknown-stamp`, `unknown-owner` | Brak wiarygodnej identyfikacji. Pozostaw bez zmian. |
+| `removal-matches` | Puste pole ma zapis usunięcia i ten sam znacznik co decyzja. |
+| `empty-unverified` | Samo puste miejsce nie potwierdza usunięcia. Nie odtwarzaj bloku na tej podstawie. |
+| `missing-room` | Brak mapy. Sprawdź wybór archiwum. |
+
+`otherPlot` wskazuje działkę innej postaci niż autor ze zgłoszenia. Każde takie pole wymaga oceny, nawet jeśli usunięcie jest potwierdzone. Wynik zbiorczy `removal-matches` wymaga potwierdzenia wszystkich wybranych pól bez konfliktu działki. Przy `inspect-map` pozostaw mapę w kwarantannie do czasu oceny. Przy cofnięciu decyzji odbudowane bloki dostają nowe znaczniki. Sam materiał nie potwierdza odbudowy.
+
+Oba odczyty wymagają kwarantanny i używają transakcji tylko do odczytu. Każde wywołanie ocenia stan z chwili rozpoczęcia własnego odczytu. Po zmianie danych powtórz kontrolę i weryfikację aktualności importu. Narzędzie nie naprawia map, nie zatwierdza decyzji i nie blokuje samodzielnie polecenia aktywacji.
+
 
 ## Wymagania v4
 
