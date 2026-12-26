@@ -98,7 +98,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Kontrola limitów użycia serwera i budżetu.
 
 ## Etap 4 – PRZYGOTOWANIE DO SKLEPÓW
-- [ ] Pakiet aplikacji Android, testy Google Play.
+- [x] [Pierwszy instalacyjny APK dla Androida](android-lab/README.md) z lokalnym światem solo i pokojami LAB.
+- [ ] Pakiet AAB do Google Play, konfiguracja podpisu wydania i testy zamknięte.
 - [ ] Wersja iOS, zgodność z App Store.
 - [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.

@@ -1,0 +1,27 @@
+name: BLOKORIA Android LAB
+on:
+  push:
+    branches: [feature/blokoria-2.0-lab]
+    paths: ['android-lab/**', 'index.html', 'combat-geometry.js', 'icons/**', '.github/workflows/android-lab.yml']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK and emulator acceleration
+        run: |
+          sudo chown "$USER" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > "$RUNNER_TEMP/platform.log"
+      - name: Compile and verify isolated LAB packages
+        run: |
+          bash android-lab/build.sh
+          bash android-lab/tests/build.sh
+      - name: Exercise offline WebGL and LAB room in Android 15
+        run: bash android-lab/tests/emulator.sh
