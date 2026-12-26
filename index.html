@@ -70,6 +70,7 @@ let msgTimeout=0;
 // Test multiplayer: własny pokój 2-4 osób. Zapis jednoosobowy jest zawsze zachowany.
 const online={socket:null,active:false,pending:false,wasOnline:false,code:'',id:'',peers:new Map(),lastSend:0,lastRadar:0,endpoint:null,nick:'Odkrywca'};
 const adventure={monsters:[],profiles:new Map(),weather:'☀️ Pogodnie',worldClock:0,arena:{x:34,z:34,radius:5.3}};
+let plotState=null; // Only server-prepared public plot metadata; no guest tokens.
 function ownProfile(){return adventure.profiles.get(online.id)}
 function isArena(x=player.x,z=player.z){const a=adventure.arena;return Math.hypot(x-a.x,z-a.z)<a.radius}
 function biome(x=player.x,z=player.z){return z<9?'🏜️ Pustynia':x<13?'🌲 Szmaragdowy Las':x>29&&z>27?'⚔️ Arena i Rubieże':'🌄 Zielona Kraina'}
@@ -131,8 +132,9 @@ function adventureMenu(){
  const team=profile?.team||'none',pet=profile?.pet||'none';
  const people=online.active?roster.map(p=>`<div class="adventure-row"><span>${safeHTML(p.nick)} · ${p.team==='red'?'🔴':p.team==='blue'?'🔵':'⚪'} · ⭐${p.score} · PvP ${p.pvpKills}</span>${p.id!==online.id?`<button data-gift="${safeHTML(p.id)}">🎁 +1</button>`:''}</div>`).join(''):'<p>Uruchom pokój online, aby walczyć wspólnie, wybrać drużynę i podarować gwiazdkę znajomemu.</p>';
  const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:'odradza się'}`).join(' · '):'Strażnicy lokalni';
- open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p><div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
+ open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p><div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
  $('#adventureBack').onclick=close;
+ $('#managePlots').onclick=openPlotsMenu;
  $('#dailyReward').onclick=()=>{
   if(online.active){toast('🎁 Nagrody dzienne online będą przydzielane przez serwer w kolejnym etapie');return}
   const key='blokoria_2_daily';const today=new Date().toISOString().slice(0,10);
@@ -143,6 +145,44 @@ function adventureMenu(){
  document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{if(!online.active){toast('Potrzebny pokój online');return}emitOnline({type:'adv_team',team:b.dataset.team});close();toast('🛡️ Drużyna zmieniona')});
  document.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>{if(!online.active){toast('Potrzebny pokój online');return}emitOnline({type:'adv_pet',pet:b.dataset.pet});close();toast('🐾 Pupil wybrany')});
  document.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{emitOnline({type:'adv_gift',id:b.dataset.gift});close()});
+}
+
+
+function openPlotsMenu(){
+ if(!online.active){toast('🌐 Najpierw dołącz do pokoju online');return}
+ plotsMenu();emitOnline({type:'plot_state_request'});
+}
+function plotsMenu(){
+ if(!online.active)return;
+ const data=plotState||{plots:[],size:8},size=data.size||8;
+ const position=Math.floor(player.x/size)+':'+Math.floor(player.z/size);
+ const occupied=data.plots.find(p=>p.id===position);
+ const mine=data.plots.filter(p=>p.mine);
+ const others=[...online.peers.values()];
+ const mineHTML=mine.map(p=>{
+  const people=(p.grants||[]).map(g=>`<div class="adventure-row"><span>🤝 ${safeHTML(g.nick)}</span><button class="secondary" data-plot-revoke="${safeHTML(p.id)}" data-plot-grant="${safeHTML(g.id)}">Cofnij</button></div>`).join('')||'<p class="note">Brak współbudowniczych.</p>';
+  const invite=others.map(q=>`<button class="secondary" data-plot-add="${safeHTML(p.id)}" data-player-id="${safeHTML(q.id)}">➕ ${safeHTML(q.nick)}</button>`).join('');
+  return `<div class="guide"><div><b>🏡 Działka ${safeHTML(p.id)}</b> · współbudowniczowie: ${(p.grants||[]).length}/3
+    ${people}${invite?'<p>Dodaj znajomego będącego teraz w pokoju:</p><div class="buttons">'+invite+'</div>':''}
+    <button class="secondary" data-plot-release="${safeHTML(p.id)}">Zwolnij działkę</button></div></div>`;
+ }).join('');
+ const who=occupied?(occupied.mine?'Twoja działka':occupied.allowed?'Masz pozwolenie na budowanie':'Zajęta przez '+safeHTML(occupied.owner)):'Wolny teren lub wspólna przestrzeń';
+ open(`<div id="plotMenuMarker" class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
+  <h2>🏡 Działki i współbudowniczowie</h2>
+  <p>Każda działka ma ${size} × ${size} bloków. Maksymalnie 2 działki na gracza i 3 współbudowniczych na działkę. Obóz i arena pozostają wspólne.</p>
+  <p><b>Gdzie stoisz:</b> obszar ${safeHTML(position)} · ${who}.</p>
+  <button class="primary" id="claimPlot">🏡 ZAJMIJ DZIAŁKĘ W TYM MIEJSCU</button>
+  <p class="note">Aby zająć działkę, odejdź od obozu i areny. Nie można przejąć obszaru zawierającego aktywne cudze budowle. Współbudowniczowie mogą edytować bloki na Twojej działce; możesz cofnąć dostęp.</p>
+  <h3>Moje działki (${mine.length}/2)</h3>
+  ${mineHTML||'<p>Nie masz jeszcze działki w tym pokoju.</p>'}
+  <button class="secondary" id="plotsBack">WRÓĆ DO GRY ▶</button>`);
+ $('#plotsBack').onclick=close;
+ $('#claimPlot').onclick=()=>{sendPlayerOnline(true);emitOnline({type:'plot_claim'})};
+ document.querySelectorAll('[data-plot-add]').forEach(btn=>btn.onclick=()=>emitOnline({type:'plot_grant',plot:btn.dataset.plotAdd,playerId:btn.dataset.playerId}));
+ document.querySelectorAll('[data-plot-revoke]').forEach(btn=>btn.onclick=()=>emitOnline({type:'plot_revoke',plot:btn.dataset.plotRevoke,grantId:btn.dataset.plotGrant}));
+ document.querySelectorAll('[data-plot-release]').forEach(btn=>btn.onclick=()=>{
+  if(confirm('Na pewno zwolnić działkę '+btn.dataset.plotRelease+'?'))emitOnline({type:'plot_release',plot:btn.dataset.plotRelease});
+ });
 }
 
 function encodeWorld(){let raw='';const lim=4096;for(let i=0;i<blocks.length;i+=lim)raw+=String.fromCharCode(...blocks.subarray(i,i+lim));return btoa(raw)}
@@ -185,8 +225,8 @@ function updateTeamRadar(){
  const home=document.createElement('button');home.className='radar-home';home.type='button';home.textContent='🏕️ WRÓĆ DO OBOZU';home.onclick=returnToCamp;el.append(home);
 }
 function onlineLabel(){const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
-function onlineMenu(){open(`<div class="tag">BLOKORIA 2.0 LAB • TEST ONLINE</div><h2>🌍 Wspólna kraina</h2><p>Załóż pokój i podaj kod drugiej osobie. Nowość: wspólne potwory, boss, arena PvP, drużyny, pupile, portale i gwiazdki. Budowanie i kopanie pozostają wspólne. Bez prawdziwych płatności.</p><div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>${online.active?`<h3>Twój pokój: <code>${online.code}</code></h3><p>${1+online.peers.size} / 4 graczy. Po wyjściu do gry pozostaniesz w pokoju.</p><button class="primary" id="onlineBack">GRAJ ONLINE ▶</button><button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`<label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button>`}<button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Pokoje 2.0 LAB mają zapis świata, monet, XP i materiałów online w bazie. To nadal wersja testowa bez pełnych kont. Zapis solo pozostaje osobny.</p>`);
- const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);
+function onlineMenu(){open(`<div class="tag">BLOKORIA 2.0 LAB • TEST ONLINE</div><h2>🌍 Wspólna kraina</h2><p>Załóż pokój i podaj kod drugiej osobie. Nowość: wspólne potwory, boss, arena PvP, drużyny, pupile, portale i gwiazdki. Budowanie i kopanie pozostają wspólne. Bez prawdziwych płatności.</p><div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>${online.active?`<h3>Twój pokój: <code>${online.code}</code></h3><p>${1+online.peers.size} / 4 graczy. Po wyjściu do gry pozostaniesz w pokoju.</p><button class="primary" id="onlineBack">GRAJ ONLINE ▶</button><button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`<label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Pokoje 2.0 LAB mają zapis świata, monet, XP i materiałów online w bazie. To nadal wersja testowa bez pełnych kont. Zapis solo pozostaje osobny.</p>`);
+ const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
  if(online.active){$('#onlineBack').onclick=close;$('#onlineLeave').onclick=()=>{try{online.socket?.close()}catch{}online.active=false;online.pending=false;location.reload()}}
  else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join')}
 }
@@ -221,11 +261,12 @@ function connectOnline(mode){if(online.pending||online.active)return;
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}switch(m.type){
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
-   clearTimeout(timeout);online.active=true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();
+   clearTimeout(timeout);online.active=true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
   case 'adv_state':applyAdventureState(m);break;
+  case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;
   case 'adv_progress':{
    if(!online.active)break;
    if(Number.isSafeInteger(m.coins)&&m.coins>=0)coins=m.coins;
@@ -252,7 +293,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
   case 'error':online.pending=false;clearTimeout(timeout);$('#onlineStatus')?$('#onlineStatus').textContent='Błąd: '+(m.message||'Połączenie odrzucone'):toast(m.message||'Błąd pokoju');ws.close();break;
  }};
- ws.onclose=()=>{clearTimeout(timeout);const wasActive=online.active;online.pending=false;online.active=false;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();onlineLabel();if(wasActive){open('<div class="tag">BLOKORIA ONLINE</div><h2>🌐 Połączenie przerwane</h2><p>Serwer zakończył sesję. Twój postęp jednoosobowy nadal jest zachowany.</p><button class="primary" id="onlineReload">WRÓĆ DO MOJEJ GRY</button>');$('#onlineReload').onclick=()=>location.reload()}
+ ws.onclose=()=>{clearTimeout(timeout);const wasActive=online.active;online.pending=false;online.active=false;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;onlineLabel();if(wasActive){open('<div class="tag">BLOKORIA ONLINE</div><h2>🌐 Połączenie przerwane</h2><p>Serwer zakończył sesję. Twój postęp jednoosobowy nadal jest zachowany.</p><button class="primary" id="onlineReload">WRÓĆ DO MOJEJ GRY</button>');$('#onlineReload').onclick=()=>location.reload()}
  else if($('#onlineStatus'))$('#onlineStatus').textContent='Nie udało się połączyć. Sprawdź usługę online.'};
  ws.onerror=()=>{if($('#onlineStatus'))$('#onlineStatus').textContent='Błąd połączenia z serwerem.'};
 }
