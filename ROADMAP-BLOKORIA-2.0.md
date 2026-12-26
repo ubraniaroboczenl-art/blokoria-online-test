@@ -53,7 +53,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
 - [x] Test zaszyfrowanego eksportu logicznego i odtworzenia do **oddzielnej pustej bazy CI**.
 - [ ] Wykonać oddzielny eksport rzeczywistej bazy Render, zaplanować przechowywanie poza Render i okresowo potwierdzać odtwarzanie.
-- [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
+- [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
+- [ ] Zweryfikować wykorzystanie całego dysku u dostawcy, miesięczne rozliczenia i dostarczanie prywatnych powiadomień. Ograniczyć nadużycia i wzrost zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI
 

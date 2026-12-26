@@ -40,7 +40,7 @@ async function start() {
   log = '';
   game = spawn(process.execPath, ['server.js'], {
     cwd: new URL('./', import.meta.url),
-    env: { ...process.env, BLOKORIA_DATABASE_URL: url.href, BLOKORIA_DATA_DIR: '', PORT: String(port) },
+    env: { ...process.env, BLOKORIA_DATABASE_URL: url.href, BLOKORIA_DATA_DIR: '', BLOKORIA_DB_REFERENCE_BYTES: '1234567', PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   for (const pipe of [game.stdout, game.stderr])
@@ -102,11 +102,19 @@ async function status() {
   const data = await r.json();
   assert.equal(r.status, data.ok ? 200 : 503);
   for (const secret of [token, identity, name, url.href]) assert(!JSON.stringify(data).includes(secret));
+  assert.doesNotMatch(JSON.stringify(data), /capacity|reference_bytes|projection_14d|CRITICAL/i);
   return data;
 }
 async function scenario() {
   await start();
   await until(async () => (await status()).ok, 'first readiness check');
+  await until(() => log.includes('[lab-capacity] CRITICAL bytes='), 'private threshold warning');
+  assert.match(log, /reference_bytes=1234567/);
+  const health = await fetch('http://127.0.0.1:' + port + '/health');
+  assert.equal(health.status, 200);
+  assert.doesNotMatch(await health.text(), /capacity|reference_bytes|projection_14d|CRITICAL/i);
+  assert.equal((await fetch('http://127.0.0.1:' + port + '/capacity-monitor.js')).status, 404);
+  console.log('PASS private capacity warning, normal public health');
   const a = await enter(),
     b = await enter();
   const mine = { type: 'block', x: 18, y: 3, z: 18, id: 0 };

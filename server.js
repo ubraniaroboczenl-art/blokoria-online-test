@@ -32,6 +32,7 @@ const ROOMS = new Map();
 const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore(undefined,saveStatus):createRoomStore();
 const safety=roomStore.safety;
 const monitor=require('./service-monitor').createMonitor(roomStore);
+const capacity=require('./capacity-monitor').createCapacityMonitor(roomStore);
 function saveStatus(delayed){
  monitor.saveChange(delayed);
  if(stopping)return;
@@ -49,7 +50,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-19';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-19.1';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -729,6 +730,7 @@ let stopping=false;
 async function stop(signal){
  if(stopping)return;stopping=true;
  monitor.stop();
+ capacity.stop();
  clearInterval(moderationTimer);clearInterval(expiryTimer);
  clearInterval(adventureInterval);clearInterval(storageInterval);
  console.log('[server] '+signal+' – flushing LAB snapshots');
@@ -749,7 +751,7 @@ async function start(){
  }
  console.log('[room-storage] mode: '+(roomStore.mode||(!roomStore.enabled?'memory':'local LAB snapshots'))+
   '; restored on startup: '+restored.length);
- void monitor.start();
+ void monitor.start().then(()=>capacity.start());
  server.listen(PORT,HOST,()=>console.log('BLOKORIA 2.0 LAB: http://localhost:'+PORT));
 }
 start().catch(err=>{

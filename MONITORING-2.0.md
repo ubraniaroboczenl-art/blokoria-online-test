@@ -11,6 +11,10 @@ Otwórz [stan gry](https://blokoria-2-0-lab.onrender.com/status.html). Panel pok
 
 Panel po załadowaniu odświeża się co 30 sekund, kiedy jest widoczny. Przycisk „Odśwież” pobiera ostatni wynik. Nie wykonuje dodatkowego zapytania do bazy. Przy całkowitej niedostępności serwera również sama strona może się nie otworzyć.
 
+## Pojemność bazy
+
+[Instrukcja prywatnych ostrzeżeń LAB 19.1](POJEMNOSC-LAB-19.md). Publiczna strona nie pokazuje rozmiaru bazy ani kosztów.
+
 ## Co sprawdza serwer
 
 - Zaraz po starcie i po 5 minutach od każdej udanej próby serwer wykonuje krótki odczyt PostgreSQL. Sprawdza dopuszczenie bazy do pracy, tryb zapisu i wybrane uprawnienia do zapisu świata oraz profilu. Niczego nie wpisuje do świata.

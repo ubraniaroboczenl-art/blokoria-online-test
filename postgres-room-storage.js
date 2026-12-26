@@ -266,7 +266,13 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    FROM blokoria_restore_guard WHERE singleton`);
   return rows[0]?.ready===true;
  }
- return {enabled:true,probe,mode:'postgres',safety,get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
+ // Sample separately from readiness. Skip this low-priority read when saves are delayed.
+ async function databaseBytes(){
+  if(delayed||closing||pool.waitingCount)throw Error('Capacity check deferred');
+  const {rows}=await pool.query('SELECT pg_database_size(current_database()) AS bytes');
+  return rows[0].bytes;
+ }
+ return {enabled:true,probe,databaseBytes,mode:'postgres',safety,get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
   hasCode:code=>knownCodes.has(code),schedule,flush,
   sessionEpoch:players.epoch,eraseProfile,fromRecovery:hash=>removal.fromRecovery(pool,hash),
   canResume:async key=>(await pool.query('SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1',[key])).rowCount>0,

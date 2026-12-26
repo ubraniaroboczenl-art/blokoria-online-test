@@ -309,6 +309,8 @@ try {
   await admin.query('CREATE DATABASE ' + name);
   try {
     await db.connect();
+    const footprint = async () => Number((await db.query('SELECT pg_database_size(current_database()) AS bytes')).rows[0].bytes);
+    const baseline = await footprint();
     await connectAll();
     console.log('Connected', rooms.length, 'rooms,', players.length, 'players');
     await round(0);
@@ -342,6 +344,7 @@ try {
     );
     await stop();
     assert.deepEqual(errors, []);
+    console.log('Local PostgreSQL load including schema, growth in bytes:', (await footprint()) - baseline);
   } finally {
     await stop();
     await db.end();

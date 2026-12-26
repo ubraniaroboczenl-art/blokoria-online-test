@@ -141,6 +141,10 @@ jobs:
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: npm run test:postgres-outage
+      - name: Four synthetic capacity scenarios over fourteen rounds
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: npm run test:postgres-capacity
       - name: Concurrent building and combat with PostgreSQL (80 players)
         timeout-minutes: 5
         env:
