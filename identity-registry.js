@@ -137,13 +137,14 @@ async function repair(db,stamp){
 }
 // Consume the old origin atomically before releasing a single restored DB.
 // If the final DB update was interrupted, only the same target may retry.
-async function rotate(db,source,target){
+async function rotate(db,source,target,authorize){
  const next=await snapshot(db,target);
  await withRegistry(async reg=>{
   const state=await read(reg);
-  if(state.origin===target.origin){same(state,target);return}
-  same(state,source);
-  await write(reg,next);
+  const retry=state.origin===target.origin;
+  same(state,retry?target:source);
+  await authorize(retry);
+  if(!retry)await write(reg,next);
  });
 }
 module.exports={requireGameDatabase,withRegistry,read,stage,check,refresh,repair,rotate};

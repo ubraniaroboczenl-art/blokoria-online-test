@@ -102,13 +102,30 @@ async function registerTarget(db,source){
  if(result.rowCount!==1)throw Error('Destination already initialized. Use a new empty database.');
 }
 async function verifyTarget(db,current,activate=false){
+ if(!activate)return checkTarget(db,current,false);
+ await db.query('BEGIN');
+ try{
+  await checkTarget(db,current,true);
+  await db.query('COMMIT');
+ }catch(err){
+  await db.query('ROLLBACK').catch(()=>{});
+  throw err;
+ }
+}
+async function checkTarget(db,current,activate){
  const {rows}=await db.query('SELECT registry_id AS registry,origin AS target,released,restored_from AS origin,restored_generation AS generation,generation AS local FROM blokoria_restore_guard WHERE singleton');
  if(rows.length!==1||!rows[0].origin||rows[0].local!=='0')throw Error('Expected an isolated restored target');
  const source=rows[0];
  if(activate&&source.released)throw Error('Target already activated or changed');
+ const moderation=require('./moderation-backup');
+ if(activate)await moderation.lockReview(db);
  if(activate&&source.registry&&!current){
-  await registry.rotate(db,source,{origin:source.target,generation:'0',registry:source.registry});
- }else await recheck(current,source);
+  await registry.rotate(db,source,{origin:source.target,generation:'0',registry:source.registry},
+   retry=>moderation.requireClearance(db,retry));
+ }else{
+  await recheck(current,source);
+  if(activate)await moderation.requireClearance(db);
+ }
  if(activate){
   const result=await db.query(`UPDATE blokoria_restore_guard SET released=true
    WHERE singleton AND NOT released AND generation=0 AND restored_from=$1 AND restored_generation=$2`,

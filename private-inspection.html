@@ -41,9 +41,10 @@ footer{padding:18px 4px}
 @media(max-width:700px){section{flex-direction:column}main{margin:18px auto}article{padding:16px}header{font-size:10px;letter-spacing:1px}#grid{gap:7px;margin:14px 0}h1{margin-top:14px}h2{font-size:21px}p{font-size:15px;margin-bottom:14px}}
 </style>
 <main>
-<header><b>◆ BLOKORIA &nbsp; / &nbsp; LAB 19.2</b><strong>TYLKO ODCZYT</strong></header>
+<header><b>◆ BLOKORIA &nbsp; / &nbsp; LAB 19.3</b><strong>TYLKO ODCZYT</strong></header>
 <h1>Kontrola budowli</h1>
 <p id="verdict"></p>
+<p id="approval"></p>
 <section>
 <article>
 <nav id="levels" aria-label="Wysokość"></nav>
@@ -80,9 +81,12 @@ const states={
  'missing-room':['gray','Brak mapy pokoju','Sprawdź, czy właściwy pokój znajduje się w wybranej kopii.']
 };
 const labels={open:'Otwarte zgłoszenie',removed:'Decyzja o usunięciu',restored:'Cofnięte usunięcie',conflict:'Konflikt',stale:'Nieaktualne zgłoszenie',dismissed:'Oddalone zgłoszenie'};
-function show({cells,check,status,scope}){
+function show({cells,check,status,scope,clearance,reference}){
+ const result={pending:'Wymagana ocena moderatora.',kept:'Zatwierdzono zachowanie tej wersji mapy.',
+  matched:'Wszystkie ślady usunięcia są zgodne.', 'missing-room':'Brak mapy blokuje aktywację.'};
+ el('approval').textContent=(result[clearance]||'')+(reference?'  ·  Wersja '+reference:'');
  const verdict=check==='removal-matches'?'Potwierdzono usunięcie na wszystkich wybranych polach.':
-  check==='missing-room'?'W kopii brakuje pokoju.':'Wymagana ocena moderatora.';
+  check==='missing-room'?'W kopii brakuje pokoju.':'Porównanie bloków po imporcie.';
  el('verdict').textContent=labels[status]+' · '+verdict+(scope==='focus'?' Kontrola obejmuje tylko wskazany blok.':'');
  const heights=[...new Set(cells.map(c=>c.y))].sort((a,b)=>a-b);
  const focus=cells[0];

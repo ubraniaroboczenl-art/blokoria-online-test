@@ -55,6 +55,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Wykonać oddzielny eksport rzeczywistej bazy Render, zaplanować przechowywanie poza Render i okresowo potwierdzać odtwarzanie.
 - [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
 - [x] [LAB 19.2 · kontrola budowli w kwarantannie](MODERATION-RECOVERY-2.0.md). Prywatny podgląd zgłoszonych bloków po imporcie, rozpoznanie ponownej budowy i konfliktu działki. Testy na danych syntetycznych w obu wariantach odzyskiwania.
+- [x] [LAB 19.3 · blokada otwarcia odzyskanego świata](MODERATION-RECOVERY-2.0.md). Nierozstrzygnięte sprawy i brak zgłoszonego pokoju zatrzymują aktywację przed przełączeniem rejestru. Decyzja o zachowaniu mapy dotyczy konkretnej wersji i jednej sprawy.
 - [ ] Zweryfikować wykorzystanie całego dysku u dostawcy, miesięczne rozliczenia i dostarczanie prywatnych powiadomień. Ograniczyć nadużycia i wzrost zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI

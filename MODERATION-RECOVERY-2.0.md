@@ -1,4 +1,4 @@
-# BLOKORIA LAB 19.2 · Odzyskiwanie zgłoszeń i odwołań
+# BLOKORIA LAB 19.3 · Odzyskiwanie zgłoszeń i odwołań
 
 **Próba na danych testowych.** Nie uruchomiono zewnętrznego rejestru dla graczy na Render. Plik świata sam nie wystarczy do odzyskania spraw.
 
@@ -47,7 +47,36 @@ Pierwsze polecenie daje szczegóły w JSON. Drugie tworzy interaktywny raport do
 
 `otherPlot` wskazuje działkę innej postaci niż autor ze zgłoszenia. Każde takie pole wymaga oceny, nawet jeśli usunięcie jest potwierdzone. Wynik zbiorczy `removal-matches` wymaga potwierdzenia wszystkich wybranych pól bez konfliktu działki. Przy `inspect-map` pozostaw mapę w kwarantannie do czasu oceny. Przy cofnięciu decyzji odbudowane bloki dostają nowe znaczniki. Sam materiał nie potwierdza odbudowy.
 
-Oba odczyty wymagają kwarantanny i używają transakcji tylko do odczytu. Każde wywołanie ocenia stan z chwili rozpoczęcia własnego odczytu. Po zmianie danych powtórz kontrolę i weryfikację aktualności importu. Narzędzie nie naprawia map, nie zatwierdza decyzji i nie blokuje samodzielnie polecenia aktywacji.
+Oba odczyty wymagają kwarantanny i używają transakcji tylko do odczytu. Każde wywołanie ocenia stan z chwili rozpoczęcia własnego odczytu. Po zmianie danych powtórz kontrolę i weryfikację aktualności importu. Podgląd nie zmienia mapy ani decyzji.
+
+
+## LAB 19.3 · Blokada otwarcia świata
+
+Przywrócone światy pozostają w kwarantannie do osobnego polecenia `activate`. Kontrola działa dla v3 i v4. Do przywrócenia oraz aktywacji używaj tej samej aktualnej wersji narzędzi. Bazy zaimportowane przed 19.3 nie mają wykazu spraw wymaganego przez blokadę. Powtórz import do nowej pustej bazy przed przełączeniem. Nie używaj starszego programu do obejścia kontroli.
+
+Po `verify` sprawdź pole `clearance` w wyniku `node moderate.mjs audit`. Pracuj wyłącznie na docelowej bazie w kwarantannie. Zwykła próba kopii kończy się przed aktywacją.
+
+| Stan | Co zrobić |
+|---|---|
+| `matched` | Wszystkie wybrane pola potwierdzają usunięcie bez konfliktu działki. Ta sprawa nie wymaga dodatkowego zatwierdzenia. |
+| `pending` | Obejrzyj pola i decyzję. Pozostaw świat zamknięty do czasu oceny. |
+| `kept` | Moderator zatwierdził zachowanie konkretnej wersji mapy w tej sprawie. |
+| `missing-room` | Brak mapy blokuje aktywację. Poszukaj właściwego archiwum. Zatwierdzenie bez mapy jest niedostępne. |
+
+Dla każdej sprawy `pending` odczytaj `node moderate.mjs inspect ID` i w razie potrzeby wygeneruj prywatny podgląd HTML. Porównaj skrót wersji w raporcie z początkiem pola `version` w JSON. Jeśli są różne, powtórz ocenę. Jeżeli po sprawdzeniu decyzji, autorstwa, praw do działki i materiałów moderator świadomie zatwierdza pozostawienie tego fragmentu w obecnym stanie, może użyć poniższego polecenia. Podstaw identyfikator sprawy i pełną wartość `version` z ocenionego odczytu.
+
+```sh
+node moderate.mjs keep ID WERSJA ZACHOWAJ
+node moderate.mjs audit
+```
+
+Nie zatwierdzaj zbiorczo. Jeśli mapa wymaga naprawy lub nie potrafisz rozstrzygnąć konfliktu, nie wydawaj zgody. Zachowanie mapy nie unieważnia decyzji, nie rozstrzyga odwołania, nie odbudowuje ani nie usuwa bloków. Dostęp do tego polecenia opiera się na prywatnych uprawnieniach do bazy. Identyfikator wersji nie służy do logowania.
+
+Zgoda dotyczy jednej sprawy, importu, mapy pokoju i zapisanych zabezpieczeń. Ponowny zapis wiersza pokoju wymaga ponownej oceny, także przy identycznym materiale. Zmiana listy spraw, decyzji lub wygaśnięcie sprawy przed przełączeniem wymaga ponownego importu. W razie równoczesnego zapisu zatrzymaj zapisy i ponownie sprawdź stan. Raport HTML pokazuje stan z chwili wygenerowania.
+
+`activate` powtarza kontrolę pod blokadą przed zwolnieniem kwarantanny i przed zmianą głównej bazy w rejestrze v4. Pomyślna aktywacja usuwa tymczasowy wykaz zgód. Jeżeli rejestr v4 już przełączył się na ten cel, a lokalna transakcja nie zakończyła się, ponów operację wyłącznie dla tej samej bazy. Narzędzie ponownie sprawdzi cały wykaz, również wcześniej zatwierdzone sprawy, które w międzyczasie wygasły. Nie zmieniaj danych w trakcie przełączenia.
+
+Blokada obejmuje zgłoszenia budowli zachowane po imporcie. Nie wykrywa problemów nigdy niezgłoszonych ani pominiętych spraw. Nie zastępuje kontroli pozostałych danych, aktualności kopii i procedury przełączenia serwera.
 
 
 ## Wymagania v4

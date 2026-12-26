@@ -71,7 +71,7 @@ async function run(){
   if(inspection){
    await beginCheck();
    await guard.verifyTarget(db,current,MODE==='activate');
-   console.log(MODE==='activate'?'PASS identity generation checked, target activated':'PASS identity generation unchanged since restore');
+   console.log(MODE==='activate'?'PASS identity and building checks complete, target activated':'PASS identity generation unchanged since restore. Building clearance is checked separately at activation.');
    return;
   }
   if(process.env.BLOKORIA_RESTORE_CONFIRM!=='RESTORE_TO_EMPTY_DATABASE')
@@ -111,6 +111,7 @@ async function run(){
      [row.id,row.actor,row.target,row.label]);
    }
    await moderation.insert(db,obj.reports);
+   await moderation.prepare(db);
    // No pairing or recovery secrets. A concurrent deletion or device
    // change invalidates every write in the destination transaction.
    await guard.recheck(current,filtered.guard);

@@ -7,9 +7,9 @@ import moderation from './moderation-backup.js';
 import review from './build-review.js';
 const [action,id,confirmation,selection]=process.argv.slice(2);
 const url=process.env.BLOKORIA_DATABASE_URL;
-const actions=['audit','inspect','list','show','dismiss','restrict','lift','uphold','preview','remove','restore'];
+const actions=['audit','inspect','keep','list','show','dismiss','restrict','lift','uphold','preview','remove','restore'];
 if(!url||!actions.includes(action)||(!['list','audit'].includes(action)&&!/^[a-f0-9-]{36}$/.test(id||''))){
- console.error('Ustaw BLOKORIA_DATABASE_URL. Użycie: node moderate.mjs audit | inspect ID [html] | list | show ID | dismiss ID | restrict ID | lift ID | uphold ID | preview ID | remove ID KOD NUMERY | restore ID POTWIERDZ');
+ console.error('Ustaw BLOKORIA_DATABASE_URL. Użycie: node moderate.mjs audit | inspect ID [html] | keep ID WERSJA ZACHOWAJ | list | show ID | dismiss ID | restrict ID | lift ID | uphold ID | preview ID | remove ID KOD NUMERY | restore ID POTWIERDZ');
  process.exit(2);
 }
 const db=new pg.Client({connectionString:url,connectionTimeoutMillis:4000,statement_timeout:5000});
@@ -22,10 +22,16 @@ try{
   if(action==='inspect'&&confirmation==='html'){
    const page=await readFile(new URL('./private-inspection.html',import.meta.url),'utf8');
    // The portable report needs neither case ID nor room code.
-   const {scope,check,status,cells}=result[0];
-   const data=JSON.stringify({scope,check,status,cells}).replaceAll('<','\\u003c');
+   const {scope,check,status,cells,clearance,version}=result[0];
+   const data=JSON.stringify({scope,check,status,cells,clearance,reference:version?.slice(0,12)}).replaceAll('<','\\u003c');
    console.log(page.replace('/*DATA*/null',()=>data));
   }else for(const item of result)console.log(JSON.stringify(item));
+ }else if(action==='keep'){
+  if(selection!=='ZACHOWAJ'||!/^[a-f0-9]{64}$/.test(confirmation||''))throw Error();
+  await db.query('BEGIN');
+  await moderation.keepMap(db,id,confirmation);
+  await db.query('COMMIT');
+  console.log('Zatwierdzono zachowanie tej wersji mapy. Baza nadal jest w kwarantannie.');
  }else await operate();
 }catch{
  await db.query('ROLLBACK').catch(()=>{});

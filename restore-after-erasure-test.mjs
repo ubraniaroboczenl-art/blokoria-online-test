@@ -223,6 +223,10 @@ async function checkModeration(registry){
  assert(page.includes(JSON.stringify(detail.cells)));
  assert(!page.includes(undo.id)&&!page.includes(undo.room));
  assert.equal(detail.check,'inspect-map');
+ assert.equal(detail.clearance,'pending');
+ await reviewCli('keep',undo.id,detail.version,'ZACHOWAJ');
+ await assert.rejects(cli('activate'),/Building review required before activation: 2/);
+ await cli('verify');
  assert.equal(detail.scope,'selection');
  assert.equal(detail.cells.length,9);
  for(const c of detail.cells){
@@ -238,8 +242,28 @@ async function checkModeration(registry){
  assert.deepEqual((await target.pool.query("SELECT world,room_security FROM blokoria_room_saves WHERE code='AAA001'")).rows[0],
   {world:fragment,room_security:security});
  assert.deepEqual(await get(target,'build'),builds);
- console.log('PASS isolated nine-cell comparison, replacement, different plot, no identity leaks or writes');
+ console.log('PASS isolated nine-cell comparison, replacement, different plot, no identity leaks or map edits');
  assert.equal((await target.pool.query("SELECT 1 FROM blokoria_reports WHERE status IN ('queued','restoring')")).rowCount,0);
+ // A fully matching removal needs no override. A missing room cannot be
+ // approved, even with the code that was valid before the room disappeared.
+ const empty=Buffer.from(fragment),cleared=structuredClone(security);
+ cleared.plots={};
+ for(const n of states.keys()){
+  empty[n]=0;
+  cleared.marks[n]=null;
+  cleared.buildStamps[n]=marker;
+ }
+ await target.pool.query("UPDATE blokoria_room_saves SET world=$1,room_security=$2 WHERE code='AAA001'",[empty,cleared]);
+ assert.equal((await inspect(undo.id)).clearance,'matched');
+ await target.pool.query("DELETE FROM blokoria_room_saves WHERE code='AAA001'");
+ assert.equal((await inspect(undo.id)).clearance,'missing-room');
+ await assert.rejects(reviewCli('keep',undo.id,detail.version,'ZACHOWAJ'));
+ await assert.rejects(cli('activate'),/Building review required before activation: 3/);
+ await target.pool.query("UPDATE blokoria_reports SET appeal='context' WHERE id=$1",[undo.id]);
+ await assert.rejects(cli('activate'),/Building reports changed/);
+ await target.pool.query("DELETE FROM blokoria_reports WHERE id=$1",[undo.id]);
+ await assert.rejects(cli('activate'),/Building reports changed/);
+ await cli('verify');
  file=previous;
  target=await fresh();
  console.log('PASS unchanged restriction expiry, appeal and lift fencing, preview exclusion, expiry and no replay of building actions');
@@ -276,6 +300,63 @@ async function race(){
   console.log('PASS deletion during restore rolls back all writes to the isolated destination');
  }finally{lock.release(true)}
 }
+async function reviewCli(...args){
+ const {stdout}=await promisify(execFile)(process.execPath,['moderate.mjs',...args],{
+  env:{...process.env,BLOKORIA_DATABASE_URL:target.url},timeout:15000});
+ return stdout;
+}
+async function checkClearance(otherTarget){
+ const db=target.pool;
+ const raw=await reviewCli('audit');
+ const entry=JSON.parse(raw);
+ assert.equal(entry.clearance,'pending');
+ assert(!('version' in entry));
+ const inspect=async()=>JSON.parse(await reviewCli('inspect',entry.id));
+ const confirm=(version,word='ZACHOWAJ')=>reviewCli('keep',entry.id,version,word);
+ const read=async()=> (await db.query("SELECT world,room_security FROM blokoria_room_saves WHERE code='AAA001'")).rows[0];
+ const before=await read();
+ const decision=(await db.query('SELECT * FROM blokoria_reports ORDER BY id')).rows;
+ await assert.rejects(cli('activate'),/Building review required/);
+ await cli('verify'); // a refused activation must not consume the registry
+ await assert.rejects(guard.initialize(db),/quarantined/);
+ const first=await inspect();
+ assert.match(first.version,/^[a-f0-9]{64}$/);
+ const page=await reviewCli('inspect',entry.id,'html');
+ assert(page.includes(first.version.slice(0,12))&&!page.includes(first.version));
+ await assert.rejects(confirm(first.version,'NIE'));
+ const here=target;
+ target=otherTarget;
+ try{await assert.rejects(confirm(first.version))}finally{target=here}
+ await confirm(first.version);
+ assert.equal((await inspect()).clearance,'kept');
+ await assert.rejects(confirm(first.version));
+ const lock=await db.connect();
+ try{
+  await lock.query('BEGIN');
+  await lock.query("UPDATE blokoria_room_saves SET updated_at=updated_at+1 WHERE code='AAA001'");
+  await assert.rejects(cli('activate'),/could not obtain lock/);
+ }finally{await lock.query('ROLLBACK');lock.release()}
+ // A changed map outside the reported cell is still a new version.
+ await db.query("UPDATE blokoria_room_saves SET world=set_byte(world,500,9) WHERE code='AAA001'");
+ assert.equal((await inspect()).clearance,'pending');
+ await assert.rejects(confirm(first.version));
+ await assert.rejects(cli('activate'),/Building review required/);
+ await db.query("UPDATE blokoria_room_saves SET world=$1 WHERE code='AAA001'",[before.world]);
+ await assert.rejects(confirm(first.version));
+ const second=await inspect();
+ await confirm(second.version);
+ await db.query("UPDATE blokoria_room_saves SET room_security=room_security||'{\"plots\":{}}'::jsonb WHERE code='AAA001'");
+ await assert.rejects(cli('activate'),/Building review required/);
+ await db.query("UPDATE blokoria_room_saves SET room_security=$1 WHERE code='AAA001'",[before.room_security]);
+ const final=await inspect();
+ await confirm(final.version);
+ await assert.rejects(guard.initialize(db),/quarantined/);
+ assert.equal((await inspect()).clearance,'kept');
+ assert.deepEqual(await read(),before);
+ assert.deepEqual((await db.query('SELECT * FROM blokoria_reports ORDER BY id')).rows,decision);
+ console.log('PASS activation gated before rotation, isolated approval, concurrent writes, changed map and plots, stale and repeated approvals');
+}
+
 async function checkRestored(){
  const db=target.pool;
  const cases=(await db.query('SELECT actor,target,category,evidence FROM blokoria_reports')).rows;
@@ -409,6 +490,7 @@ async function testDisaster(){
  await cli('restore');
  const second=target;
  target=first;
+ await checkClearance(second);
  // Registry commits the new origin before activation. Retry is safe
  // after losing the last acknowledgement from the target.
  await first.pool.query("CREATE FUNCTION stop_release() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$");
@@ -423,6 +505,8 @@ async function testDisaster(){
  target=first;
  await cli('activate');
  await assert.rejects(cli('activate'),/already activated/);
+ assert.equal((await target.pool.query('SELECT * FROM blokoria_build_clearance')).rowCount,0);
+ await assert.rejects(reviewCli('audit'));
  restored=storage.createPostgresRoomStore(target.url);await restored.load();
  assert.equal((await restored.progressFor(await restored.resolveDeviceKey(newPhone))).coins,420);
  for(const id of [reborn,gone,oldPhone,survivor])assert.equal((await restored.progressFor(await restored.resolveDeviceKey(id))).coins,25);
@@ -469,8 +553,11 @@ try{
  await cli('restore');
  await cli('verify');
  target=first;
+ await checkClearance(delayed);
  await cli('activate');
  await assert.rejects(cli('activate'),/already activated/);
+ assert.equal((await target.pool.query('SELECT * FROM blokoria_build_clearance')).rowCount,0);
+ await assert.rejects(reviewCli('audit'));
  console.log('PASS restore cannot be used by the game before separate, single-use activation');
  restored=storage.createPostgresRoomStore(target.url);await restored.load();
  const room=await restored.findRoom('AAA001');
