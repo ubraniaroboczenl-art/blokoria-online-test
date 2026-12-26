@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check adventure.js && node --check room-storage.js && node --check postgres-room-storage.js && node --check online-economy.js",
+    "check": "node --check server.js && node --check adventure.js && node --check room-storage.js && node --check postgres-room-storage.js && node --check online-economy.js && node --check block-protection.js",
     "test": "node smoke-test.mjs"
   },
   "dependencies": {
