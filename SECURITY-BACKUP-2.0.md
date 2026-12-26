@@ -44,6 +44,14 @@ Serwer oblicza stratę po śmiertelnym ciosie potwora na podstawie ostatniego uz
 
 Serwer porównuje dzień, liczbę doładowań, cenę, ilość energii i oba salda z potwierdzoną ofertą. Zmienia saldo w pamięci jednego procesu gry i planuje zapis. Test PostgreSQL obejmuje równoczesne próby z dwóch sesji, zmienioną cenę, zachowanie skrzyni i ponowne użycie oferty po restarcie. To mechanizm na monety z gry. Prawdziwe płatności wymagają osobnego trwałego rejestru transakcji.
 
+## Wyposażenie i warsztat
+
+Wspólny profil zapisuje w polu `gear` poziomy miecza i zbroi oraz liczbę ciosów od ostatniego bloku. Starsze zapisy zaczynają z podstawowym mieczem i bez zbroi. W profilu widocznym dla pozostałych graczy dostępne są tylko poziomy przedmiotów. Licznik bloku, zapasy, saldo i oferty pozostają prywatne.
+
+Serwer oblicza cenę i materiały według bieżącego poziomu. Ponownie porównuje je z potwierdzeniem oraz sprawdza aktualny zapas wymaganych surowców i saldo. Poziom może tylko wzrosnąć o jeden, dlatego ponowne potwierdzenie tej samej oferty nie pobierze zasobów. Obowiązuje założenie o jednym aktywnym procesie gry. Zapis PostgreSQL obejmuje przedmioty i saldo w tym samym profilu. Tak jak przy innych akcjach ostatnie zmiany mogą się cofnąć po awarii przed zapisem.
+
+Serwer uwzględnia miecz wyłącznie po skutecznym trafieniu potwora. Zbroja zlicza tylko ciosy potworów. Po ulepszeniu zbroi zachowuje postęp do kolejnego bloku, w tym gotowość do obrony przy następnym ciosie. Zablokowany atak nie powoduje rany ani utraty monet. Testy obejmują równoczesne potwierdzenia, zmianę stanu materiałów, restart, odtworzenie zaszyfrowanej kopii i niezależne reguły obrażeń na arenie.
+
 ## Leczenie w obozie
 
 Licznik `mobWounds` w profilu pokoju rośnie po ciosie potwora. Serwer ogranicza go do liczby brakujących serc. Leczenie zmniejsza licznik, a odrodzenie zeruje go przy obu rodzajach porażki. Brak licznika w starszych zapisach oznacza zero. Kopia pokoju zawiera niewyleczone obrażenia.

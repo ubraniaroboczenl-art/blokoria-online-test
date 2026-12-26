@@ -150,7 +150,12 @@ async function testSharedProgress(){
    await builder.until('block',m=>m.x===21&&m.id===id);
    for(const {peer,progress} of after){
     const expected=structuredClone(progress);
-    if(id)expected.inv[4]--;
+    if(id){
+     expected.inv[4]--;
+     // Both open recipes must quote the same remaining wood as the inventory.
+     expected.gear.next.blade.stock[4]--;
+     expected.gear.next.armor.stock[4]--;
+    }
     assert.deepEqual(await peer.until('adv_progress'),expected);
    }
   }
@@ -327,6 +332,67 @@ async function testHealing(){
   await db.end();
  }
 }
+async function testEquipment(){
+ const guestToken=randomBytes(32).toString('hex'),identity=storage.guestKey(guestToken);
+ const db=new pg.Client({connectionString:DATABASE_URL});
+ const clients=[];
+ async function join(code){
+  const peer=await Client.connect();clients.push(peer);
+  peer.send({type:code?'join':'create',code,guestToken,nick:'Smith'});
+  const welcome=await peer.until('welcome');
+  const progress=await peer.until('adv_progress');
+  return {peer,code:welcome.code,progress};
+ }
+ await db.connect();
+ try{
+  const p=economy.freshProgress();
+  p.coins=250;Object.assign(p.inv,{3:10,4:7,6:3,8:4});
+  await db.query('INSERT INTO blokoria_player_progress(principal_key,progress) VALUES ($1,$2)',[identity,p]);
+  const a=await join(),b=await join();
+  assert.deepEqual(a.progress,b.progress);
+  const blade={...a.progress.gear.next.blade,type:'gear_upgrade'};
+  const stale={...a.progress.gear.next.armor,type:'gear_upgrade'};
+  a.peer.send({...blade,price:0});
+  assert.equal((await a.peer.until('gear_result')).ok,false);
+  assert.deepEqual(await a.peer.until('adv_progress'),a.progress);
+  for(const {peer} of [a,b])peer.send(blade);
+  const results=await Promise.all([a,b].map(({peer})=>peer.until('gear_result')));
+  assert.equal(results.filter(r=>r.ok).length,1);
+  for(const {peer} of [a,b]){
+   const next=await peer.until('adv_progress',m=>m.gear.blade===1);
+   assert.equal(next.coins,210);
+   assert.equal(next.inv[3],7);
+   assert.equal(next.inv[4],5);
+  }
+  b.peer.send(stale);
+  assert.equal((await b.peer.until('gear_result')).ok,false);
+  const updated=await b.peer.until('adv_progress');
+  b.peer.send({...updated.gear.next.armor,type:'gear_upgrade'});
+  assert.equal((await b.peer.until('gear_result')).ok,true);
+  const both=await a.peer.until('adv_progress',m=>m.gear.armor===1);
+  assert.equal(both.coins,165);
+  assert.equal(both.inv[3],2);
+  assert.equal(both.inv[4],3);
+  a.peer.send({...both.gear.next.blade,type:'gear_upgrade'});
+  assert.equal((await a.peer.until('gear_result')).ok,true);
+  const last=await b.peer.until('adv_progress',m=>m.gear.blade===2);
+  assert.equal(last.coins,45);
+  assert.equal(last.inv[8],0);
+  assert.equal(last.inv[6],0);
+  await stop();await start();
+  for(const room of [a,b]){
+   const back=await join(room.code);
+   assert.deepEqual(back.progress,last);
+   back.peer.send(blade);
+   assert.equal((await back.peer.until('gear_result')).ok,false);
+   assert.deepEqual(await back.peer.until('adv_progress'),last);
+  }
+  console.log('PASS equipment concurrent purchase, stale resources, shared materials, levels and replay refusal after restart');
+ }finally{
+  for(const peer of clients)peer.close();
+  await db.end();
+ }
+}
 async function testEnergy(){
  const guestToken=randomBytes(32).toString('hex'),identity=storage.guestKey(guestToken);
  const db=new pg.Client({connectionString:DATABASE_URL});
@@ -385,6 +451,7 @@ try{
  await start();
  await testHealing();
  await testEnergy();
+ await testEquipment();
  await testSharedProgress();
  await testMission();
  a=await Client.connect();

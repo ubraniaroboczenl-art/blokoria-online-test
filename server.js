@@ -13,6 +13,7 @@ const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
 const energy=require('./expedition-energy.js');
+const equipment=require('./equipment.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
 const protection=require('./block-protection.js');
@@ -281,6 +282,17 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='gear_upgrade'){
+   const error=ws.guestKey?equipment.upgrade(economy.ensure(ws.profile),m,now):'Wyposażenie wymaga zapisanego profilu.';
+   const state=economy.state(ws.profile);
+   if(!error){
+    roomStore.schedule(ws.room);
+    sendAction(ws,state);
+    broadcast(ws.room,adventure.snapshot(ws.room));
+   }else send(ws,state);
+   send(ws,{type:'gear_result',ok:!error,message:error||(m.slot==='blade'?'Miecz wyposażony.':'Zbroja założona.')});
+   return;
+  }
   if(m.type==='potion_preview'){
    send(ws,{type:'potion_offer',quote:healing.offer(ws)});
    return;

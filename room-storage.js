@@ -30,6 +30,7 @@ function sanitizeProfile(p){
  // Daily claims live only in the shared player save, never in every room copy.
  delete base.progress.rewards;
  delete base.progress.expedition;
+ delete base.progress.gear;
  delete base.progress.guardiansClaimed;
  // Time-sensitive fields are NOT restored: no stale attack cooldown or
  // indefinite protective shield survives a restart.

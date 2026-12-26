@@ -5,6 +5,7 @@ const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const limits=require('./reward-limits.js');
 const energy=require('./expedition-energy.js');
+const equipment=require('./equipment.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
 const {hunt}=require('./monster-path');
@@ -40,7 +41,7 @@ function createAdventure(){
 }
 function ensure(room){if(!room.adventure)room.adventure=createAdventure();return room.adventure}
 function defaultProfile(){return {team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:Date.now()+12000,progress:economy.freshProgress()}}
-function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars,shieldMs:Math.max(0,p.shieldUntil-Date.now())}}
+function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,blade:p.progress?.gear?.blade||0,armor:p.progress?.gear?.armor||0,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars,shieldMs:Math.max(0,p.shieldUntil-Date.now())}}
 function snapshot(room){
   const a=ensure(room),now=Date.now();
   return {type:'adv_state',monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:Math.floor(m.x*1000)/1000,z:Math.floor(m.z*1000)/1000,hp:m.hp,maxHp:m.maxHp,alive:m.hp>0,fighters:participants(m,now)})),
@@ -87,8 +88,8 @@ function mobAttack(ws,m,send){
   if(!combat.canHit(ws.room.world,ws.state,enemy,'mob')){sendNotice(ws,send,'Podejdź bliżej potwora i omiń przeszkodę');return true}
   // Only a server-verified blow earns credit for this life of the monster.
   enemy.hits.set(ws.pid,now);
-  const power=1;enemy.hp=Math.max(0,enemy.hp-power);
-  for(const other of ws.room.members)send(other,{type:'adv_event',kind:'hit',x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
+  const power=equipment.power(profile.progress,enemy.kind);enemy.hp=Math.max(0,enemy.hp-power);
+  for(const other of ws.room.members)send(other,{type:'adv_event',kind:'hit',power,x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
     const fighters=participants(enemy,now),credited=[];
@@ -188,6 +189,13 @@ function tick(room,deltaMs,send){
     const target=hunt(room.world,e,candidates,dt,roamingArea);
     if(target&&now-e.lastStrikeAt>2400){
       e.lastStrikeAt=now;
+      const progress=economy.ensure(target.profile);
+      const blocked=equipment.block(progress);
+      if(blocked){
+        send(target,economy.state(target.profile));
+        send(target,{type:'adv_event',kind:'blocked',monster:e.kind});
+        continue;
+      }
       target.profile.hp=Math.max(0,target.profile.hp-1);
       target.profile.mobWounds=(target.profile.mobWounds||0)+1;
       send(target, {type:'adv_event',kind:'hurt',x:e.x,z:e.z,monster:e.kind,who:e.kind});
@@ -199,9 +207,9 @@ function tick(room,deltaMs,send){
         target.profile.hp=target.profile.maxHp;target.profile.mobWounds=0;
         teleport(target,send,PORTALS.oboz);
         target.profile.shieldUntil=now+14000;
-        if(loss)send(target,economy.state(target.profile));
+        if(loss||progress.gear?.armor)send(target,economy.state(target.profile));
         sendNotice(target,send,loss?'💔 Porażka. Z dzisiejszego łupu tracisz '+loss+' 🪙.':'💔 Wracasz do obozu. Monety są bezpieczne.');
-      }
+      }else if(progress.gear?.armor)send(target,economy.state(target.profile));
     }
   }
   update(room,send);

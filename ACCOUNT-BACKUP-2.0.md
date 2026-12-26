@@ -50,6 +50,21 @@ Jeżeli pokona Cię potwór, którego udało Ci się trafić w ostatnich 20 seku
 
 Gdy masz najwyżej 10 energii, możesz wymienić 80 monet z gry na 40 energii, maksymalnie dwa razy dziennie. Najpierw wydajesz monety zagrożone utratą. Sprawdź saldo po wymianie i potwierdź albo anuluj. LAB nie pobiera pieniędzy.
 
+### Miecz i zbroja
+
+W pokoju online otwórz **Warsztat → Ekwipunek**. Wybierz miecz albo zbroję. Wiersz „Masz / potrzeba” pokazuje zapas i koszt. Naciśnij **Sprawdź ulepszenie**, aby zobaczyć, ile zostanie po zakupie. Możesz jeszcze anulować. Dopiero po potwierdzeniu serwer pobiera monety z gry i materiały. Wyposażenie działa od razu we wszystkich pokojach tej postaci.
+
+| Ulepszenie | Monety | Materiały | Efekt w walce z potworami |
+| --- | ---: | --- | --- |
+| Kamienny miecz | 40 | 3 kamienie i 2 sztuki drewna | 2 punkty obrażeń zamiast 1 |
+| Kryształowy miecz | 120 | 3 kryształy i 4 deski | 3 punkty przeciw golemowi i bossowi, 2 przeciw pozostałym |
+| Kamienna zbroja | 45 | 5 kamieni i 2 sztuki drewna | Blokuje co czwarty cios |
+| Kryształowa zbroja | 110 | 6 kamieni i 3 kryształy | Blokuje co trzeci cios |
+
+Każdy przedmiot ulepszasz osobno. Poziom kamienny jest wymagany przed kryształowym. Cztery deski zrobisz z dwóch sztuk drewna w zakładce **Materiały**. Zwykła mikstura leczy, a zbroja pozwala uniknąć utraty serca. Licznik zbroi jest wspólny dla postaci i zachowuje się po zmianie pokoju. W pojedynku PvP każdy skuteczny cios zabiera jedno serce. Pojedynki nie zużywają bloku zbroi.
+
+Przykład na start. Nowa postać ma 25 monet, 5 kamieni i 7 sztuk drewna. Wydobądź 8 naturalnych bloków w różnych miejscach, żeby odebrać premię 30 monet za pierwszą misję. Jeśli zachowasz materiały startowe, wystarczy Ci na pierwszy miecz albo pierwszą zbroję.
+
 ### Mikstura leczenia w obozie
 
 Po zranieniu przez potwora wybierz w pokoju online **Sklep → Leczenie**. Poza obozem możesz skorzystać z przycisku bezpłatnego powrotu. Po teleportacji otwórz sklep ponownie.

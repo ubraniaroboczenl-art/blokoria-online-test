@@ -164,6 +164,31 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
  .hud.guided #onlineIndicator{display:none}
  .hud.guided #teamRadar{top:calc(env(safe-area-inset-top) + 101px);width:206px;max-height:min(85px,21vh)}
 }
+#panel:has(.forge){max-width:418px;padding:17px;max-height:92dvh;background:linear-gradient(150deg,#1d3c4b,#101e2d 72%);text-align:left}
+.forge{font-variant-numeric:tabular-nums}
+.forge .shop-tabs{margin:0 0 15px}
+.forge-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.forge-heading h2{color:#fff2cd;font-size:23px;margin:0}
+.forge-heading b{color:#ffdc89;font-size:14px}
+.gear-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gear-slots button{padding:10px 6px 12px;display:grid;justify-items:center;gap:4px;border-radius:14px;background:linear-gradient(155deg,#234155,#16293c);border:1px solid #61819380;color:#e3eff7;font-size:14px}
+.gear-slots button[aria-pressed=true]{border-color:#f6cb7e;background:radial-gradient(ellipse at 50% 40%,#72634c 0,#3b3e40 70%);box-shadow:inset 0 0 0 1px #ffdb8d50;color:#ffe4ae}
+.gear-slots svg{width:76px;height:76px;filter:drop-shadow(0 5px 0 #04162b70)}
+.gear-slots small{font-size:11px;font-weight:650;color:#c5dbe2}
+.gear-slots button[aria-pressed=true] small{color:#ffe7bb}
+.gear-info{padding:13px 14px;border:1px solid #61809170;border-radius:14px;background:#0d2434;margin-top:12px}
+.gear-info strong{color:#a5f2d5;font-size:16px}
+.forge .gear-info p{margin:5px 0 9px;color:#e0eaf0;font-size:13px;line-height:1.4}
+.gear-line{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #a2d0db22;font-size:13px}
+.gear-line b{color:#b4f5dc}
+.gear-line.missing b{color:#ffbe97}
+.forge .gear-caption{display:block;color:#b1c9d6;font-size:12px;margin:9px 0;line-height:1.4}
+.forge .gear-note{font-size:13px;font-weight:650;color:#b4f9d8;line-height:1.45}
+.forge .gear-note:not(:empty){margin:10px 0}
+.forge button.primary,.forge button.secondary{width:100%;margin:8px 0 0;font-size:14px;padding:12px}
+.forge button:disabled{opacity:.68;cursor:default}
+.forge .gear-info .missing-text{margin:7px 0 0;color:#ffca9d}
+@media(max-width:350px){#panel:has(.forge){padding:12px}.gear-slots svg{width:60px;height:60px}.gear-info{padding:11px}.forge-heading h2{font-size:21px}}
 </style>
 </head>
 <body>
@@ -708,7 +733,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
    setGuide('auto');
-   clearTimeout(timeout);online.active=true;online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   clearTimeout(timeout);online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
@@ -735,6 +760,9 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'potion_result':{
    potionPending=false;potionConfirming=false;potionQuote=m.quote;potionNote=m.message;
    renderPotion();if(overlay.hidden||!$('#potionPanel')||$('#potionPanel').hidden)toast(m.message);break}
+  case 'gear_result':{
+   gearPending=false;gearOffer=null;gearNotice=m.message;renderGear();
+   if(overlay.hidden||!$('#gearPanel'))toast(m.message);break}
   case 'energy_result':{
    energyPending=false;offer=null;energyNote=m.message;
    renderEnergy();if(overlay.hidden)toast(m.message);break}
@@ -747,6 +775,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(Number.isInteger(m.questStep))questStep=m.questStep;
    updateUI();
    const previousEnergy=online.energy;
+   online.gear=m.gear;renderGear();
    online.energy=m.energy;renderEnergy();refreshPotion();
    if(previousEnergy?.left>0&&m.energy?.left===0)toast('⚡ Energia wyczerpana. Masz dostęp do materiałów i misji.');
    online.guardiansClaimed=!!m.guardiansClaimed;
@@ -755,7 +784,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
    break;
   }
   case 'adv_reward':online.focusUntil=0;toast(m.message||'🏆 Nagroda z przygody!');break;
-  case 'adv_event':if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!');else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
+  case 'adv_event':if(m.kind==='blocked')toast('🛡️ Zbroja zablokowała cios potwora!');else if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!'+(m.power>1?' −'+m.power+' ♥':''));else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
   case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,m.player);onlineLabel();toast('👋 Dołączył gracz: '+m.player.nick)}break;
   case 'player':if(m.player?.id!==online.id&&online.peers.has(m.player?.id)){online.peers.set(m.player.id,m.player)}break;
   case 'position_fix':{
@@ -889,6 +918,46 @@ for(const p of online.peers.values()){
  drawCube(v,p.x,y+.99,p.z,.47,.46,.45,[.98,.83,.57]);
  drawCube(v,p.x-.15,y+1.22,p.z-.235,.07,.07,.02,[.11,.16,.28]);
  drawCube(v,p.x+.15,y+1.22,p.z-.235,.07,.07,.02,[.11,.16,.28]);
+ const worn=adventure.profiles.get(p.id);
+ const plate=worn?.armor===2?[.28,.86,.81]:[.61,.71,.83];
+ const trim=worn?.armor===2?[.12,.43,.48]:[.31,.39,.56];
+ const brass=[1,.76,.26],leather=[.33,.2,.17],skinTone=[.95,.74,.5];
+ for(const side of [-1,1]){
+  const arm=p.x+side*.35,leg=p.x+side*.145;
+  drawCube(v,leg,y+.1,p.z,.225,.21,.31,[.2,.26,.4]);
+  drawCube(v,leg,y,p.z-.03,.24,.135,.39,leather);
+  drawCube(v,arm,y+.49,p.z,.15,.37,.22,worn?.armor?trim:skinTone);
+  drawCube(v,arm,y+.55,p.z,.16,.07,.245,leather);
+  drawCube(v,arm,y+.43,p.z-.035,.155,.13,.23,skinTone);
+  if(worn?.armor){
+   drawCube(v,leg,y+.13,p.z,.235,.09,.33,plate);
+   drawCube(v,arm,y+.78,p.z,.21,.19,.49,plate);
+   drawCube(v,arm,y+.77,p.z,.22,.05,.51,trim);
+   drawCube(v,arm,y+.86,p.z-.25,.07,.065,.028,brass);
+   drawCube(v,p.x+side*.222,y+1.15,p.z+.05,.09,.25,.38,trim);
+  }
+ }
+ if(worn?.armor){
+  drawCube(v,p.x,y+.43,p.z,.59,.39,.47,plate);
+  drawCube(v,p.x,y+.43,p.z,.60,.075,.49,leather);
+  drawCube(v,p.x,y+.42,p.z-.25,.12,.1,.036,brass);
+  drawCube(v,p.x,y+.70,p.z,.60,.07,.49,trim);
+  drawCube(v,p.x,y+.655,p.z-.26,.115,.15,.05,brass);
+  drawCube(v,p.x,y+.68,p.z-.29,.06,.085,.025,trim);
+  drawCube(v,p.x,y+1.32,p.z,.53,.17,.51,plate);
+  drawCube(v,p.x,y+1.30,p.z,.54,.055,.52,trim);
+  drawCube(v,p.x,y+1.29,p.z-.26,.095,.12,.04,brass);
+ }
+ if(worn?.blade){
+  const x=p.x+.41,z=p.z-.23;
+  drawCube(v,p.x+.36,y+.48,z,.19,.16,.17,skinTone);
+  drawCube(v,x,y+.38,z,.075,.36,.075,leather);
+  drawCube(v,x,y+.35,z,.12,.08,.105,brass);
+  drawCube(v,x,y+.68,z,.35,.08,.105,brass);
+  drawCube(v,x,y+.76,z,.105,.63,.074,worn.blade===2?[.23,.93,.91]:[.8,.85,.96]);
+  drawCube(v,x-.04,y+.76,z-.04,.022,.63,.02,[.88,1,1]);
+  drawCube(v,x,y+1.39,z,.06,.10,.045,[.91,1,1]);
+ }
  if(p.pet&&p.pet!=='none')drawPet(v,p.x+.84,y,p.z+.35,p.pet);
 }
 if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet)}
@@ -942,7 +1011,85 @@ $('#saveFileInput').addEventListener('change',async e=>{
   }catch(err){alert('Nie udało się odczytać tego pliku jako zapisu BLOKORII.')}
 });
 
-function craftMenu(){open(`<div class="tag">WYTWARZANIE PRZEDMIOTÓW</div><h2>🔨 Warsztat</h2><p>Łącz surowce, aby przygotować nowe materiały do budowy.</p><div class="products"><div class="product"><span>🟧</span><strong>4 deski</strong><small>Potrzeba: 2 drewna 🪵</small><button id="makePlank">Wytwórz</button></div><div class="product"><span>✨</span><strong>1 świetlny blok</strong><small>Potrzeba: 2 kryształy 💎 i 2 deski 🟧</small><button id="makeLight">Wytwórz</button></div></div><p class="note" id="matCount"></p><button class="primary" id="back">WRÓĆ DO GRY</button>`);$('#makePlank').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'planks'});return}if((inv[4]||0)<2){toast('Potrzebujesz 2 drewna');return}inv[4]-=2;inv[8]=(inv[8]||0)+4;stats.crafted+=4;earn(4);updateUI();craftMenu();toast('Wytworzono 4 deski!')};$('#makeLight').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'light'});return}if((inv[6]||0)<2||(inv[8]||0)<2){toast('Potrzebujesz 2 kryształów i 2 desek');return}inv[6]-=2;inv[8]-=2;inv[9]=(inv[9]||0)+1;stats.crafted++;earn(6);updateUI();craftMenu();toast('Masz świetlny blok!')};$('#back').onclick=close;$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`}
+let gearSlot='blade',gearOffer=null,gearPending=false,gearNotice='';
+function workshopTabs(materials){
+ return `<div class="shop-tabs"><button id="equipmentTab" aria-pressed="${!materials}">Ekwipunek</button><button id="materialsTab" aria-pressed="${materials}">Materiały</button></div>`;
+}
+function gearIcon(slot,level){
+ const light=level===2?'#b8ffff':level?'#f3f5ff':'#ffce87';
+ const base=level===2?'#43e4da':level?'#b8cce1':'#d99152';
+ const dark=level===2?'#247689':level?'#5c7796':'#864444';
+ return `<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+ ${slot==='blade'?`<g transform="rotate(45 16 16)">
+ <path fill="#102031" d="M15 -2h2v2h2v2h1v18h3v-1h2v5h-6v7h1v4h-8v-4h1v-7H7v-5h2v1h3V2h1V0h2z"/>
+ <path fill="${base}" d="M15 0h2v2h2v18h-6V2h2z"/>
+ <path fill="${light}" d="M15 0h2v2h-1v18h-3V2h2z"/>
+ <path fill="${dark}" d="M17 3h2v17h-2z"/>
+ <path fill="#ffc562" d="M8 20h1v1h14v-1h1v3H8zm5 12h6v2h-6z"/>
+ <path fill="#985136" d="M14 23h4v9h-4z"/>
+ <path fill="#ffe696" d="M14 20h4v5h-4zm0 7h3v1h-3zm0 3h3v1h-3z"/>
+ <path fill="#289f9a" d="M15 21h2v3h-2z"/></g>`:`
+ <path fill="#101e30" d="M6 4h6v3h8V4h6v2h3v3h2v8h-6v11h-4v2H11v-2H7V17H1V9h2V6h3z"/>
+ <path fill="${base}" d="M7 5h4v3h10V5h4v2h3v3h2v6h-6v11h-4v2h-8v-2H8V16H2v-6h2V7h3z"/>
+ <path fill="${dark}" d="M11 8h10v2h-2v2h-6v-2h-2zm-9 5h6v3H2zm22 0h6v3h-6zM8 18h3v4h10v-4h3v9h-4v2h-8v-2H8z"/>
+ <path fill="${light}" d="M7 5h3v2H7zm-3 2h3v3H4zm5 5h4v2H9zm0 2h2v4H9zm13-9h3v2h-3zm3 2h3v3h-3z"/>
+ <path fill="#ffd074" d="M15 13h2v2h2v4h-2v2h-2v-2h-2v-4h2zM8 23h16v2H8zM2 14h6v1H2zm22 0h6v1h-6z"/>
+ <path fill="#204860" d="M15 15h2v4h-2zm-1 7h4v4h-4z"/>`}
+ </svg>`;
+}
+function equipmentMenu(){
+ gearNotice='';gearOffer=null;
+ open(`<section class="forge">${workshopTabs(false)}<div id="gearPanel"></div><button class="secondary" id="gearBack">Wróć do gry</button></section>`);
+ $('#materialsTab').onclick=()=>craftMenu(true);
+ $('#gearBack').onclick=close;
+ renderGear();
+ emitOnline({type:'adv_progress_request'});
+}
+function renderGear(){
+ const panelGear=$('#gearPanel'),g=online.gear;
+ if(!panelGear||overlay.hidden||!online.active)return;
+ if(!g){panelGear.textContent='Wczytuję ekwipunek…';return}
+ const q=g.next[gearSlot],level=g[gearSlot];
+ if(gearOffer&&JSON.stringify(q)!==JSON.stringify(gearOffer)){
+  gearOffer=null;gearNotice='Zmieniły się zasoby. Sprawdź koszt ponownie.';
+ }
+ const card=(slot,label)=>`<button id="gear-${slot}" aria-pressed="${slot===gearSlot}">${gearIcon(slot,g[slot])}<b>${label}</b><small>${(slot==='armor'?['Bez zbroi','Kamienna · I','Kryształowa · II']:['Podstawowy','Kamienny · I','Kryształowy · II'])[g[slot]]}</small></button>`;
+ const effect=gearSlot==='blade'?(level===0?'Cios zada 2 punkty obrażeń zamiast 1.':'Golem i boss tracą 3 punkty zdrowia po trafieniu. Pozostałe potwory tracą 2.'):
+  (level===0?'Zbroja zablokuje co czwarty cios potwora.':'Zbroja blokuje co trzeci cios potwora.');
+ const current=gearSlot==='blade'?['1 punkt obrażeń','2 punkty obrażeń','2 lub 3 punkty obrażeń'][level]:
+  level?'Ciosy do bloku · '+(g.period-g.charge)+' / '+g.period:'Brak ochrony';
+ const rows=q?[['🪙 Monety',q.balance,q.price],...Object.entries(q.cost).map(([id,n])=>[ICON[id]+' '+NAME[id],q.stock[id],n])]:[];
+ const low=rows.some(([,stock,cost])=>stock<cost);
+ const costs=rows.map(([name,stock,cost])=>`<div class="gear-line${stock<cost?' missing':''}"><span>${name}</span><b>${gearOffer?stock+' → '+(stock-cost):stock+' / '+cost}</b></div>`).join('');
+ const action=gearPending?'<p>Sprawdzam ulepszenie…</p>':!online.sharedProgress?'<p>Potrzebny jest zapis postaci.</p>':
+  low?'<p class="missing-text">Uzupełnij brakujące zasoby.</p>':
+  gearOffer?`<button class="primary" id="confirmGear">Ulepsz za ${q?.price} monet i materiały</button><button class="secondary" id="cancelGear">Anuluj</button>`:
+  '<button class="primary" id="reviewGear">Sprawdź ulepszenie</button>';
+ const html=`<div class="forge-heading"><h2>Warsztat</h2><b>🪙 ${coins} monet</b></div>
+ <div class="gear-slots">${card('blade','Miecz')}${card('armor','Zbroja')}</div>
+ <div class="gear-info"><strong>${q?safeHTML(q.name):'Najwyższy poziom ✓'}</strong>
+ <p>${effect}</p>
+ ${q?`<small class="gear-caption">${gearOffer?'Stan przed i po ulepszeniu':'Masz / potrzeba'}</small>${costs}${action}`:''}</div>
+ <div class="gear-note" role="status">${safeHTML(gearNotice)}</div>
+ <small class="gear-caption">Teraz · ${current}<br>Ulepszenia działają we wszystkich pokojach, tylko w walce z potworami.</small>`;
+ if(panelGear.lastHtml===html)return;
+ panelGear.innerHTML=html;panelGear.lastHtml=html;
+ for(const slot of ['blade','armor'])$('#gear-'+slot).onclick=()=>{
+  if(gearPending||gearSlot===slot)return;
+  gearSlot=slot;gearOffer=null;gearNotice='';renderGear();
+ };
+ if($('#reviewGear'))$('#reviewGear').onclick=()=>{gearOffer=q;gearNotice='';renderGear()};
+ if($('#cancelGear'))$('#cancelGear').onclick=()=>{gearOffer=null;renderGear()};
+ if($('#confirmGear'))$('#confirmGear').onclick=()=>{
+  if(gearPending||!gearOffer||!emitOnline({...gearOffer,type:'gear_upgrade'}))return;
+  gearPending=true;gearOffer=null;renderGear();
+ };
+}
+function craftMenu(materialsOnly){
+ if(online.active&&materialsOnly!==true)return equipmentMenu();
+ open(`${online.active?'<div class="forge">'+workshopTabs(true)+'</div>':'<div class="tag">WYTWARZANIE PRZEDMIOTÓW</div>'}<h2>🔨 Warsztat</h2><p>Łącz surowce, aby przygotować nowe materiały do budowy.</p><div class="products"><div class="product"><span>🟧</span><strong>4 deski</strong><small>Potrzeba: 2 drewna 🪵</small><button id="makePlank">Wytwórz</button></div><div class="product"><span>✨</span><strong>1 świetlny blok</strong><small>Potrzeba: 2 kryształy 💎 i 2 deski 🟧</small><button id="makeLight">Wytwórz</button></div></div><p class="note" id="matCount"></p><button class="primary" id="back">WRÓĆ DO GRY</button>`);
+ if(online.active)$('#equipmentTab').onclick=equipmentMenu;
+ $('#makePlank').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'planks'});return}if((inv[4]||0)<2){toast('Potrzebujesz 2 drewna');return}inv[4]-=2;inv[8]=(inv[8]||0)+4;stats.crafted+=4;earn(4);updateUI();craftMenu();toast('Wytworzono 4 deski!')};$('#makeLight').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'light'});return}if((inv[6]||0)<2||(inv[8]||0)<2){toast('Potrzebujesz 2 kryształów i 2 desek');return}inv[6]-=2;inv[8]-=2;inv[9]=(inv[9]||0)+1;stats.crafted++;earn(6);updateUI();craftMenu();toast('Masz świetlny blok!')};$('#back').onclick=close;$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`}
 let potionQuote=null,potionConfirming=false,potionPending=false,potionNote='';
 function selectShop(healing){
  offer=null;energyNote='';potionConfirming=false;potionNote='';
@@ -1132,7 +1279,7 @@ tag.classList.toggle('active-fight',online.active&&!!enemy);
 tag.classList.toggle('credited',online.active&&!!enemy?.fighters?.includes(online.id));
 const actionMode=allyHit?'ally':canAttack?'attack':lostTarget()?'aim':'mine';
 if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':actionMode==='aim'?'<span>🎯</span>CELUJ':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
-if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':online.active?combatTarget(enemy):'⚔️ POTWÓR · użyj ATAK';else if(actionMode==='aim')tag.textContent='🎯 Namierz cel lub obróć się, by kopać'
+if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ GRACZ · ARENA PvP':online.active?combatTarget(enemy):'⚔️ POTWÓR · użyj ATAK';else if(playerHit)tag.textContent='👤 '+playerHit.peer.nick+' · Gracz';else if(actionMode==='aim')tag.textContent='🎯 Namierz cel lub obróć się, by kopać'
 }
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
  function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}

@@ -36,6 +36,7 @@ try{
  await src.connect();await target.connect();
  const playerSql='SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key';
  const playersBefore=await query(src,playerSql);
+ assert.ok(playersBefore.some(p=>p.progress.gear?.blade===2&&p.progress.gear.armor===1&&p.progress.coins===45),'Backup includes gear and remaining coins');
  assert.ok(playersBefore.some(p=>p.progress.expedition?.packs===1&&p.progress.expedition.left===35),'Backup includes energy purchases');
  assert.equal(playersBefore.filter(p=>p.progress.guardiansClaimed).length,3,'Backup includes the three Guardians awards');
  assert.ok(playersBefore.some(p=>p.progress.rewards&&Object.keys(p.progress.rewards.mined).length),'Backup includes daily claims');
