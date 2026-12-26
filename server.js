@@ -41,6 +41,14 @@ server.on('upgrade',(req,socket,head)=>{
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
 });
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
+// Only the same character's connected devices receive their private balances.
+function sendAction(ws,data){
+ send(ws,data);
+ if(data.type!=='adv_progress'||!ws.guestKey)return;
+ for(const other of wss.clients){
+  if(other!==ws&&other.room&&other.guestKey===ws.guestKey)send(other,data);
+ }
+}
 function broadcast(room,data,skip){for(const member of room.members)if(member!==skip)send(member,data)}
 function broadcastPlots(room){for(const member of room.members)send(member,plots.state(room,member))}
 function fail(ws,message){send(ws,{type:'error',message})}
@@ -69,8 +77,16 @@ async function principalFor(token){
  }
 }
 async function enter(ws,room,nick,token){
- const key=await principalFor(token);
+ // One mutable progress object per resolved identity. Never take balances
+ // from the room snapshot after the first import. Check revocations after I/O.
+ let key,progress,revision;
+ do{
+  revision=identityRevision;
+  key=await principalFor(token);
+  progress=key?await roomStore.progressFor(key):null;
+ }while(revision!==identityRevision);
  if(ws.readyState!==WebSocket.OPEN||ws.room)return false;
+ if(room.members.size>=LIMIT){fail(ws,'Pokój jest pełny (4 osoby)');return false}
  if(key&&[...room.members].some(other=>other.guestKey===key)){
   fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
  }
@@ -82,8 +98,8 @@ async function enter(ws,room,nick,token){
  ws.state={id:ws.pid,nick:ws.nick,x:20.5,y:7,z:20.5,yaw:0};
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
- adventure.onEnter(ws,room,send);
+ send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
+ adventure.onEnter(ws,room,send,progress);
  send(ws,plots.state(room,ws));
  roomStore.schedule(room);
  broadcast(room,{type:'joined',player:ws.state},ws);
@@ -145,6 +161,7 @@ wss.on('connection',ws=>{
  ws.linkAttempts=0;ws.lastLinkIssue=0;
  ws.on('pong',()=>{ws.isAlive=true});
  ws.on('message',buffer=>{
+  if(stopping)return;
   const now=Date.now();if(now-ws.rate.t>1000){ws.rate={t:now,n:0}}if(++ws.rate.n>45){ws.close(1008,'Zbyt dużo wiadomości');return}
   let m;try{m=JSON.parse(buffer.toString())}catch{return}
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
@@ -301,7 +318,7 @@ wss.on('connection',ws=>{
    broadcast(ws.room,{type:'player',player:ws.state},ws);
    return;
   }
-  if(adventure.handle(ws,m,send,broadcast)){if(m.type==='adv_portal')send(ws,plots.state(ws.room,ws));roomStore.schedule(ws.room);return;}
+  if(adventure.handle(ws,m,sendAction,broadcast)){if(m.type==='adv_portal')send(ws,plots.state(ws.room,ws));roomStore.schedule(ws.room);return;}
   if(m.type==='block'){
    const {x,y,z,id}=m;
    if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
@@ -344,7 +361,7 @@ wss.on('connection',ws=>{
    roomStore.schedule(ws.room);
    send(ws,{type:'block',x,y,z,id});
    broadcast(ws.room,{type:'block',x,y,z,id},ws);
-   send(ws,economy.state(ws.profile));
+   sendAction(ws,economy.state(ws.profile));
    return;
   }
  });

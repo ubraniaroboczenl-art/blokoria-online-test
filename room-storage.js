@@ -6,6 +6,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {mergeLegacy}=require('./player-progress.js');
 const economy=require('./online-economy.js');
 const protection=require('./block-protection.js');
 const {createMemoryDeviceLinks}=require('./device-links.js');
@@ -33,6 +34,17 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
  const enabled=typeof dir==='string'&&dir.trim().length>0;
  const root=enabled?path.resolve(dir):null;
  const pending=new Map(),devices=createMemoryDeviceLinks();
+ const players=new Map();
+ const playerFile=enabled?path.join(root,'player-progress.json'):null;
+ function progressFor(key){
+  if(!players.has(key))players.set(key,economy.freshProgress());
+  return players.get(key);
+ }
+ function writePlayers(){
+  const tmp=playerFile+'.'+process.pid+'.tmp';
+  fs.writeFileSync(tmp,JSON.stringify(Object.fromEntries(players)),{mode:0o600});
+  fs.renameSync(tmp,playerFile);
+ }
  if(enabled)fs.mkdirSync(root,{recursive:true,mode:0o700});
  function filename(code){return path.join(root,code+'.json')}
  function load(){
@@ -55,6 +67,19 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
     });
    }catch(e){console.error('[room-storage] ignored invalid snapshot '+name+': '+e.message)}
   }
+  if(fs.existsSync(playerFile)){
+   const saved=JSON.parse(fs.readFileSync(playerFile,'utf8'));
+   for(const [key,value] of Object.entries(saved)){
+    if(VALID_GUEST_KEY.test(key))players.set(key,economy.sanitizeProgress(value));
+   }
+  }
+  const legacy=new Map();
+  for(const room of rooms)for(const [key,p] of room.guestProfiles){
+   if(players.has(key))continue;
+   if(!legacy.has(key))legacy.set(key,{});
+   legacy.get(key)[room.code]=p.progress;
+  }
+  for(const [key,records] of legacy)players.set(key,mergeLegacy(records));
   return rooms;
  }
  function snapshot(room){
@@ -77,6 +102,7 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
   try{
    fs.writeFileSync(tmp,JSON.stringify(data),{mode:0o600});
    fs.renameSync(tmp,dest);
+   writePlayers();
   }catch(e){
    console.error('[room-storage] snapshot write failed:',e.message);
    try{fs.unlinkSync(tmp)}catch{}
@@ -96,7 +122,7 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
   pending.clear();
   for(const room of rooms)write(room);
  }
- return {enabled,load,schedule,flush,hasCode:code=>enabled&&VALID_CODE.test(code)&&fs.existsSync(filename(code)),
+ return {enabled,load,schedule,flush,progressFor,hasCode:code=>enabled&&VALID_CODE.test(code)&&fs.existsSync(filename(code)),
   resolveDeviceKey:devices.resolveDeviceKey,issueDeviceLink:devices.issueDeviceLink,
   redeemDeviceLink:devices.redeemDeviceLink};
 }

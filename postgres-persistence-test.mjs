@@ -1,6 +1,11 @@
 // Real PostgreSQL restart recovery regression test, using ephemeral CI database.
 // Set BLOKORIA_TEST_POSTGRES_URL to a disposable database; NEVER a real player DB.
 import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import pg from 'pg';
+import storage from './room-storage.js';
+import terrain from './world-generator.js';
+import economy from './online-economy.js';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 const DATABASE_URL=process.env.BLOKORIA_TEST_POSTGRES_URL;
@@ -67,9 +72,85 @@ class Client {
  }
  close(){this.ws.close()}
 }
+// Two pre-upgrade rooms, one player, one light block left across both worlds.
+// This test runs on a disposable DB, with no writes to real player rooms.
+async function testSharedProgress(){
+ const oldToken=randomBytes(32).toString('hex'),identity=storage.guestKey(oldToken);
+ const db=new pg.Client({connectionString:DATABASE_URL});
+ const codes=[0,1].map(()=>randomBytes(3).toString('hex').toUpperCase());
+ const peers=[],legacy={};
+ await db.connect();
+ async function join(code){
+  const peer=await Client.connect();
+  peers.push(peer);
+  peer.send({type:'join',code,nick:'Traveler',guestToken:oldToken});
+  const welcome=await peer.until('welcome');
+  assert.equal(welcome.sharedProgress,true);
+  return {peer,world:Buffer.from(welcome.world,'base64'),progress:await peer.until('adv_progress')};
+ }
+ try{
+  for(const [i,code] of codes.entries()){
+   const p=economy.freshProgress();
+   for(let n=0;n<8;n++)economy.mined({progress:p},1);
+   p.stats.placed=i?1:4;
+   p.inv[9]=i;
+   p.inv[4]=i?1:0;
+   legacy[code]=p;
+   await db.query(`INSERT INTO blokoria_room_saves(code,world,guest_profiles,created_at,updated_at)
+    VALUES($1,$2,$3,$4,$4)`,[code,terrain.createWorld(),{[identity]:{progress:p}},Date.now()]);
+  }
+  const both=await Promise.all(codes.map(join));
+  const merged=both[0].progress;
+  assert.deepEqual(both[1].progress,merged);
+  assert.equal(merged.coins,71); // 25 once + 16 mined + 30 first quest once
+  assert.equal(merged.xp,84);
+  assert.equal(merged.stats.mined,16);
+  assert.equal(merged.stats.placed,5);
+  assert.equal(merged.questStep,1);
+  assert.equal(merged.inv[2],24);
+  assert.equal(merged.inv[4],1);
+  assert.equal(merged.inv[9],1);
+  assert.equal(merged.level,2);
+  console.log('PASS two legacy rooms imported once, starter pack and mission reward counted once');
+  for(const {peer} of both)peer.send({type:'block',x:21,y:4,z:20,id:9});
+  const outcomes=await Promise.all(both.map(async({peer})=>{
+   const progress=await peer.until('adv_progress',p=>p.inv[9]===0);
+   assert.equal(progress.xp,107);
+   assert.equal(progress.coins,102);
+   assert.equal(progress.questStep,2);
+   assert.equal(progress.stats.placed,6);
+   // Ordered response barrier for each socket.
+   peer.send({type:'adv_progress_request'});
+   assert.deepEqual(await peer.until('adv_progress'),progress);
+   const actions=peer.queue.filter(m=>m.type==='block'||m.type==='block_reject');
+   assert.equal(actions.length,1);
+   return actions[0].type;
+  }));
+  assert.deepEqual([...outcomes].sort(),['block','block_reject']);
+  await stop(); // force a flush, including pending and in-flight writes
+  const {rows}=await db.query('SELECT progress,legacy FROM blokoria_player_progress WHERE principal_key=$1',[identity]);
+  assert.equal(rows.length,1);
+  assert.deepEqual(rows[0].legacy,legacy);
+  assert.equal(rows[0].progress.inv[9],0);
+  await start();
+  const after=await Promise.all(codes.map(join));
+  for(const [i,{world,progress}] of after.entries()){
+   assert.equal(world[terrain.index(21,4,20)],outcomes[i]==='block'?9:0);
+   assert.equal(progress.inv[9],0);
+   assert.equal(progress.coins,102);
+   assert.equal(progress.questStep,2);
+   assert.equal(progress.xp,107);
+  }
+  console.log('PASS concurrent last-item spend, live mission updates, separate worlds and no reimport on restart');
+ }finally{
+  for(const peer of peers)peer.close();
+  await db.end();
+ }
+}
 let a,b,c,d,e,f,g,h,i,j;
 try{
  await start();
+ await testSharedProgress();
  a=await Client.connect();
  const position=(20*19+3)*40+20;
  a.send({type:'create',nick:'DBBuilder',guestToken:token});
@@ -358,6 +439,13 @@ try{
   const secondRoom=await connectExtra();
   secondRoom.send({type:'create',nick:'OriginalPhone',guestToken:token});
   const otherRoom=await secondRoom.until('welcome');
+  assert.deepEqual(await secondRoom.until('adv_progress'),originalEconomy);
+  assert.deepEqual(await j.until('adv_progress'),originalEconomy);
+  secondRoom.send({type:'block',x:20,y:3,z:20,id:0});
+  const sharedAfterMine=await secondRoom.until('adv_progress');
+  assert.equal(sharedAfterMine.stats.mined,originalEconomy.stats.mined+1);
+  assert.deepEqual(await j.until('adv_progress'),sharedAfterMine);
+  console.log('PASS original phone and linked device in different rooms see the same resources');
   secondRoom.send({type:'adv_team',team:'red'});
   await secondRoom.until('adv_state',s=>s.profiles.some(p=>p.team==='red'));
   const freshToken='31'.repeat(32), secondToken='32'.repeat(32);
@@ -405,12 +493,12 @@ try{
   returned.send({type:'join',nick:'Recovered',code:otherRoom.code,guestToken:recovered});
   await returned.until('welcome');
   await returned.until('adv_state',s=>s.profiles.some(p=>p.team==='red'));
-  assert.equal((await returned.until('adv_progress')).coins,25);
-  console.log('PASS original and linked sessions revoked across rooms, separate profiles recovered');
+  assert.deepEqual(await returned.until('adv_progress'),sharedAfterMine);
+  console.log('PASS original and linked sessions revoked across rooms, shared progress and room-specific team recovered');
   const current=await joinAs(recovered);
   await current.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
   const progress=await current.until('adv_progress');
-  for(const field of ['coins','xp','inv','stats','questStep'])assert.deepEqual(progress[field],originalEconomy[field]);
+  for(const field of ['coins','xp','inv','stats','questStep'])assert.deepEqual(progress[field],sharedAfterMine[field]);
   for(const disabled of [token,linkedToken]){
    const former=await joinAs(disabled);
    assert.equal((await former.until('adv_progress')).coins,25);
@@ -425,7 +513,7 @@ try{
   await finalPeer.until('recovery_redeemed');
   const finalPlayer=await joinAs(rejectToken);
   await finalPlayer.until('plot_state',m=>m.plots.some(p=>p.id==='1:1'&&p.mine));
-  assert.equal((await finalPlayer.until('adv_progress')).coins,originalEconomy.coins);
+  assert.equal((await finalPlayer.until('adv_progress')).coins,sharedAfterMine.coins);
   // Keep one live digest in the test database to exercise backup exclusions.
   await activate(finalPlayer,await prepare(finalPlayer));
   console.log('PASS repeat recovery and new key enrollment');

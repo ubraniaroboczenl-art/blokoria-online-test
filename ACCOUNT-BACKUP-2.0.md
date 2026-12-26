@@ -1,6 +1,22 @@
 # BLOKORIA 2.0 LAB — Przenoszenie postaci i kopie bezpieczeństwa
 Data: 26.12.2026 • Wyłącznie gałąź testowa \`feature/blokoria-2.0-lab\`.
 
+## Wspólny profil online
+
+W pokoju wybierz **Graj online → Zmień pokój**. Gra podpowie kod ostatniego pokoju. Możesz do niego wrócić, wpisać inny kod lub utworzyć kolejny świat. Zapisz kody swoich ulubionych pokojów.
+
+- Monety, XP, poziom, materiały i misje należą do postaci. Zmiany widać też na powiązanym urządzeniu grającym w innym pokoju. W jednym pokoju ta sama postać może być aktywna tylko raz.
+- Teren, budowle, działki, drużyna, pupil, zdrowie, gwiazdki i punktacja walki zależą od pokoju. Gra solo ma własny zapis.
+- Do wspólnego profilu potrzebny jest trwały identyfikator przeglądarki. Użyj parowania albo klucza ratunkowego na nowym urządzeniu. Taki sam pseudonim nie daje dostępu do cudzych postępów.
+
+### Pierwsze wejście po aktualizacji
+
+PostgreSQL tworzy jeden wpis w `blokoria_player_progress` dla rozpoznanej postaci. W polu `legacy` zachowuje wcześniejsze dane postępu z poszczególnych pokojów. Przy kolejnych wejściach odczytuje bieżące saldo z pola `progress`. Dawne kopie w pokojach nie mogą przywrócić wydanych przedmiotów.
+
+- Jedyny zapis przechodzi bez zmian w granicach limitów gry. Przy kilku zapisach gra sumuje XP i liczniki misji. Zalicza każdą nagrodę za ten sam etap tylko raz. Po połączeniu sprawdza, czy odblokowały się następne misje.
+- Dla monet i każdego materiału gra zachowuje największy stan oraz nadwyżki ponad pakiet początkowy z pozostałych pokojów. Przykład dla drewna przy początkowych 7 sztukach — ze stanów 9 i 8 powstaje 10, a ze stanów 4 i 2 pozostają 4. Dawne zapisy nie rozróżniały pochodzenia pojedynczych sztuk. Obowiązują limity gry, w tym 10 000 sztuk na materiał.
+- Zmiany świata i sald trafiają do wspólnej transakcji co około 300 ms przy aktywnej grze. Nagłe przerwanie procesu może cofnąć ostatnie niezapisane działania. Wersja LAB zakłada jeden aktywny proces gry. Kontrola wersji salda chroni przed starszym zapisem, a skalowanie wymaga osobnego mechanizmu synchronizacji.
+
 ## Utrata telefonu — jednorazowy klucz ratunkowy
 
 **Przed utratą telefonu** wejdź do swojego pokoju online. Otwórz menu gry, wybierz **Graj online → Zapisz klucz ratunkowy**. Przepisz osiem grup po cztery znaki i kod pokoju do bezpiecznego miejsca poza telefonem. W ciągu pięciu minut wybierz **Klucz zapisany · aktywuj**. Poczekaj na komunikat **Klucz aktywny**. Do tego czasu nowy klucz nie działa, a poprzedni pozostaje ważny.
@@ -8,21 +24,21 @@ Data: 26.12.2026 • Wyłącznie gałąź testowa \`feature/blokoria-2.0-lab\`.
 **Na nowym telefonie** otwórz LAB w zwykłej przeglądarce bez wcześniejszych postępów online. Przed dołączeniem do pokoju wybierz **Graj online → Odzyskaj postać po utracie telefonu**. Wpisz 32 znaki klucza. Spacje i łączniki są opcjonalne. Potwierdź wylogowanie pozostałych urządzeń. Gra zaproponuje powrót do pokoju, w którym aktywowano klucz. Do pozostałych pokojów wchodzisz ich kodami. Po odzyskaniu zapisz i aktywuj kolejny klucz.
 
 - Każdy, kto zna klucz, może przejąć postać. Nie wysyłaj go nikomu, również obsłudze gry. Na odblokowanym urządzeniu mającym dostęp do postaci można wymienić klucz. Zabezpiecz telefon blokadą ekranu.
-- Jeden aktywny klucz na postać, bez terminu ważności po aktywacji. Wymiana unieważnia stary klucz. Odzyskanie zużywa klucz, unieważnia kod parowania i odbiera dostęp poprzednim urządzeniom we wszystkich pokojach. Ponowne wejście ze starej przeglądarki daje nową tożsamość. Nie zmieniamy zapisu solo ani nie łączymy sald między pokojami.
+- Jeden aktywny klucz na postać, bez terminu ważności po aktywacji. Wymiana unieważnia stary klucz. Odzyskanie zużywa klucz, unieważnia kod parowania i odbiera dostęp poprzednim urządzeniom we wszystkich pokojach. Ponowne wejście ze starej przeglądarki daje nową tożsamość. Wspólny profil pozostaje przypisany do odzyskanej postaci. Zapis solo pozostaje na starym urządzeniu.
 - Jeśli przeglądarka ma już własną postać, odmowa nie zużywa klucza. Wybierz inny profil przeglądarki. Nie usuwaj istniejących zapisów. Jeśli po potwierdzeniu połączenie się urwie, w tej samej przeglądarce sprawdź zapisany kod pokoju.
 - Bez klucza i dostępu do któregokolwiek połączonego urządzenia nie ma jeszcze ścieżki odzyskania. Sam kod pokoju nie potwierdza własności.
 - Mechanizm wymaga PostgreSQL. Serwer generuje 128 losowych bitów i zapisuje wyłącznie skrót klucza, tożsamość oraz kod pokoju. Transakcja zabezpiecza przed dwukrotnym użyciem. Wylogowanie otwartych sesji obejmuje pojedynczy proces LAB. Przed skalowaniem trzeba synchronizować unieważnienia między instancjami.
 
 ## Przenoszenie postaci między telefonem i komputerem
 
-To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł. Powiązanie pozwala nowej przeglądarce używać **tej samej tożsamości w dowolnym pokoju**, ale zapisy waluty i ekwipunku pozostają na razie **osobne dla każdego pokoju**.
+To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł. Powiązanie pozwala nowej przeglądarce używać **tej samej tożsamości w dowolnym pokoju** wraz z monetami, postępami misji i ekwipunkiem.
 
 1. Na dotychczasowym urządzeniu wejdź do swojego pokoju online.
 2. Otwórz **🌐 Graj online → 🔗 Przenieś postać na inne urządzenie**.
 3. Zobaczysz jednorazowy kod (20 znaków szesnastkowych, podzielone na grupy). Kod **wygasa po 10 minutach**.
 4. Na nowym urządzeniu otwórz tę samą BLOKORIĘ 2.0 LAB → **Graj online**, ale jeszcze **nie dołączaj do pokoju**.
 5. W polu **Masz kod ze starego telefonu?** wpisz kod i kliknij **POŁĄCZ URZĄDZENIE**.
-6. Jeśli zobaczysz potwierdzenie, **opuść ten pokój na starym urządzeniu**. Na nowym dołącz z tym samym sześciocyfrowym kodem pokoju.
+6. Jeśli zobaczysz potwierdzenie, **opuść ten pokój na starym urządzeniu**. Na nowym dołącz z tym samym sześcioznakowym kodem pokoju.
 7. Powinny wrócić dotychczasowe budowle, monety, XP, materiały i prawa do działek w tym pokoju. Tożsamość działa również w innych istniejących pokojach.
 
 ### Ochrona konta w tym etapie
@@ -45,6 +61,7 @@ To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł
 ## Kopie zapasowe
 
 ### Co już jest
+- Format danych v2 w zaszyfrowanym archiwum obejmuje również salda postaci, numery wersji i dane sprzed połączenia. Import archiwum v1 odtwarza pokoje, a wspólne profile powstają przy pierwszym wejściu. Po wdrożeniu używaj aktualnego eksportera, ponieważ poprzedni pomija tabelę profili.
 - Płatny Render PostgreSQL oferuje dostępne dla planu mechanizmy **PITR** (przywracanie danych do punktu w czasie). To NIE jest niezależny backup poza dostawcą.
 - Narzędzie \`encrypted-backup.mjs\` potrafi:
   - **export**: pobrać spójny widok pokojów, ich światów, profili, praw do działek i powiązań urządzeń; zapisać szyfrowane archiwum z **AES-256-GCM**, kluczem wyprowadzanym przez \`scrypt\` z długiego hasła;
@@ -67,5 +84,5 @@ Zmienne: \`BLOKORIA_BACKUP_DATABASE_URL\` z połączeniem do bazy i \`BLOKORIA_B
 
 ## Następny etap
 - Logowanie za pomocą passkeys lub kont platformowych jako dodatkowa metoda odzyskiwania.
-- Wspólny globalny profil postaci i waluta między pokojami przy zachowaniu niezależnych światów.
+- Sprawdzenie ekonomii wspólnego profilu, w tym powtarzalnych nagród w nowo tworzonych pokojach.
 - Kontrole bezpieczeństwa sesji, audyt, niezależny magazyn kopii oraz test odtworzenia danych.

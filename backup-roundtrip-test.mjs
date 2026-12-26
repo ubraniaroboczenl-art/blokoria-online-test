@@ -34,6 +34,10 @@ try{
  await admin.query('CREATE DATABASE blokoria_restore_ci');
  await admin.end();admin=null;
  await src.connect();await target.connect();
+ const playerSql='SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key';
+ const playersBefore=await query(src,playerSql);
+ assert.ok(playersBefore.some(p=>p.revision>0),'Backup includes earned balances');
+ assert.ok(playersBefore.some(p=>Object.keys(p.legacy).length===2),'Backup includes original balances');
  const roomsBefore=await query(src,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
  const linkedBefore=await query(src,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
  assert.ok(roomsBefore.length>0,'An actual disposable saved room exists');
@@ -47,6 +51,7 @@ try{
  await cli('restore',destination);
  const roomsAfter=await query(target,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
  const linkedAfter=await query(target,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
+ assert.deepEqual(await query(target,playerSql),playersBefore,'Backup restored shared progress and legacy archive exactly');
  assert.deepEqual(roomsAfter,roomsBefore,'Backup restored exact world, profiles and land rights');
  assert.deepEqual(linkedAfter,linkedBefore,'Backup restored linked device identities');
  assert.equal((await query(target,'SELECT COUNT(*)::int AS n FROM blokoria_link_codes'))[0].n,0,'One-time link codes are never restored');

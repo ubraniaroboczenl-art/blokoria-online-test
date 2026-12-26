@@ -2,6 +2,7 @@
 // BLOKORIA 2.0 LAB: online currency/XP/inventory is server-authoritative.
 // Never accept coins, XP or inventory balances from WebSocket clients.
 const START_INV=Object.freeze({2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0});
+const QUEST_COINS=30,QUEST_XP=20;
 const TASKS=Object.freeze([
  ['mined',8],['placed',6],['crystals',3],['crafted',8],
  ['treasures',2],['defeated',2],['placed',30]
@@ -29,7 +30,7 @@ function advance(p){
  while(p.questStep<TASKS.length){
   const [key,goal]=TASKS[p.questStep];
   if((p.stats[key]||0)<goal)break;
-  p.questStep++;increase(p,30,20);
+  p.questStep++;increase(p,QUEST_COINS,QUEST_XP);
  }
 }
 function mined(profile,blockId){
@@ -94,4 +95,4 @@ function state(profile){
  return {type:'adv_progress',coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep};
 }
-module.exports={freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,state};
+module.exports={QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,state};

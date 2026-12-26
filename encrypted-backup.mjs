@@ -6,6 +6,8 @@ import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypt
 import {readFileSync,openSync,writeSync,closeSync} from 'node:fs';
 import pg from 'pg';
 import recovery from './recovery.js';
+import playerProgress from './player-progress.js';
+import economy from './online-economy.js';
 const {Client}=pg;
 const PASSWORD=process.env.BLOKORIA_BACKUP_PASSPHRASE;
 const URL=process.env.BLOKORIA_BACKUP_DATABASE_URL;
@@ -30,7 +32,9 @@ function decrypt(file){
  const decipher=createDecipheriv('aes-256-gcm',scryptSync(PASSWORD,salt,32),iv);
  decipher.setAuthTag(tag);
  const obj=JSON.parse(Buffer.concat([decipher.update(Buffer.from(env.ciphertext,'base64')),decipher.final()]).toString('utf8'));
- if(obj.format!=='blokoria-pg-backup-v1'||!Array.isArray(obj.rooms)||!Array.isArray(obj.deviceBindings))throw Error('Invalid backup content');
+ if(obj.format==='blokoria-pg-backup-v1')obj.players=[]; // Pre-shared saves migrate on first entry.
+ else if(obj.format!=='blokoria-pg-backup-v2'||!Array.isArray(obj.players))throw Error('Invalid player data');
+ if(!Array.isArray(obj.rooms)||!Array.isArray(obj.deviceBindings))throw Error('Invalid backup content');
  if(obj.rooms.length>MAX_ROOMS)throw Error('Too many rooms to restore');
  return obj;
 }
@@ -43,10 +47,11 @@ async function run(){
    try{
     const rooms=await db.query('SELECT code,encode(world,\'base64\') AS world,guest_profiles,room_security,created_at,updated_at FROM blokoria_room_saves ORDER BY code');
     const bindings=await db.query('SELECT device_key,principal_key,created_at FROM blokoria_device_bindings ORDER BY device_key');
+    const players=await db.query('SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key');
     await db.query('COMMIT');
     if(rooms.rows.length>MAX_ROOMS)throw Error('Too many rooms');
-    const buffer=encrypt({format:'blokoria-pg-backup-v1',exportedAt:new Date().toISOString(),
-     rooms:rooms.rows,deviceBindings:bindings.rows});
+    const buffer=encrypt({format:'blokoria-pg-backup-v2',exportedAt:new Date().toISOString(),
+     rooms:rooms.rows,deviceBindings:bindings.rows,players:players.rows});
     if(buffer.length>MAX_FILE)throw Error('Backup exceeds safe size limit');
     // Exclusive create: never overwrite prior backups by accident.
     const fd=openSync(DEST,'wx',0o600);
@@ -77,14 +82,25 @@ async function run(){
    if(!KEY.test(device)||!KEY.test(principal)||devSeen.has(device))throw Error('Invalid identity binding');
    devSeen.add(device);
   }
+  const players=new Set();
+  for(const item of obj.players){
+   const key=item.principal_key;
+   if(typeof key!=='string'||!KEY.test(key)||players.has(key))throw Error('Invalid or duplicate character');
+   players.add(key);
+   if(!Number.isSafeInteger(item.revision)||item.revision<0||item.revision>2147483647)throw Error('Invalid revision');
+   if(!item.legacy||typeof item.legacy!=='object'||Array.isArray(item.legacy))throw Error('Invalid legacy snapshot');
+   for(const room of Object.keys(item.legacy))if(!CODE.test(room))throw Error('Invalid legacy room');
+   assert.deepEqual(item.progress,economy.sanitizeProgress(item.progress),'Invalid shared progress');
+  }
   await db.query('BEGIN');
   try{
    await db.query("CREATE TABLE IF NOT EXISTS blokoria_room_saves (code CHAR(6) PRIMARY KEY,world BYTEA NOT NULL CHECK(octet_length(world)=30400),guest_profiles JSONB NOT NULL DEFAULT '{}'::jsonb,created_at BIGINT NOT NULL,updated_at BIGINT NOT NULL,room_security JSONB NOT NULL DEFAULT '{}'::jsonb)");
    await db.query('CREATE TABLE IF NOT EXISTS blokoria_device_bindings (device_key CHAR(64) PRIMARY KEY,principal_key CHAR(64) NOT NULL,created_at BIGINT NOT NULL)');
    await db.query('CREATE TABLE IF NOT EXISTS blokoria_link_codes (code_hash CHAR(64) PRIMARY KEY,principal_key CHAR(64) NOT NULL,expires_at BIGINT NOT NULL)');
    await db.query(recovery.schema);
-   const count=await db.query('SELECT (SELECT COUNT(*) FROM blokoria_recovery_keys) AS keys,(SELECT COUNT(*) FROM blokoria_room_saves) AS rooms,(SELECT COUNT(*) FROM blokoria_device_bindings) AS devices,(SELECT COUNT(*) FROM blokoria_link_codes) AS codes');
-   if(Number(count.rows[0].keys)||Number(count.rows[0].rooms)||Number(count.rows[0].devices)||Number(count.rows[0].codes))
+   await db.query(playerProgress.schema);
+   const count=await db.query('SELECT (SELECT COUNT(*) FROM blokoria_player_progress) AS players,(SELECT COUNT(*) FROM blokoria_recovery_keys) AS keys,(SELECT COUNT(*) FROM blokoria_room_saves) AS rooms,(SELECT COUNT(*) FROM blokoria_device_bindings) AS devices,(SELECT COUNT(*) FROM blokoria_link_codes) AS codes');
+   if(Number(count.rows[0].players)||Number(count.rows[0].keys)||Number(count.rows[0].rooms)||Number(count.rows[0].devices)||Number(count.rows[0].codes))
     throw Error('Destination database already has player data — refusing to overwrite');
    for(const item of obj.rooms){
     await db.query('INSERT INTO blokoria_room_saves (code,world,guest_profiles,room_security,created_at,updated_at) VALUES ($1,$2,$3::jsonb,$4::jsonb,$5,$6)',
@@ -93,6 +109,10 @@ async function run(){
    for(const item of obj.deviceBindings){
     await db.query('INSERT INTO blokoria_device_bindings (device_key,principal_key,created_at) VALUES ($1,$2,$3)',
      [item.device_key.trim(),item.principal_key.trim(),item.created_at]);
+   }
+   for(const item of obj.players){
+    await db.query('INSERT INTO blokoria_player_progress(principal_key,progress,revision,legacy) VALUES ($1,$2,$3,$4)',
+     [item.principal_key,item.progress,item.revision,item.legacy]);
    }
    // One-time pairing and recovery keys are never restored (avoid replay after rollback).
    await db.query('COMMIT');

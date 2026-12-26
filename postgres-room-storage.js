@@ -1,6 +1,7 @@
 'use strict';
 // Postgres adapter for BLOKORIA 2.0 LAB. Enabled ONLY when BLOKORIA_DATABASE_URL
 // is set. Do not log the connection URL or store raw guest tokens.
+const playerProgress=require('./player-progress');
 const {Pool}=require('pg');
 const {sanitizeProfile}=require('./room-storage.js');
 const protection=require('./block-protection.js');
@@ -30,8 +31,7 @@ const INSERT=[
 function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_URL){
  if(!connectionString||typeof connectionString!=='string')throw Error('Missing PostgreSQL URL');
  const pool=new Pool({connectionString,max:3,connectionTimeoutMillis:7000,idleTimeoutMillis:20000});
- const pending=new Map(),inFlight=new Map(),knownCodes=new Set();
- const failures=new Map();
+ const knownCodes=new Set();
  function cleanProfiles(value){
   if(!value||typeof value!=='object'||Array.isArray(value))return new Map();
   return new Map(Object.entries(value).filter(([id])=>GUEST_HASH.test(id)).slice(0,LIMIT_PROFILES)
@@ -58,6 +58,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   await pool.query('CREATE TABLE IF NOT EXISTS blokoria_link_codes ('+
    'code_hash CHAR(64) PRIMARY KEY, principal_key CHAR(64) NOT NULL, expires_at BIGINT NOT NULL)');
   await pool.query(recovery.schema);
+  await pool.query(playerProgress.schema);
   await pool.query('CREATE INDEX IF NOT EXISTS blokoria_link_codes_expiry_idx ON blokoria_link_codes(expires_at)');
   const {rows}=await pool.query('SELECT code FROM blokoria_room_saves');
   for(const row of rows)if(ROOM_CODE.test(row.code.trim()))knownCodes.add(row.code.trim());
@@ -121,45 +122,66 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    return {ok:true};
   });
  }
- function queueSave(room){
-  const values=serialize(room),code=room.code;
-  // Serialize writes per room, so an older delayed write cannot overwrite a newer one.
-  const prior=inFlight.get(code)||Promise.resolve();
-  const task=prior.catch(()=>{}).then(()=>pool.query(INSERT,values));
-  inFlight.set(code,task);
-  task.then(()=>{
-   failures.delete(code);
-   if(inFlight.get(code)===task)inFlight.delete(code);
-  },err=>{
-   failures.set(code,err);
-   if(inFlight.get(code)===task)inFlight.delete(code);
-   console.error('[postgres-room-storage] save failed for '+code+': '+err.message);
-  });
-  return task;
+ // A player can act in two rooms within one save interval. Snapshot all dirty
+ // rooms and their shared balances together, then commit them as one unit.
+ const players=playerProgress.postgresProgress(pool);
+ const pending=new Map(),changedKeys=new Set();
+ let timer=null,writing=null,closing=false;
+ function arm(delay=300){
+  if(timer||writing||closing||!pending.size)return;
+  timer=setTimeout(()=>{
+   timer=null;
+   void save().then(()=>arm(),err=>{
+    console.error('[postgres-room-storage] save failed: '+err.message);
+    arm(1500);
+   });
+  },delay);
+  timer.unref?.();
  }
  function schedule(room){
-  const code=room.code;
-  const old=pending.get(code);
-  if(old)clearTimeout(old.timer);
-  const timer=setTimeout(()=>{
-   pending.delete(code);
-   queueSave(room).catch(()=>{});
-  },300);
-  timer.unref?.();
-  pending.set(code,{timer,room});
+  if(closing)return;
+  pending.set(room.code,room);
+  for(const member of room.members)if(member.guestKey)changedKeys.add(member.guestKey);
+  arm();
+ }
+ async function commit(rooms,keys){
+  const records=rooms.map(serialize);
+  const changes=players.snapshot(keys);
+  const db=await pool.connect();
+  try{
+   await db.query('BEGIN');
+   await players.write(db,changes);
+   for(const values of records)await db.query(INSERT,values);
+   await db.query('COMMIT');
+   players.committed(changes);
+  }catch(err){
+   await db.query('ROLLBACK').catch(()=>{});
+   throw err;
+  }finally{db.release()}
+ }
+ function save(){
+  if(writing)return writing;
+  if(!pending.size)return Promise.resolve();
+  const rooms=[...pending.values()],keys=[...changedKeys];
+  pending.clear();changedKeys.clear();
+  writing=commit(rooms,keys).catch(err=>{
+   // Re-snapshot from live objects, never replay older balances over new ones.
+   for(const room of rooms)pending.set(room.code,room);
+   for(const key of keys)changedKeys.add(key);
+   throw err;
+  }).finally(()=>{writing=null});
+  return writing;
  }
  async function flush(rooms){
-  for(const {timer} of pending.values())clearTimeout(timer);
-  pending.clear();
-  const jobs=[];
-  for(const room of rooms)jobs.push(queueSave(room));
-  const result=await Promise.allSettled([...jobs,...inFlight.values()]);
-  const failed=result.find(r=>r.status==='rejected');
-  if(failed)throw failed.reason;
-  if(failures.size)throw [...failures.values()][0];
-  await pool.end();
+  for(const room of rooms)if(room.members.size)schedule(room);
+  closing=true;
+  clearTimeout(timer);
+  try{
+   if(writing)await writing.catch(()=>{}); // failed work is requeued above
+   await save();
+  }finally{await pool.end()}
  }
- return {enabled:true,mode:'postgres',load,findRoom,reserveRoom,
+ return {enabled:true,mode:'postgres',load,findRoom,reserveRoom,progressFor:players.progressFor,
   hasCode:code=>knownCodes.has(code),schedule,flush,
   resolveDeviceKey,issueDeviceLink,redeemDeviceLink,...recovery.createRecovery(pool)};
 }

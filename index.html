@@ -42,6 +42,17 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 #rescueSecret{max-width:27ch;white-space:normal;word-spacing:.2em}
 #rescueStatus{color:#ffd39e}
 #recoverNow,#activateRescue{white-space:normal}
+#sharedProfile{padding:14px 15px;margin:12px auto;text-align:left;background:linear-gradient(125deg,#183f44,#142f3c);border:1px solid #78cfaf60;border-radius:16px;font-size:14px;font-variant-numeric:tabular-nums}
+.profile-heading,.profile-balance{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.profile-heading b{color:#acf3db;font-size:16px}
+.profile-heading span{color:#e2fff4;border:1px solid #acffdb45;border-radius:18px;padding:3px 9px;font-size:12px}
+.profile-balance{margin:10px 0;color:#ffe5a7;font-weight:700}
+.profile-items{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.profile-items span{background:#071d2b88;padding:6px 2px;text-align:center;border-radius:8px;font-size:13px}
+.profile-goal{margin-top:11px;color:#d9edfb;font-size:13px}
+.room-actions{display:grid;gap:9px;margin:12px 0}
+.room-actions button{width:100%;margin:0}
+@media(max-width:370px){.profile-items{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -228,7 +239,58 @@ function updateTeamRadar(){
  const home=document.createElement('button');home.className='radar-home';home.type='button';home.textContent='🏕️ WRÓĆ DO OBOZU';home.onclick=returnToCamp;el.append(home);
 }
 function onlineLabel(){const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`🌐 ${online.code} · ${n}/4`:''}updateTeamRadar()}
-function onlineMenu(){open(`<div class="tag">BLOKORIA 2.0 LAB • TEST ONLINE</div><h2>🌍 Wspólna kraina</h2><p>Załóż pokój i podaj kod drugiej osobie. Nowość: wspólne potwory, boss, arena PvP, drużyny, pupile, portale i gwiazdki. Budowanie i kopanie pozostają wspólne. Bez prawdziwych płatności.</p><div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>${online.active?`<h3>Twój pokój: <code>${online.code}</code></h3><p>${1+online.peers.size} / 4 graczy. Po wyjściu do gry pozostaniesz w pokoju.</p><button class="primary" id="onlineBack">GRAJ ONLINE ▶</button><button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button>${online.recoveryAvailable?'<button class="secondary" id="setupRescue" style="margin-top:12px">🔑 Zapisz klucz ratunkowy</button>':''}<button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`<label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Pokoje 2.0 LAB mają zapis świata, monet, XP i materiałów online w bazie. To nadal wersja testowa bez pełnych kont. Zapis solo pozostaje osobny.</p>`);
+const roomSwitchKey='blokoria_lab_switch_room';
+function switchRoom(){
+ // Reload through the solo save so a failed join cannot leak online blocks
+ // or inventory into a solo game. Keep the invitation out of URLs.
+ try{
+  sessionStorage.setItem(roomSwitchKey,JSON.stringify({code:online.code,nick:online.nick}));
+ }catch{toast('Zapisz kod pokoju i wybierz „Opuść pokój”.');return}
+ online.socket?.close();
+ location.reload();
+}
+function resumeRoomSwitch(){
+ let previous;
+ try{
+  previous=JSON.parse(sessionStorage.getItem(roomSwitchKey));
+  sessionStorage.removeItem(roomSwitchKey);
+ }catch{return}
+ if(!previous||!/^[A-F0-9]{6}$/.test(previous.code))return;
+ onlineMenu();
+ $('#onlineNick').value=String(previous.nick||'Odkrywca').slice(0,16);
+ $('#onlineCode').value=previous.code;
+ $('#onlineCode').onfocus=()=>$('#onlineCode').select();
+ $('#onlineHint').textContent='Ostatni pokój: '+previous.code+'. Utwórz nowy, wpisz inny kod lub wróć do poprzedniego.';
+}
+function updateOnlineProfile(){
+ const section=$('#sharedProfile');
+ if(!section||!online.active)return;
+ if(!online.sharedProgress){section.textContent='Sesja bez wspólnego zapisu. Sprawdź dostęp przeglądarki do pamięci urządzenia.';return}
+ if(!online.progressReady){section.textContent='Wczytuję profil…';return}
+ const task=TASKS[questStep];
+ const goal=task?task.name+' · '+Math.min(stats[task.key]||0,task.goal)+' / '+task.goal:'Wszystkie misje ukończone';
+ section.innerHTML=`<div class="profile-heading"><b>Wspólny profil</b><span>Poziom ${Math.floor(xp/45)+1}</span></div>
+ <div class="profile-balance"><span>🪙 ${coins} monet</span><span>⭐ ${xp} XP</span></div>
+ <div class="profile-items">${[2,3,4,5,6,7,8,9].map(id=>`<span title="${NAME[id]}" aria-label="${NAME[id]}: ${inv[id]||0}">${ICON[id]} ${inv[id]||0}</span>`).join('')}</div>
+ <div class="profile-goal">🎯 ${goal}</div>`;
+}
+function onlineMenu(){
+ open(`<div class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
+ ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
+  <div style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
+  <section id="sharedProfile" aria-label="Profil postaci online"></section>
+  <p>Monety, XP, przedmioty i misje zabierasz ze sobą. Budowle i działki zostają w pokoju.</p>
+  <div class="room-actions"><button class="primary" id="onlineBack">WRÓĆ DO GRY ▶</button>
+  <button class="secondary" id="switchRoom">Zmień pokój</button></div>
+  <button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button>${online.recoveryAvailable?'<button class="secondary" id="setupRescue" style="margin-top:12px">🔑 Zapisz klucz ratunkowy</button>':''}<button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>`:`
+  <h2 style="margin-top:12px">🌍 Wspólna kraina</h2>
+  <p id="onlineHint">Jedna postać we wszystkich pokojach online. Postępy z gry solo zapisują się oddzielnie.</p>
+  <div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i bez zakupów</div></div>
+  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
+ if(online.active){
+  updateOnlineProfile();
+  $('#switchRoom').onclick=switchRoom;
+ }
  if($('#setupRescue'))$('#setupRescue').onclick=()=>emitOnline({type:'recovery_prepare'});
  if($('#rescueStart'))$('#rescueStart').onclick=rescueForm;
  const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
@@ -360,7 +422,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
-   clearTimeout(timeout);online.active=true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   clearTimeout(timeout);online.active=true;online.progressReady=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
@@ -384,6 +446,7 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(m.stats&&typeof m.stats==='object')stats={...stats,...m.stats};
    if(Number.isInteger(m.questStep))questStep=m.questStep;
    updateUI();
+   online.progressReady=true;updateOnlineProfile();
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
@@ -653,7 +716,7 @@ canvas.addEventListener('pointerdown',e=>{if(!running)return;if(e.pointerType===
 canvas.addEventListener('pointermove',e=>{if(!running||!lookPointer||lookPointer.id!==e.pointerId)return;let dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer.x=e.clientX;lookPointer.y=e.clientY;player.yaw=(player.yaw+dx*.005+Math.PI)%(Math.PI*2)-Math.PI;if(player.yaw< -Math.PI)player.yaw+=Math.PI*2;player.pitch=clamp(player.pitch-dy*.004,-1.34,1.34)});canvas.addEventListener('pointerup',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
-let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);requestAnimationFrame(frame);
+let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 </script>
 

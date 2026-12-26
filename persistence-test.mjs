@@ -60,7 +60,7 @@ class Client {
  }
  close(){this.ws.close()}
 }
-let a,b;
+let a,b,c;
 try{
  await start();
  a=await Client.connect();
@@ -94,9 +94,25 @@ try{
  assert.equal(state.profiles[0].team,'blue');
  assert.equal(state.profiles[0].pet,'wolf');
  console.log('PASS world and returning guest profile restored after process restart');
+ const firstProgress=await b.until('adv_progress');
+ assert.equal(firstProgress.coins,26);
+ c=await Client.connect();
+ c.send({type:'create',nick:'Builder',guestToken});
+ await c.until('welcome');
+ assert.deepEqual(await c.until('adv_progress'),firstProgress);
+ c.send({type:'adv_craft',recipe:'planks'});
+ const shared=await c.until('adv_progress',p=>p.inv[8]===4);
+ assert.deepEqual(await b.until('adv_progress'),shared);
+ await stop();
+ await start();
+ b=await Client.connect();
+ b.send({type:'join',nick:'Builder',code:first.code,guestToken});
+ await b.until('welcome');
+ assert.deepEqual(await b.until('adv_progress'),shared);
+ console.log('PASS local shared progress survives switching rooms and restart');
  console.log('BLOKORIA local snapshot test: all passed');
 }finally{
- a?.close();b?.close();
+ a?.close();b?.close();c?.close();
  await stop();
  rmSync(dir,{recursive:true,force:true});
 }

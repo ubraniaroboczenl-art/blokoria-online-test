@@ -46,8 +46,9 @@ function snapshot(room){
     profiles:[...room.members].map(publicProfile),arena:ARENA,portals:PORTALS,worldClock:a.worldClock,weather:a.weather};
 }
 function update(room,send){const s=snapshot(room);for(const ws of room.members)send(ws,s)}
-function onEnter(ws,room,send){
+function onEnter(ws,room,send,progress){
   if(!ws.profile)ws.profile=defaultProfile();
+  if(progress)ws.profile.progress=progress;
   ensure(room);
   // welcome jest wysyłany przez server.js; stan przygody trafia tuż po nim.
   send(ws,snapshot(room));

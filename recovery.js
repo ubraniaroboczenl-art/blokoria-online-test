@@ -55,6 +55,7 @@ async function unavailable(db, device) {
   if (result.rowCount) return 'already-linked';
   const used = await db.query(
     `SELECT 1 FROM blokoria_recovery_keys WHERE principal_key=$1
+ UNION ALL SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1
  UNION ALL SELECT 1 FROM blokoria_room_saves WHERE guest_profiles ? $1 OR room_security->>'ownerKey'=$1
  LIMIT 1`,
     [device],

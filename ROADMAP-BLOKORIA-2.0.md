@@ -32,7 +32,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 **Potwierdzone 26.12.2026:** Płatna baza Render PostgreSQL `blokoria-2-0-lab-db` (Frankfurt, Basic 256 MB, 1 GB) została uruchomiona i podłączona przez tajną zmienną `BLOKORIA_DATABASE_URL` do testowego serwera. Logi Render potwierdzają pomyślne połączenie z PostgreSQL, a automatyczny test przez publiczny WebSocket utworzył testowy pokój, zmienił blok i profil, po czym odzyskał świat i profil po **rzeczywistym ponownym wdrożeniu serwera**. Sprawdzenie zewnętrzne: `live-persistence-test.mjs verify 72DE0A` (testowy kod, bez danych prawdziwych graczy). Kontrola składni, testy 4 graczy, PvE/PvP i testy restartu działają w GitHub Actions.
 
-Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu** wewnątrz tego samego pokoju. Działa identyfikator gościa w przeglądarce, ale nie ma jeszcze pełnych kont między pokojami i urządzeniami. Dzienna nagroda oraz płatne skórki pozostają ograniczone online do czasu wdrożenia serwerowej walidacji. To LAB, nie gotowy produkt.
+**Wspólny profil online.** W menu gry online można zmienić pokój. Monety, XP, poziom, ekwipunek i misje są wspólne dla tej samej postaci na powiązanych urządzeniach. Budowle, prawa do działek i stan walki są lokalne dla pokoju. [Zasady importu i kopii zapasowych](ACCOUNT-BACKUP-2.0.md) opisują jednorazowe połączenie wcześniejszych sald i archiwum ich pierwotnych wartości. Nagrody dzienne i płatne skórki nadal wymagają osobnej walidacji.
 
 - [x] Stworzenie opcjonalnego lokalnego adaptera zapisu `room-storage.js` do testów i narzędzia automatycznego restartu.
 - [x] Bezpieczny losowy identyfikator gościa w przeglądarce (pierwszy etap, bez pełnego systemu kont).
@@ -41,8 +41,9 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 - [x] Automatyczny test publicznej gry po ponownym wdrożeniu: budowle i profil gościa wracają.
 - [x] Identyfikator gościa, pierwsze powiązanie dwóch urządzeń jednorazowym kodem, dziedziczenie uprawnień do działek w ramach pokoi.
 - [x] Odzyskanie postaci jednorazowym kluczem bez starego telefonu. Automatyczny test PostgreSQL sprawdza odzyskanie praw, zmianę klucza, odrzucenie ponownego użycia i wylogowanie wcześniejszych urządzeń.
-- [ ] Pełne konta (np. passkeys lub logowanie platformowe), centralny profil i zasoby niezależne od pokoju.
-- [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji w obrębie pokoju; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
+- [ ] Pełne konta (np. passkeys lub logowanie platformowe).
+- [x] Centralny profil i zasoby niezależne od pokoju. Testy obejmują równoczesne wydanie ostatniego przedmiotu, synchronizację dwóch urządzeń, restart i odtworzenie wspólnego salda z zaszyfrowanej kopii.
+- [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji postaci; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
 - [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
 - [x] Test zaszyfrowanego eksportu logicznego i odtworzenia do **oddzielnej pustej bazy CI**.
@@ -92,4 +93,4 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Ustalić bezpieczną trasę eksportu rzeczywistej bazy Render do osobnego, zaszyfrowanego magazynu, bez ujawniania poświadczeń i bez nowych płatnych usług bez zgody właściciela. Niezależnie od wyboru magazynu można rozbudować odzyskiwanie tożsamości (passkeys lub konta platformowe) i wprowadzić centralny profil postaci/ekonomię między pokojami. Przed produkcyjnym udostępnieniem przetestować na fizycznych urządzeniach.
+Ustalić bezpieczną trasę eksportu rzeczywistej bazy Render do osobnego, zaszyfrowanego magazynu, bez ujawniania poświadczeń i bez nowych płatnych usług bez zgody właściciela. Niezależnie od wyboru magazynu można sprawdzić możliwość wielokrotnego zbierania nagród przez zakładanie nowych pokojów, zweryfikować trafienia przez przeszkody i rozbudować odzyskiwanie tożsamości (passkeys lub konta platformowe). Przed produkcyjnym udostępnieniem przetestować na fizycznych urządzeniach.
