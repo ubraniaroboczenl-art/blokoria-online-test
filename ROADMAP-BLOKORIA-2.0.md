@@ -35,14 +35,19 @@ Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyn
 - [ ] Pełna identyfikacja właściciela świata, uprawnienia do edycji i bezpieczne ponowne łączenie sesji.
 - [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji w obrębie pokoju; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
 - [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów, a także ochrona przed farmieniem surowców przez wielokrotne stawianie i kopanie tych samych bloków.
-- [ ] Kopie zapasowe, test odtworzenia z kopii i polityka retencji danych. Sam zapis PostgreSQL NIE zastępuje backupu.
+- [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
+- [ ] Wykonać oddzielny eksport logiczny, zaplanować przechowywanie poza Render i sprawdzić odtworzenie z kopii w odizolowanej bazie.
 - [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI
+**Postęp 26.12.2026:** wdrożono `block-protection.js`, oznaczanie nowych budowli identyfikatorem budowniczego, kontrolę niszczenia obcych bloków oraz trwałe znaczniki zapobiegające wielokrotnemu naliczaniu nagród za ten sam blok. Testy `block-protection-test.mjs` i PostgreSQL restart recovery zakończyły się sukcesem, w tym test ochrony po ponownym uruchomieniu serwera. Opis ograniczeń i procedura przywracania bazy: `SECURITY-BACKUP-2.0.md`.
+
 - [ ] Serwerowa walidacja trafień i odległości, w tym przeszkód pomiędzy graczem i potworem.
-- [ ] Bezpieczne budowanie: ochrona terenów, uprawnienia do edycji, zapobieganie niszczeniu cudzych budowli.
+- [x] Ochrona **nowo postawionych bloków** przed niszczeniem przez obcych graczy; nadzór właściciela pokoju i zapis praw po restarcie.
+- [ ] Ochrona całych działek, prawa współbudowniczych i migracja/obsługa starszych niezidentyfikowanych budowli.
 - [ ] Wspólne misje, potwory, boss, uczciwy podział nagród.
-- [ ] Eliminacja nadużyć waluty i punktów, testy odporności na spam.
+- [x] Brak nagród za wielokrotne stawianie i kopanie w tej samej komórce; materiał wraca tylko do budowniczego bez nowych monet i XP.
+- [ ] Pełne zabezpieczenia przed fałszowaniem świata przy tworzeniu pokoju, automatycznym farmieniem i spamem.
 - [ ] Rozgrywka ma być przyjemna, nie pay-to-win.
 
 ## Etap 3 – NIEZAWODNOŚĆ I MOBILE
@@ -69,4 +74,4 @@ Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyn
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Wprowadzić zapisy kont niezależne od pokoju, uprawnienia właścicieli budowli, anty-farming i kontrolę poprawności położeń gracza. Następnie zabezpieczyć serwerowo dzienne nagrody i sklep kosmetyczny; wdrożyć kopie zapasowe i test przywracania. Zrealizować testy na słabszych telefonach, utrzymać izolację stabilnej 1.5.
+Rozszerzyć ochronę o **uprawnienia współbudowniczych i całych działek** bez psucia współpracy 2–4 graczy. Następnie zabezpieczyć tworzenie mapy po stronie serwera, wdrożyć konta/graczy niezależnych od jednego pokoju i potwierdzić możliwe do odtworzenia, oddzielne kopie bazy. Przed dodatkowymi kosztami uzyskać zgodę właściciela.
