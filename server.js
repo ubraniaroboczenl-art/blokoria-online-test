@@ -13,6 +13,7 @@ const removal=require('./erase-profile');
 const economy=require('./online-economy.js');
 const mission=require('./team-mission.js');
 const heart=require('./heart');
+const expedition=require('./expedition');
 const limits=require('./reward-limits.js');
 const energy=require('./expedition-energy.js');
 const equipment=require('./equipment.js');
@@ -47,7 +48,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-13';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-14';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -110,7 +111,9 @@ function positionOkay(p){return p&&['x','y','z','yaw'].every(k=>typeof p[k]==='n
 function snapshot(room){return Buffer.from(room.world).toString('base64')}
 function leave(ws){const room=ws.room;if(!room)return;
  if(ws.guestKey&&ws.profile){room.guestProfiles??=new Map();room.guestProfiles.set(ws.guestKey,sanitizeProfile(ws.profile))}
- room.members.delete(ws);heart.leave(room,ws);ws.room=null;
+ room.members.delete(ws);
+ if(roomStore.enabled)expedition.pause(room,ws,Date.now());
+ heart.leave(room,ws);ws.room=null;
  for(const peer of room.members)if(!peer.hides(ws.guestKey))send(peer,{type:'left',id:ws.pid});
  adventure.onLeave(ws,room,send);
  mission.sync(room,send);
@@ -163,8 +166,11 @@ async function enter(ws,room,nick,token,expectedTag){
  ws.hides=other=>!!safety?.hidden(key,other);
  ws.mask=other=>ws.hides(other)||safety?.restricted(other);
  const prev=[...room.members].filter(p=>!ws.hides(p.guestKey)).map(p=>p.state);
+ ws.expeditionTag=ws.trialClient?resumeTag:null;
+ // Only a validated automatic return can continue an abandoned attempt.
+ const continued=expedition.resume(room,expectedTag&&ws.expeditionTag,Date.now());
  room.members.add(ws);
- send(ws,{type:'welcome',nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
+ send(ws,{type:'welcome',...(ws.trialClient?{continued,trialClock:true,trialPause:!!roomStore.enabled}:{}),nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
@@ -353,6 +359,7 @@ wss.on('connection',ws=>{
    ws.compact=m.compact===true;
    ws.liveSafety=m.liveSafety===true;
    ws.heartClient=m.heart===true;ws.maneClient=m.mane===true;
+   ws.trialClient=ws.heartClient&&ws.maneClient&&m.trial===true;
   }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
    const device=guestKey(m.guestToken);
@@ -468,6 +475,10 @@ wss.on('connection',ws=>{
    return send(ws,{type:'notice',message:'Czasowe ograniczenie po sprawdzeniu zgłoszenia.'});
   if(m.type==='heart_start'||m.type==='heart_hit'){
    if(heart.act(ws,m,send,now))roomStore.schedule(ws.room);
+   return;
+  }
+  if(m.type==='trial_ping'&&ws.trialClient){
+   if(Number.isSafeInteger(m.id)&&m.id>0)send(ws,{type:'trial_pong',id:m.id});
    return;
   }
   if(m.type==='session_check'){
@@ -655,7 +666,7 @@ let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const 
   currentDay=energy.day(now);
   for(const ws of wss.clients)if(ws.room&&ws.profile)send(ws,economy.state(ws.profile));
  }
- for(const room of ROOMS.values()){heart.tick(room,send,now);adventure.tick(room,dt,sendTick)}
+ for(const room of ROOMS.values()){expedition.expire(room,now);heart.tick(room,send,now);adventure.tick(room,dt,sendTick)}
 },500);
 const storageInterval=setInterval(()=>{if(roomStore.enabled)for(const room of ROOMS.values())if(room.members.size)roomStore.schedule(room)},5000);
 storageInterval.unref?.();

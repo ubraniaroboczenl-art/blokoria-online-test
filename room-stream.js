@@ -6,7 +6,8 @@ const encoded = new WeakMap();
 function adventurePacket(ws, state, now = Date.now()) {
   let packet = encoded.get(state);
   if (!packet) {
-    const { worldClock, profiles, ...rest } = state;
+    // Absolute send time is for the roar countdown, never a gameplay change.
+    const { worldClock, profiles, sentAt, ...rest } = state;
     // The local countdown already runs between updates. Compare the actual
     // deadline so extensions and early cancellation are still sent at once.
     const deadlines = Array.from(ws.room.members, p => p.profile.shieldUntil);

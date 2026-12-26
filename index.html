@@ -313,6 +313,11 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 #maneHud small{display:block;color:#a6fdea;font-size:12px;font-weight:600;margin-top:3px}
 #maneHud.roar{background:linear-gradient(110deg,#ffdf81,#ff9860);color:#451829;border-color:#fff1b7;pointer-events:auto;z-index:16}
 #maneHud.roar small{color:#451829}
+#maneHud.roar{overflow:hidden;padding-bottom:13px}
+#maneHud.roar::after{content:'';position:absolute;inset:auto 0 0;height:6px;background:#822c33;transform-origin:left;transform:scaleX(var(--remaining,1))}
+#mine.guard{background:linear-gradient(145deg,#ffe283,#ffa75f);color:#441e2a;text-shadow:none;border-color:#fff1b7;box-shadow:0 0 18px #ffa53088}
+#heartCard.unlocked #heartPortal{background:linear-gradient(115deg,#89ffe3,#87d9fc);color:#092d3e;font-weight:850}
+#heartCard.unlocked #heartStart{background:#1b324c;color:#cce7ef}
 #maneHud.pact{border-color:#ffdb77;color:#ffe4a0}
 #maneHud:not([hidden])~.target,#maneHud:not([hidden])~.cross{visibility:hidden}
 
@@ -383,6 +388,8 @@ function applyPeerProfile(p){
 function applyAdventureState(m){
  if(!Array.isArray(m.monsters)||!Array.isArray(m.profiles))return;
  guide.next=0;
+ const previousLion=adventure.monsters.find(e=>e.kind==='mane');
+ updateLionClock(previousLion,m.monsters.find(e=>e?.kind==='mane'),m.sentAt);
  adventure.monsters=m.monsters.filter(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.z));
  adventure.profiles=new Map(m.profiles.filter(p=>p&&typeof p.id==='string').map(p=>[p.id,p]));
  adventure.weather=m.weather||adventure.weather;adventure.worldClock=m.worldClock||0;
@@ -454,6 +461,34 @@ function lostTarget(){
  return online.active&&performance.now()<(online.focusUntil||0)&&Math.cos(player.yaw-online.focusYaw)>.8;
 }
 const creatureNames={goblin:'Goblin',golem:'Golem',slime:'Szlam',boss:'Boss',mane:'Kryształogrzyw'};
+// Display times are estimates. Only the server accepts a rune or a shield.
+let probeId=0;
+function probeTrial(){
+ if(!online.trialClock)return;
+ const id=++probeId;
+ if(emitOnline({type:'trial_ping',id}))online.trialProbe={id,at:performance.now()};
+}
+function trialDelay(){return Math.min(1250,(online.trialRtt||0)/2)}
+function receiveTrialClock(m){
+ const p=online.trialProbe;
+ if(!p||m.id!==p.id)return;
+ const rtt=performance.now()-p.at;
+ online.trialProbe=null;
+ if(rtt>=0&&rtt<5000)online.trialRtt=rtt;
+}
+function updateLionClock(previous,current,sentAt){
+ const now=performance.now();
+ if(!current)return;
+ if(current.roar){
+  const remaining=Number.isSafeInteger(sentAt)?clamp(current.roar-sentAt,0,5000):5000;
+  const end=now+Math.max(0,remaining-trialDelay());
+  // A second snapshot of the same roar must not refill the bar.
+  current.end=previous?.roar===current.roar?Math.min(previous.end,end):end;
+ }else if(previous?.roar){
+  online.shieldResult={until:now+1700,healed:current.hp>previous.hp};
+ }
+ if(previous?.roar!==current.roar)online.guardPending=0;
+}
 const maneHud=$('#maneHud');
 function drawManeHud(enemy){
  const lion=online.active&&adventure.monsters.find(e=>e.kind==='mane');
@@ -461,21 +496,32 @@ function drawManeHud(enemy){
  maneHud.hidden=!show;
  maneHud.parentElement.classList.toggle('duel',!!show);
  if(!show)return;
- const roar=!!lion.roar;
- const title=lion.crowned?'♛  Kryształogrzyw':roar?'🛡  Zatrzymaj ryk':'Kryształogrzyw  ·  '+lion.hp+' / '+lion.maxHp+' ♥';
- const hint=lion.crowned?'Strażnik Doliny w tym pokoju':roar?'Dotknij w ciągu 5 s, by zablokować +2 ♥':'Użyj ATAK  ·  Ryk za '+['3 ciosy','2 ciosy','1 cios'][lion.strikes];
+ const roar=!!lion.roar,now=performance.now(),pending=roar&&now<online.guardPending;
+ const left=roar?Math.max(0,lion.end-now):0,outcome=online.shieldResult;
+ let title='Kryształogrzyw  ·  '+lion.hp+' / '+lion.maxHp+' ♥';
+ let hint='Użyj ATAK  ·  Ryk za '+['3 ciosy','2 ciosy','1 cios'][lion.strikes];
+ if(lion.crowned){
+  title='♛  Kryształogrzyw';hint='Strażnik Doliny w tym pokoju';
+ }else if(roar){
+  title=pending?'🛡  Włączam tarczę…':'🛡  Zatrzymaj ryk';
+  hint=pending?'Czekam na serwer…':left<900?'Teraz! Dotknij tarczy':'Dotknij tarczy · '+Math.ceil(left/1000)+' s';
+  maneHud.style.setProperty('--remaining',String(Math.ceil(left/50)/100));
+ }else if(outcome?.until>now){
+  hint=outcome.healed?'Ryk przywrócił 2 ♥ · Atakuj dalej':'Ryk zatrzymany! · Atakuj dalej';
+ }
  if(maneHud.firstChild.textContent!==title)maneHud.firstChild.textContent=title;
  if(maneHud.lastChild.textContent!==hint)maneHud.lastChild.textContent=hint;
- maneHud.disabled=!roar;
+ maneHud.disabled=!roar||pending;
  maneHud.classList.toggle('roar',roar);
  maneHud.classList.toggle('pact',lion.crowned);
  if(Number(maneHud.dataset.roar)!==lion.roar)maneHud.dataset.roar=lion.roar;
 }
-maneHud.onclick=()=>{
- const roar=Number(maneHud.dataset.roar);
- if(!online.active||maneHud.hidden||!roar)return;
- sendPlayerOnline(true);emitOnline({type:'adv_mane_guard',roar});
-};
+function useTrialShield(roar){
+ if(!online.active||!roar||performance.now()<online.guardPending)return;
+ sendPlayerOnline(true);
+ if(emitOnline({type:'adv_mane_guard',roar}))online.guardPending=performance.now()+Math.max(1400,(online.trialRtt||0)+450);
+}
+maneHud.onclick=()=>{if(!maneHud.hidden)useTrialShield(Number(maneHud.dataset.roar))};
 function combatTarget(m){
  const fighters=m.fighters||[],mine=fighters.includes(online.id);
  const label=online.energy?.left<5?'Bez monet i XP':mine?'Twój cios ✓':'Użyj ATAK';
@@ -650,6 +696,7 @@ function heartScene(){
 }
 function heartMenu(){
  if(!online.active||!online.heart)return;
+ probeTrial();
  open(`<section id="heartCard"><header><small>WYPRAWA · 02</small><h2>Serce BLOKORII</h2>${heartScene()}</header>
  <div id="heartContent"><div id="heartStats"><span id="heartLight"></span><span id="heartShield"></span></div>
  <div id="heartBar">${'<i></i>'.repeat(9)}</div><div aria-live="polite"><div id="heartTitle"></div><p id="heartNote"></p></div>
@@ -662,10 +709,17 @@ function heartMenu(){
   if(!inSafeCamp())emitOnline({type:'teleport_camp'});
   else emitOnline({type:'heart_start'});
  };
- $('#heartPortal').onclick=()=>emitOnline({type:'adv_portal',where:'dolina'});
+ $('#heartPortal').onclick=()=>{
+  probeTrial();emitOnline({type:'adv_portal',where:'dolina'});
+ };
  for(const btn of panel.querySelectorAll('[data-rune]'))btn.onclick=()=>{
   const h=online.heart;
-  if(h?.phase==='playing'&&performance.now()>=h.opens)emitOnline({type:'heart_hit',beat:h.beat,rune:Number(btn.dataset.rune)});
+  const now=performance.now();
+  if(h?.phase!=='playing'||now<h.opens||now>=h.ends||now<h.pending||now<h.missed)return;
+  if(emitOnline({type:'heart_hit',beat:h.beat,rune:Number(btn.dataset.rune)})){
+   h.pending=now+Math.max(1200,(online.trialRtt||0)+400);
+   heartClock();
+  }
  };
  updateHeart();
 }
@@ -688,8 +742,12 @@ function updateHeart(){
  $('#heartStart').hidden=playing;
  $('#heartStart').textContent=!camp?'Przenieś do obozu':lost||won?'Zagraj ponownie':'Rozpocznij obronę';
  $('#heartPortal').hidden=!h.unlocked;
+ card.classList.toggle('unlocked',h.unlocked&&!playing);
  const lion=adventure.monsters.find(e=>e.kind==='mane');
- if(h.unlocked&&lion&&!playing)$('#heartNote').textContent=lion.crowned?'Kryształogrzyw strzeże teraz Doliny.':'Za portalem czeka Kryształogrzyw. Po 3 ciosach dotknij tarczy w ciągu 5 sekund. Zdobądź koronę dla całego pokoju.';
+ if(h.unlocked&&!playing&&camp){
+  $('#heartTitle').textContent=won?'Serce rozbłysło!':lion?.crowned?'Korona zdobyta!':'Dolina otwarta!';
+  $('#heartNote').textContent=lion?.crowned?'Kryształogrzyw strzeże już Doliny.':(won?'Wspólne odbicia: '+h.links+'. ':'')+'Wejdź w portal. Gdy grzywa zmieni kolor, zamiast ataku użyj tarczy.';
+ }
  $('#heartRunes').hidden=$('#heartTimer').hidden=!playing;
  $('#heartSign').innerHTML=playing?runeIcon(h.rune):'';
  card.style.setProperty('--rune',runeColors[h.rune]||'#98ffef');
@@ -698,14 +756,15 @@ function updateHeart(){
 function heartClock(){
  const h=online.heart;
  if(!online.active||h?.phase!=='playing'||overlay.hidden||!$('#heartCard')||$('#heartRunes').hidden)return;
- const t=performance.now(),ready=t>=h.opens&&t<h.ends&&t>=(h.missed||0);
+ const t=performance.now(),pending=t<h.pending,ready=!pending&&t>=h.opens&&t<h.ends&&t>=(h.missed||0);
+ const left=Math.max(0,h.ends-t);
  $('#heartTime').style.transform='scaleX('+clamp((h.ends-t)/h.duration,0,1)+')';
  for(const b of panel.querySelectorAll('[data-rune]')){
   b.disabled=!ready;
   b.classList.toggle('ready',ready&&Number(b.dataset.rune)===h.rune);
  }
  const putText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
- putText($('#heartNote'),ready?'Odbij atak · '+runeNames[h.rune]:t<(h.missed||0)?'Inna runa! Spróbuj jeszcze raz.':t<h.opens?'Przygotuj się…':'Czekaj na sygnał…');
+ putText($('#heartNote'),pending?'Czekam na potwierdzenie…':ready?'Odbij atak · '+runeNames[h.rune]+' · '+Math.min(Math.ceil(h.duration/1000),Math.ceil(left/1000))+' s':t<(h.missed||0)?'Inna runa! Spróbuj jeszcze raz.':t<h.opens?'Przygotuj się…':'Czekaj na sygnał…');
 }
 
 function adventureMenu(){
@@ -1227,6 +1286,7 @@ function exitRoom(){
 function returnPanel(title,detail,canRetry){
  open(`<div class="tag">BLOKORIA ONLINE · POKÓJ ${safeHTML(online.code)}</div>
   <h2 id="returnTitle">${safeHTML(title)}</h2>
+  ${canRetry&&reconnect.trial&&online.trialPause?'<p class="note">Gdy pokój zostaje pusty, masz do 90 sekund na automatyczny powrót do próby. Jeśli inni nadal grają, wyprawa trwa dalej.</p>':''}
   <p id="returnStatus" role="status">${safeHTML(detail)}</p>
   ${canRetry?'<p class="note">Po powrocie do obozu sprawdź saldo i wyposażenie. Gra nie powtórzy zakupów.</p><button class="primary" id="retryRoom">Połącz teraz</button>':''}
   <button class="secondary" style="margin-top:12px" id="onlineReload">Wróć do menu</button>`);
@@ -1263,6 +1323,9 @@ function connectionLost(code,reason){
  if(code===4003)return profileErased();
  if(eraseSent)return eraseDisconnected();
  clearTimeout(eraseTimer);
+ if(online.active&&!reconnect.locked&&online.trialClock){
+  reconnect.trial=!overlay.hidden&&$('#heartCard')?'heart':overlay.hidden&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-33.25)<5?'lion':null;
+ }
  detachSocket();
  reconnect.locked=true;
  resetControls();
@@ -1468,7 +1531,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -1504,10 +1567,14 @@ function startRoomSocket(mode,nick,code,resuming){
     online.wasOnline=true;
    }
    gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
+   online.trialClock=m.trialClock===true;
+   online.trialPause=m.trialPause===true;
+   online.trialProbe=online.shieldResult=null;
+   online.guardPending=online.nextSwing=online.focusUntil=0;
    online.active=true;online.heart=null;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.eraseAvailable=m.eraseAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
-   sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
+   probeTrial();sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
    if(!resuming){close();toast(renamed?'Twój pseudonim w grze to '+online.nick:'🌐 Pokój '+online.code+' – podaj kod znajomemu!')}
    break}
   case 'erase_ready':eraseReady(m);break;
@@ -1523,15 +1590,28 @@ function startRoomSocket(mode,nick,code,resuming){
    $('#copyDeviceCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')});else{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')}};
    break;
   }
+  case 'trial_pong':receiveTrialClock(m);break;
   case 'heart_state':{
    if(!online.active)break;
    const now=performance.now(),previous=online.heart;
-   online.heart={...m,opens:now+m.wait,ends:now+m.left};
+   online.heart={...m,opens:now+m.wait,ends:now+m.left-trialDelay(),pending:0,missed:0};
+   if(m.phase==='playing'&&m.beat===previous?.beat){
+    online.heart.pending=previous.pending;
+    online.heart.missed=previous.missed;
+   }
+   if(resuming&&reconnect.trial){
+    const target=reconnect.trial;
+    reconnect.trial=null;
+    if(target==='lion'&&m.unlocked)emitOnline({type:'adv_portal',where:'dolina'});
+    else heartMenu();
+   }
    if(m.phase==='playing'&&previous?.phase!=='playing'&&overlay.hidden)toast('Serce w niebezpieczeństwie! Otwórz Przygody.');
    if(m.phase==='won'&&previous?.phase==='playing'&&overlay.hidden)toast('Serce ocalone! Nowy portal w Przygodach.');
    updateHeart();break}
   case 'heart_miss':
-   if(online.heart&&online.heart.beat===m.beat)online.heart.missed=performance.now()+400;
+   if(online.heart&&online.heart.beat===m.beat){
+    online.heart.pending=0;online.heart.missed=performance.now()+400;
+   }
    break;
   case 'mission_state':{
    if(!online.active)break;
@@ -1695,7 +1775,8 @@ function nearestEnemy(){
 function attack(e){
  if(online.active){
   const now=performance.now();
-  if(!e||e.roar||now<(online.nextSwing||0))return;
+  if(e?.roar)return useTrialShield(e.roar);
+  if(!e||now<(online.nextSwing||0))return;
   online.nextSwing=now+650;online.focusYaw=player.yaw;online.focusUntil=now+1900;
   sendPlayerOnline(true);emitOnline({type:'adv_mob_attack',id:e.id});return;
  }
@@ -2435,8 +2516,8 @@ drawGuide(enemy,playerHit);drawManeHud(enemy);
 const tag=$('#target');
 tag.classList.toggle('active-fight',online.active&&!!enemy);
 tag.classList.toggle('credited',online.active&&!!enemy?.fighters?.includes(online.id));
-const actionMode=allyHit?'ally':canAttack?'attack':lostTarget()?'aim':'mine';
-if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.innerHTML=actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':actionMode==='aim'?'<span>🎯</span>CELUJ':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
+const actionMode=allyHit?'ally':enemy?.roar?'guard':canAttack?'attack':lostTarget()?'aim':'mine';
+if(actionMode!==lastActionDisplay){const btn=$('#mine');btn.classList.toggle('guard',actionMode==='guard');btn.innerHTML=actionMode==='guard'?'<span>🛡️</span>TARCZA':actionMode==='ally'?'<span>🛡️</span>DRUŻYNA':canAttack?'<span>⚔️</span>ATAK':actionMode==='aim'?'<span>🎯</span>CELUJ':'<span>⛏️</span>KOP';btn.classList.toggle('combat',canAttack);lastActionDisplay=actionMode}
 if(target){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(target),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}else $('#target').textContent='Rozejrzyj się po świecie';if(target)$('#target').textContent=ICON[target.id]+' '+NAME[target.id]+' · '+Math.round(target.t)+' m';if(allyHit)$('#target').textContent='🛡️ SOJUSZNIK · nie kop przez gracza';else if(canAttack)$('#target').textContent=foe?'⚔️ '+foe.nick+' · '+peerDistance(foe).toFixed(1).replace('.',',')+' m':online.active?combatTarget(enemy):'⚔️ POTWÓR · użyj ATAK';else if(playerHit)tag.textContent=isArena()&&peerDistance(playerHit.peer)<.5?'Zrób krok w tył i wyceluj':'👤 '+playerHit.peer.nick+' · Gracz';else if(actionMode==='aim')tag.textContent='🎯 Namierz cel lub obróć się, by kopać'
 }
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
@@ -2446,7 +2527,23 @@ function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.
  if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
  if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
-function frame(t){if(!overlay.hidden&&online.heart?.phase==='playing')heartClock();let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running&&!checking&&!document.hidden){physics(dt);sendPlayerOnline();if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
+function frame(t){
+ // The rune panel pauses the world. Keep its last rendered frame so that
+ // the 3D terrain cannot delay taps or the two-dimensional clock.
+ const runes=!overlay.hidden&&online.active&&online.heart?.phase==='playing'&&$('#heartCard');
+ if(runes)heartClock();
+ const dt=Math.min(.05,(t-lastTime)/1000||.016);
+ lastTime=t;
+ if(running&&!checking&&!document.hidden){
+  physics(dt);sendPlayerOnline();
+  if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}
+  render();
+  if(t-lastSave>5000){lastSave=t;persist()}
+ }else if(!runes&&!document.hidden){
+  render();
+ }
+ requestAnimationFrame(frame);
+}
 function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;let max=r.width*.31,len=Math.max(1,Math.hypot(dx,dy)),factor=Math.min(1,max/len);joy.x=dx*factor/max;joy.y=dy*factor/max;$('#joydot').style.transform=`translate(${joy.x*max}px,${joy.y*max}px)`}
 $('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);$('#joystick').addEventListener('lostpointercapture',resetJoy);
 // A camera drag must not spend a swing, mine a block or open a chest.

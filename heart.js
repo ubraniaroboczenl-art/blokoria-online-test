@@ -7,7 +7,7 @@ function next(h,now,pause){
  h.rune=last===undefined?randomInt(3):(last+1+randomInt(2))%3;
  h.beat=randomUUID();
  h.opens=now+pause;
- h.deadline=h.opens+[6000,4200,3000][Math.floor(h.light/3)];
+ h.deadline=h.opens+[6000,4500,4000][Math.floor(h.light/3)];
 }
 function state(room,now=Date.now()){
  const h=room.defense;

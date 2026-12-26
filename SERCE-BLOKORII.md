@@ -1,6 +1,6 @@
 # Serce BLOKORII · Wyprawa 02
 
-Wersja LAB 12 na Androidzie i wersja internetowa. Mgłowiec próbuje zgasić kryształ w obozie. Każde udane odbicie zapala fragment paska światła. Po dziewiątym cały pokój zyskuje portal do Kryształowej Doliny.
+Od LAB 12 na Androidzie i w wersji internetowej. Mgłowiec próbuje zgasić kryształ w obozie. Każde udane odbicie zapala fragment paska światła. Po dziewiątym cały pokój zyskuje portal do Kryształowej Doliny.
 
 ## Jak rozpocząć
 
@@ -15,7 +15,7 @@ Wersja LAB 12 na Androidzie i wersja internetowa. Mgłowiec próbuje zgasić kry
 
 Kryształowa Dolina to okolica na południu istniejącej mapy, w pobliżu X 17 i Z 36. Można tam dojść także przed zwycięstwem. Wygrana otwiera bezpośrednią podróż i ożywia latające kryształy. Działki, teren i wcześniejsze budowle pozostają nienaruszone. Ozdobnych kryształów nie można wydobyć. Poza obozem nadal mogą pojawiać się potwory.
 
-W jednym pokoju trwa jedna obrona. Serwer wyznacza runy i terminy. Trzy kolejne fale dają odpowiednio 6, 4,2 oraz 3 sekundy na odbicie. Po wyjściu wszystkich osób lub restarcie niedokończona próba wygasa. Po zapisaniu zwycięstwa pozostaje w pokoju znacznik otwarcia Doliny. Nowa próba go nie kasuje. Gra nie wypłaca za tę obronę waluty ani XP. Starsze klienty mogą nadal dołączać do pokoju, ale nie mają tej wyprawy.
+W jednym pokoju trwa jedna obrona. Serwer wyznacza runy i terminy. Trzy kolejne fale dają odpowiednio 6, 4,5 oraz 4 sekundy na odbicie w LAB 14. Po utracie połączenia [można wznowić próbę](WYPRAWA-LAB-14.md). Po zapisaniu zwycięstwa pozostaje w pokoju znacznik otwarcia Doliny. Nowa próba go nie kasuje. Gra nie wypłaca za tę obronę waluty ani XP. Starsze klienty mogą nadal dołączać do pokoju, ale nie mają tej wyprawy.
 
 ## Sprawdzenie
 

@@ -8,7 +8,7 @@ W pokoju online wybierz **Przygody → Serce BLOKORII**. Po [obronie obozu](SERC
 2. Po trzech trafieniach grzywa zmienia kolor na pomarańczowy. Zamiast dalej atakować, dotknij **Zatrzymaj ryk**. Masz pięć sekund. Wystarczy jedna osoba w zasięgu, zwrócona w kierunku Kryształogrzywa.
 3. Przegapiony ryk przywraca mu dwa z dziewięciu punktów życia. Gracze mogą od razu spróbować ponownie. Gdy życie spadnie do zera, złota korona oznacza, że Kryształogrzyw zostaje strażnikiem pokoju.
 
-Próba nie zużywa energii i nie zabiera monet. Nie daje monet, XP ani zaliczenia polowania. Po wyjściu wszystkich graczy niedokończona próba zaczyna się od nowa. Korona zostaje w danym pokoju po zapisie. W starszej aplikacji można nadal korzystać z wcześniej dostępnych funkcji. Do zobaczenia strażnika potrzebna jest wersja 13 lub nowsza.
+Próba nie zużywa energii i nie zabiera monet. Nie daje monet, XP ani zaliczenia polowania. Od LAB 14 możliwy jest [automatyczny powrót do próby](WYPRAWA-LAB-14.md) w ciągu 90 sekund od rozłączenia ostatniej osoby. Korona zostaje w danym pokoju po zapisie. W starszej aplikacji można nadal korzystać z wcześniej dostępnych funkcji. Do zobaczenia strażnika potrzebna jest wersja 13 lub nowsza.
 
 ## Sprawdzenie na serwerze testowym
 

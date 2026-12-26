@@ -68,7 +68,7 @@ function defaultProfile(){return {team:'none',pet:'none',hp:5,maxHp:5,mobKills:0
 function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,blade:p.progress?.gear?.blade||0,armor:p.progress?.gear?.armor||0,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars,shieldMs:Math.max(0,p.shieldUntil-Date.now())}}
 function snapshot(room){
   const a=ensure(room),now=Date.now();
-  return {type:'adv_state',monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:Math.floor(m.x*1000)/1000,z:Math.floor(m.z*1000)/1000,hp:m.hp,maxHp:m.maxHp,alive:m.hp>0,fighters:participants(m,now),...(m.kind==='mane'?{roar:m.roar,strikes:m.strikes,crowned:room.maneWon===true}:{})})),
+  return {type:'adv_state',...(a.monsters.some(e=>e.roar)?{sentAt:now}:{}),monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:Math.floor(m.x*1000)/1000,z:Math.floor(m.z*1000)/1000,hp:m.hp,maxHp:m.maxHp,alive:m.hp>0,fighters:participants(m,now),...(m.kind==='mane'?{roar:m.roar,strikes:m.strikes,crowned:room.maneWon===true}:{})})),
     profiles:[...room.members].map(publicProfile),arena:ARENA,portals:PORTALS,worldClock:a.worldClock,weather:a.weather};
 }
 function update(room,send){const s=snapshot(room);for(const ws of room.members)send(ws,s)}
@@ -271,4 +271,4 @@ function tick(room,deltaMs,send){
   }
   update(room,send);
 }
-module.exports={createAdventure,ensure,snapshot,onEnter,onLeave,handle,tick,PORTALS,ARENA,inArena,inCamp};
+module.exports={ROAR_MS,createAdventure,ensure,snapshot,onEnter,onLeave,handle,tick,PORTALS,ARENA,inArena,inCamp};
