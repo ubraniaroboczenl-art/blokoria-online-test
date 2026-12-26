@@ -66,6 +66,9 @@ public final class LabTest extends Instrumentation {
             runOnMainSync(() -> game = find(app.getWindow().getDecorView()));
             check("WebGL menu", "document.getElementById('goOnline') && document.getElementById('game').getContext('webgl')", 45);
             if ("solo".equals(mode)) {
+                click("dataSummary");
+                check("offline data guide", "document.getElementById('dataGuide').open && !localStorage.getItem('blokoria_lab_guest_token_v1')", 5);
+                click("dataSummary");
                 click("startGame");
                 check("solo", "document.getElementById('overlay').hidden", 5);
                 runOnMainSync(app::onBackPressed);
@@ -82,6 +85,9 @@ public final class LabTest extends Instrumentation {
                 js("localStorage.setItem('blokoria_lab_guest_token_v1','cd'.repeat(32))");
                 click("goOnline");
                 js("document.getElementById('onlineNick').value='CIProbe';document.getElementById('onlineCode').value='72DE0A'");
+                click("dataSummary");
+                check("privacy before joining", "document.getElementById('onlineNick').value==='CIProbe' && document.getElementById('onlineCode').value==='72DE0A' && document.getElementById('dataGuide').open && !document.getElementById('dataGuide').innerText.includes('cd'.repeat(32))", 5);
+                click("dataSummary");
                 click("onlineJoin");
                 check("LAB room", "!document.getElementById('onlineIndicator').hidden && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 120);
                 js("window.checked=false;const original=WebSocket.prototype.send; WebSocket.prototype.send=function(m){if(JSON.parse(m).type==='session_check')window.checked=true;return original.call(this,m)}");

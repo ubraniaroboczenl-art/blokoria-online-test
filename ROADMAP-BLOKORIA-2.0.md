@@ -102,6 +102,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Pakiet Android App Bundle](android-lab/README.md#pakiet-aab) dla LAB. Walidacja, kontrola podpisu przesyłania, uprawnień, plików gry i instalacja z zestawu APK na emulatorze.
 - [ ] Przed wysłaniem do Google Play potwierdzić docelowy identyfikator aplikacji, bezpieczną kopię klucza przesyłania, konfigurację Play App Signing i wymagania konta. Przygotować zamknięty test.
 - [ ] Wersja iOS, zgodność z App Store.
+- [x] Informacje „Prywatność i zapisy” w menu oraz przed wejściem online. Android 2.0-lab.3 i wersja przeglądarkowa. Pomijanie pustych wywołań rysowania postaci.
+- [ ] Przed publikacją przygotować usuwanie profilu z serwera z zachowaniem praw innych graczy, zasady retencji i weryfikację właściciela bez przesyłania kluczy do obsługi.
 - [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.

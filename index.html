@@ -59,6 +59,17 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .team-guide span{font-size:13px;font-weight:650;color:#ffdf91;display:block;line-height:1.6}
 .target.active-fight{background:linear-gradient(100deg,#123d3df5,#102739f5);border:1px solid #83efd998;color:#ffebba;font-weight:700;font-size:12px;padding:7px 12px}
 .target.active-fight.credited{border-color:#9ef9c3;color:#b1ffda}
+.data-guide{margin:14px 0;border:1px solid #65cfbf60;background:#0a2335;border-radius:14px;text-align:left;overflow:hidden}
+.data-guide summary{display:flex;align-items:center;gap:10px;padding:12px;min-height:48px;color:#c3fff2;font-size:15px;font-weight:700;cursor:pointer;list-style:none}
+.data-guide summary::-webkit-details-marker{display:none}
+.data-guide summary:focus-visible{outline:2px solid #ffe5a7;outline-offset:-4px}
+.data-guide summary::after{content:'+';margin-left:auto;font-size:21px;line-height:1}
+.data-guide[open] summary::after{content:'−'}
+.data-guide svg{flex:none;color:#68e0c3}
+.data-guide section{padding:12px 14px;border-top:1px solid #78cfaf33}
+.data-guide h3{margin:0;color:#ffe5a7;font-size:15px}
+.data-guide p{margin:5px 0 0}
+.data-guide .protect{background:#ffcf6d0c}
 .reward-rules{border-block:1px solid #78cfaf40;text-align:left}
 .reward-rules summary{cursor:pointer;padding:12px;color:#a6f2d9;font-size:15px;font-weight:650}
 .reward-rules p{padding:0 12px;font-size:14px;line-height:1.45}
@@ -634,6 +645,21 @@ function updateOnlineProfile(){
  <div class="profile-items">${[2,3,4,5,6,7,8,9].map(id=>`<span title="${NAME[id]}" aria-label="${NAME[id]}: ${inv[id]||0}">${ICON[id]} ${inv[id]||0}</span>`).join('')}</div>
  <div class="profile-goal">🎯 ${goal}</div>`;
 }
+// A static disclosure works offline and never reads or creates a guest credential.
+function dataGuide(){
+ return `<details class="data-guide" id="dataGuide"><summary id="dataSummary">
+ <svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 2 20 5V12Q20 18 11 22Q2 18 2 12V5Z"/><path d="m6.5 11 3 3 6-6"/></svg>
+ Prywatność i zapisy</summary>
+ <section><h3>Solo na tym urządzeniu</h3>
+ <p>Świat i ekwipunek zostają tutaj. Aplikacja i przeglądarka mają osobne zapisy. W menu wybierz „Pobierz zapis”, aby zachować kopię. „Nowy świat” zastępuje zapis solo. Pobrany plik usuwasz osobno.</p></section>
+ <section><h3>Postać online</h3>
+ <p>Losowy identyfikator pozwala wrócić do postaci. Serwer LAB na Render zapisuje postępy, budowle, działki i powiązania urządzeń. Podczas gry przesyłasz też ruchy i działania postaci.</p>
+ <p>Gracze w pokoju widzą m.in. Twój pseudonim, postać i budowle. Pseudonim może zostać przy działce po wyjściu. Kod pokoju dawaj tylko zaufanym osobom.</p></section>
+ <section class="protect"><h3>Zanim wyczyścisz dane</h3>
+ <p>W pokoju zapisz klucz ratunkowy i kod pokoju. Klucz zachowaj dla siebie. Po wyczyszczeniu danych możesz stracić dostęp do postaci.</p>
+ <p>Wyczyszczenie urządzenia nie usuwa profilu z serwera. W tej wersji nie ma jeszcze opcji usunięcia profilu online.</p></section>
+ </details>`;
+}
 function onlineMenu(){
  open(`<div class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
  ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
@@ -653,7 +679,9 @@ function onlineMenu(){
   <p id="onlineHint">Jedna postać we wszystkich pokojach online. Postępy z gry solo zapisują się oddzielnie.</p>
   <div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i opłat</div></div>
   <p>⚡ 100 energii dziennie na nagrody. Porażka z potworem, którego zaatakujesz, może kosztować 20% niewydanych monet z dzisiejszych polowań, do 20 monet. Szczegóły w sklepie.</p>
-  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
+  ${dataGuide()}
+  <p id="nickAdvice">Inni zobaczą Twój pseudonim. Nie wpisuj nazwiska, adresu ani telefonu.</p>
+  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
   $('#switchRoom').onclick=switchRoom;
@@ -1309,7 +1337,7 @@ for(const peer of online.peers.values()){
 }
 if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet)}
 return new Float32Array(v)}
-function drawEntities(){const dat=dynamicGeometry();gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer);gl.bufferData(gl.ARRAY_BUFFER,dat,gl.DYNAMIC_DRAW);attach(entityBuffer);gl.drawArrays(gl.TRIANGLES,0,dat.length/6)}
+function drawEntities(){const dat=dynamicGeometry();if(!dat.length)return;gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer);gl.bufferData(gl.ARRAY_BUFFER,dat,gl.DYNAMIC_DRAW);attach(entityBuffer);gl.drawArrays(gl.TRIANGLES,0,dat.length/6)}
 
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function rnd(x,z){let a=(Math.imul(x+971,374761393)+Math.imul(z+131,668265263)+STARTSEED)|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
@@ -1341,7 +1369,7 @@ function recover(){try{let d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d||d
 function open(html){running=false;panel.innerHTML=html;panel.scrollTop=0;overlay.hidden=false}
 function close(){overlay.hidden=true;running=true;lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div><p class="note" id="installHelp">Gra działa na Androidzie, iPhonie i komputerze. Po opublikowaniu jej pod adresem HTTPS będzie można dodać ikonę do ekranu głównego. Zapisy są lokalne — między urządzeniami przeniesiesz je plikiem.</p>${isNew?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${isNew?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;$('#exportSave').onclick=exportSave;$('#importSave').onclick=()=>$('#saveFileInput').click();if($('#resetWorld'))$('#resetWorld').onclick=()=>{if(confirm('Usunąć zapis i stworzyć nowy świat?')){localStorage.removeItem(SAVE_KEY);reloadSolo()}}}
 
 function exportSave(){
