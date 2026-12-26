@@ -39,12 +39,36 @@ function createAdventure(){
   return {monsters:SPAWNS.map(([kind,x,z,hp,strength],i)=>({id:'mob'+i,kind,homeX:x,homeZ:z,x,z,hp,maxHp:hp,strength,respawnAt:0,lastStrikeAt:0,hits:new Map()})),
     events:0, since:Date.now(), worldClock:0, weather:'☀️ Pogodnie'};
 }
-function ensure(room){if(!room.adventure)room.adventure=createAdventure();return room.adventure}
+// Only the pact survives a restart. Combat and the roar deadline belong to this session.
+const MANE_HP=9, ROAR_MS=5000;
+function ensure(room){
+  const a=room.adventure??=createAdventure();
+  if(room.heartAwake===true&&!a.monsters.some(e=>e.kind==='mane')){
+    a.monsters.push({kind:'mane',id:'mane',x:17.5,z:33.25,hp:room.maneWon?0:MANE_HP,
+      maxHp:MANE_HP,hits:new Map(),strikes:0,roar:0});
+  }
+  return a;
+}
+function expireRoar(e,now){
+  if(e.roar&&now>=e.roar){
+    e.hp=Math.min(e.maxHp,e.hp+2);
+    e.roar=0;
+  }
+}
+function guardMane(ws,m,send){
+  const e=ensure(ws.room).monsters.find(e=>e.kind==='mane');
+  if(!ws.maneClient||!e?.roar||m.roar!==e.roar)return true;
+  expireRoar(e,Date.now());
+  if(!e.roar||!combat.canHit(ws.room.world,ws.state,e,'mob')||combat.aimScore(ws.state,e,'mob')<0)return true;
+  e.roar=0;
+  update(ws.room,send);
+  return true;
+}
 function defaultProfile(){return {team:'none',pet:'none',hp:5,maxHp:5,mobKills:0,pvpKills:0,score:0,stars:5,lastAttack:0,shieldUntil:Date.now()+12000,progress:economy.freshProgress()}}
 function publicProfile(ws){const p=ws.profile||defaultProfile();return {id:ws.pid,nick:ws.nick,blade:p.progress?.gear?.blade||0,armor:p.progress?.gear?.armor||0,team:p.team,pet:p.pet,hp:p.hp,maxHp:p.maxHp,mobKills:p.mobKills,pvpKills:p.pvpKills,score:p.score,stars:p.stars,shieldMs:Math.max(0,p.shieldUntil-Date.now())}}
 function snapshot(room){
   const a=ensure(room),now=Date.now();
-  return {type:'adv_state',monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:Math.floor(m.x*1000)/1000,z:Math.floor(m.z*1000)/1000,hp:m.hp,maxHp:m.maxHp,alive:m.hp>0,fighters:participants(m,now)})),
+  return {type:'adv_state',monsters:a.monsters.map(m=>({id:m.id,kind:m.kind,x:Math.floor(m.x*1000)/1000,z:Math.floor(m.z*1000)/1000,hp:m.hp,maxHp:m.maxHp,alive:m.hp>0,fighters:participants(m,now),...(m.kind==='mane'?{roar:m.roar,strikes:m.strikes,crowned:room.maneWon===true}:{})})),
     profiles:[...room.members].map(publicProfile),arena:ARENA,portals:PORTALS,worldClock:a.worldClock,weather:a.weather};
 }
 function update(room,send){const s=snapshot(room);for(const ws of room.members)send(ws,s)}
@@ -60,6 +84,7 @@ function onEnter(ws,room,send,progress){
 function onLeave(ws,room,send){
   for(const enemy of ensure(room).monsters)enemy.hits.delete(ws.pid);
   if(room.members.size)update(room,send);
+  else if(!room.maneWon)room.adventure.monsters=room.adventure.monsters.filter(e=>e.kind!=='mane');
 }
 function sendNotice(ws,send,message){send(ws,{type:'notice',message})}
 function teleport(ws,send,portal,where){
@@ -87,9 +112,25 @@ function mobAttack(ws,m,send){
   if(inArena(ws.state)){sendNotice(ws,send,'Wyjdź z areny, żeby walczyć z potworami');return true}
   if(!combat.canHit(ws.room.world,ws.state,enemy,'mob')){sendNotice(ws,send,'Podejdź bliżej potwora i omiń przeszkodę');return true}
   if(combat.aimScore(ws.state,enemy,'mob')<0){sendNotice(ws,send,'Obróć się w stronę potwora i wyceluj');return true}
+  if(enemy.kind==='mane'){
+    if(!ws.maneClient)return true;
+    expireRoar(enemy,now);
+    if(enemy.roar)return true;
+  }
   // Only a server-verified blow earns credit for this life of the monster.
   enemy.hits.set(ws.pid,now);
   const power=equipment.power(profile.progress,enemy.kind);enemy.hp=Math.max(0,enemy.hp-power);
+  if(enemy.kind==='mane'){
+    // A room-wide visual unlock, independent of mining rewards and spending.
+    enemy.strikes=(enemy.strikes+1)%3;
+    if(!enemy.hp){
+      ws.room.maneWon=true;
+      enemy.hits.clear();
+      enemy.strikes=0;
+    }else if(!enemy.strikes)enemy.roar=now+ROAR_MS;
+    update(ws.room,send);
+    return true;
+  }
   for(const other of ws.room.members)if(!other.hides?.(ws.guestKey))send(other,{type:'adv_event',kind:'hit',power,x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
@@ -156,6 +197,16 @@ function handle(ws,m,send,broadcast){
     if(!valley&&(typeof m.where!=='string'||!Object.hasOwn(PORTALS,m.where)))return true;
     const dest=valley?{x:17.5,z:36.5,label:'Kryształowa Dolina'}:PORTALS[m.where];
     if(Date.now()-(ws.lastTeleportAt||0)<5000){sendNotice(ws,send,'⚡ Poczekaj 5 sekund na kolejny portal');return true}
+    if(valley&&ws.maneClient){
+      const lion=ensure(ws.room).monsters.find(e=>e.kind==='mane');
+      // Keep new arrivals clear of each other's line of sight on the original map.
+      for(const [x,z] of [[17.5,36.5],[16.56,36.44],[18.33,36.42],[15.62,35.92]]){
+        if([...ws.room.members].some(p=>p!==ws&&near(p.state,{x,z})<.8))continue;
+        const y=combat.surface(ws.room.world,x,z)+1.62;
+        if(!combat.canHit(ws.room.world,{x,y,z},lion,'mob'))continue;
+        dest.x=x;dest.z=z;break;
+      }
+    }
     teleport(ws,send,dest,m.where);broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
   }
   if(m.type==='adv_craft'){
@@ -165,6 +216,7 @@ function handle(ws,m,send,broadcast){
     sendNotice(ws,send,m.recipe==='planks'?'🔨 Wytworzono 4 deski':'✨ Wytworzono świetlny blok');
     return true;
   }
+  if(m.type==='adv_mane_guard')return guardMane(ws,m,send);
   if(m.type==='adv_mob_attack')return mobAttack(ws,m,send);
   if(m.type==='adv_pvp_attack')return pvpAttack(ws,m,send);
   if(m.type==='adv_gift'){
@@ -186,6 +238,7 @@ function tick(room,deltaMs,send){
   a.worldClock=(a.worldClock+dt)%720;
   a.weather=a.worldClock>500?'🌧️ Deszcz':a.worldClock>360?'🌙 Noc':a.worldClock>200?'☁️ Chmury':'☀️ Pogodnie';
   for(const e of a.monsters){
+    if(e.kind==='mane'){expireRoar(e,now);continue}
     if(e.hp<=0){if(e.respawnAt&&now>e.respawnAt){e.hp=e.maxHp;e.x=e.homeX;e.z=e.homeZ;e.respawnAt=0;e.lastStrikeAt=0;e.hits.clear()}continue}
     const candidates=[...room.members].filter(m=>m.profile&&m.state&&roamingArea(m.state)
       &&now>=m.profile.shieldUntil&&near(e,m.state)<6.4);

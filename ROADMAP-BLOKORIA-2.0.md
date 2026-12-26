@@ -77,6 +77,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [ ] Migracja/obsługa starszych niezidentyfikowanych budowli, panel uprawnień użytkowników offline i pełny model kont między pokojami.
 - [x] [Strażnicy obozu](ACCOUNT-BACKUP-2.0.md#strażnicy-obozu) to pierwsza misja drużynowa. Wspólny postęp w pokoju, trzy cele i co najmniej dwie aktywne postacie. Premia za udział wynosi 40 monet i 25 XP raz na postać. Serwer przyznaje ją również po powrocie uczestnika, który rozłączył się przed finałem.
 - [x] [Serce BLOKORII · LAB 12](SERCE-BLOKORII.md). Wspólna obrona obozu przed Mgłowcem, trzy runy, osłona odnawiana dzięki współpracy i zapisywany w pokoju portal do Kryształowej Doliny.
+- [x] [Kryształogrzyw · LAB 13](KRYSZTALOGRZYW.md). Próba w Dolinie, wspólne zatrzymanie ryku i korona strażnika zapisana w pokoju.
 - [ ] Sprawdzić rytm trzech fal na telefonach i przy większych opóźnieniach. Rozwijać własne krainy, postacie i stworzenia. Przed premierą sprawdzić nazwę oraz pochodzenie i licencje zasobów.
 - [x] [Kompas wyprawy](ACCOUNT-BACKUP-2.0.md#kompas-wyprawy) prowadzi od portalu w lesie lub z aktualnego miejsca do potwora. Uwzględnia widoczność celu, wysokość terenu i zasięg ciosu. Po zaliczeniu walki przez drużynę wskazówka znika. Obrót kamerą za pomocą myszy nie rozpoczyna już kopania.
 - [ ] Ocenić trudność wyprawy z dwiema i czterema osobami na telefonach oraz sprawdzić, czy początkujący trafiają z portalu w lesie do goblina.

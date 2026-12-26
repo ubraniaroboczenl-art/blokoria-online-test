@@ -47,7 +47,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-12';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-13';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -84,6 +84,8 @@ server.on('upgrade',(req,socket,head)=>{
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
 });
 function send(ws,data){
+ if(data.type==='adv_state'&&!ws.maneClient&&data.monsters.some(e=>e.kind==='mane'))
+  data={...data,monsters:data.monsters.filter(e=>e.kind!=='mane')};
  if(data.type==='adv_state'&&safety&&ws.room){
   const hidden=new Set([...ws.room.members].filter(p=>ws.hides(p.guestKey)).map(p=>p.pid));
   // Filter before compression. Never mutate the snapshot used by other recipients.
@@ -350,7 +352,7 @@ wss.on('connection',ws=>{
    if(safety&&!validToken(m.guestToken))return fail(ws,'Potrzebny jest identyfikator postaci. Włącz zapis lokalny.');
    ws.compact=m.compact===true;
    ws.liveSafety=m.liveSafety===true;
-   ws.heartClient=m.heart===true;
+   ws.heartClient=m.heart===true;ws.maneClient=m.mane===true;
   }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
    const device=guestKey(m.guestToken);

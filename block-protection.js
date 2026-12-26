@@ -28,11 +28,11 @@ function decode(raw){
   const stamp=raw?.buildStamps?.[n];
   if(typeof stamp==='string'&&/^[0-9a-f-]{36}$/.test(stamp))buildStamps.set(n,stamp);
  }
- return {ownerKey,heartAwake:raw?.heartAwake===true,blockMarks:marks,buildStamps,plots:plots.decode(raw?.plots),guardians:mission.decode(raw?.guardians)};
+ return {ownerKey,heartAwake:raw?.heartAwake===true,maneWon:raw?.heartAwake===true&&raw?.maneWon===true,blockMarks:marks,buildStamps,plots:plots.decode(raw?.plots),guardians:mission.decode(raw?.guardians)};
 }
 function encode(room){
  const marks=ensure(room);
- return {...(room.heartAwake===true?{heartAwake:true}:{}),ownerKey:room.ownerKey,marks:Object.fromEntries(marks),buildStamps:Object.fromEntries(room.buildStamps||[]),plots:plots.encode(room),guardians:mission.decode(room.guardians)};
+ return {...(room.heartAwake===true&&room.maneWon===true?{maneWon:true}:{}),...(room.heartAwake===true?{heartAwake:true}:{}),ownerKey:room.ownerKey,marks:Object.fromEntries(marks),buildStamps:Object.fromEntries(room.buildStamps||[]),plots:plots.encode(room),guardians:mission.decode(room.guardians)};
 }
 function actorKey(ws){return ws.guestKey||null}
 function protectedBy(room,index){return ensure(room).get(index)||null}

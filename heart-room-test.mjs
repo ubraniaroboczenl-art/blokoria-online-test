@@ -41,12 +41,12 @@ async function stop(){
  }
  server=null;
 }
-async function player(code,heart=true){
+async function player(code,heart=true,mane=heart){
  const ws=new WebSocket('ws://127.0.0.1:'+env.PORT+'/ws'),all=[];
  const send=data=>ws.send(JSON.stringify(data));
  ws.on('message',raw=>all.push(JSON.parse(raw)));
  await once(ws,'open');
- send({type:code?'join':'create',code,nick:'Tester',guestToken:randomBytes(32).toString('hex'),heart});
+ send({type:code?'join':'create',code,nick:'Tester',guestToken:randomBytes(32).toString('hex'),heart,mane});
  async function get(type,test=()=>true){
   const matches=m=>m.type===type&&test(m);
   await until(()=>all.some(matches));
@@ -86,7 +86,35 @@ try{
  assert(!legacy.all.some(m=>m.type==='heart_state'));
  assert.equal(other.all.filter(m=>m.type==='heart_state').length,1);
  assert.equal((await other.get('heart_state')).unlocked,false);
- b.send(portal);await b.get('teleported',m=>m.portal==='dolina');
+ const lion=m=>m.monsters.find(e=>e.kind==='mane');
+ const fight=(p,test)=>p.get('adv_state',m=>lion(m)&&test(lion(m)));
+ const strike={type:'adv_mob_attack',id:'mane'};
+ const guard=roar=>({type:'adv_mane_guard',roar});
+ for(const p of [a,b,legacy]){
+  p.send(portal);await p.get('teleported',m=>m.portal==='dolina');
+ }
+ await fight(a,e=>e.hp===9);
+ legacy.send(strike);
+ const hit=async(p,hp)=>{
+  p.send(strike);
+  await fight(p,e=>e.hp===hp);
+ };
+ for(let i=0;i<9;i++){
+  if(i>=2)await wait(700);
+  await hit(i%2?a:b,8-i);
+  if(i===2||i===5){
+   const hp=8-i;
+   const roar=lion(await fight(b,e=>e.hp===hp&&e.roar)).roar;
+   assert.equal(lion(await fight(a,e=>e.hp===hp&&e.roar)).roar,roar);
+   a.send(guard(roar));b.send(guard(roar));
+   await fight(b,e=>e.hp===hp&&!e.roar);
+  }
+ }
+ await fight(a,e=>e.crowned&&!e.hp);
+ assert(!legacy.all.some(m=>m.type==='adv_state'&&lion(m)));
+ assert(!other.all.some(m=>m.type==='adv_state'&&lion(m)));
+ assert(!a.all.concat(b.all).some(m=>m.type==='adv_reward'));
+
  await stop();
  await start();
  const c=await player(a.code);
@@ -94,6 +122,11 @@ try{
  assert(state.unlocked);assert.equal(state.phase,'idle');
  c.send(portal);
  assert.equal((await c.get('teleported')).z,36.5);
+ await fight(c,e=>e.crowned&&!e.hp&&!e.roar);
+ const previous=await player(a.code,true,false);
+ assert((await previous.get('heart_state')).unlocked);
+ assert(!lion(await previous.get('adv_state')));
+ console.log('PASS Mane, two shared shields, persistent crown, LAB 12 compatibility');
  console.log('PASS Heart room, alternating defense, legacy client, separate room, restored valley after restart',db?'PostgreSQL':'local files');
 }finally{
  await stop();
