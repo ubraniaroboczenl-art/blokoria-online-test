@@ -71,11 +71,12 @@ let a,b,c,d,e,f,g,h,i,j;
 try{
  await start();
  a=await Client.connect();
- const blocks=Buffer.alloc(40*19*40);
- const position=(20*19+4)*40+20;
- blocks[position]=3;
- a.send({type:'create',nick:'DBBuilder',world:blocks.toString('base64'),guestToken:token});
+ const position=(20*19+3)*40+20;
+ a.send({type:'create',nick:'DBBuilder',guestToken:token});
  const welcome=await a.until('welcome');
+ const expected=Buffer.from(welcome.world,'base64');
+ assert.equal(expected[position],1,'Spawn has grass before mining');
+ expected[position]=0;
  assert.match(welcome.code,/^[A-F0-9]{6}$/);
  await a.until('adv_state',s=>s.profiles.length===1);
  const firstProgress=await a.until('adv_progress');
@@ -85,11 +86,11 @@ try{
  a.send({type:'adv_team',team:'blue'});
  a.send({type:'adv_pet',pet:'wolf'});
  await a.until('adv_state',s=>s.profiles.some(p=>p.team==='blue'&&p.pet==='wolf'));
- a.send({type:'block',x:20,y:4,z:20,id:0});
- await a.until('block',m=>m.x===20&&m.y===4&&m.z===20&&m.id===0);
+ a.send({type:'block',x:20,y:3,z:20,id:0});
+ await a.until('block',m=>m.x===20&&m.y===3&&m.z===20&&m.id===0);
  const mined=await a.until('adv_progress',m=>m.coins===26);
  assert.equal(mined.xp,4);
- assert.equal(mined.inv[3],6);
+ assert.equal(mined.inv[2],9);
  await delay(400);
  await stop();
  console.log('PASS PostgreSQL room committed across graceful shutdown');
@@ -99,13 +100,13 @@ try{
  b.send({type:'join',nick:'DBBuilder',code:welcome.code,guestToken:token});
  const back=await b.until('welcome');
  assert.equal(back.code,welcome.code);
- assert.equal(Buffer.from(back.world,'base64')[position],0);
+ assert.equal(back.world,expected.toString('base64'),'All cells survive PostgreSQL restart');
  const state=await b.until('adv_state',s=>s.profiles.length===1&&s.profiles[0].team==='blue'&&s.profiles[0].pet==='wolf');
  assert.equal(state.profiles[0].stars,5);
  const restored=await b.until('adv_progress');
  assert.equal(restored.coins,26);
  assert.equal(restored.xp,4);
- assert.equal(restored.inv[3],6);
+ assert.equal(restored.inv[2],9);
  console.log('PASS world, authoritative economy and returning profile restored from PostgreSQL');
 
  // The browser may not choose or overwrite its own economy numbers.
@@ -118,13 +119,13 @@ try{
  console.log('PASS forged balance message cannot mint coins, XP or materials');
 
  // Insufficient inventory cannot place a block, nor can a repeated mine create rewards.
- b.send({type:'block',x:20,y:4,z:24,id:9});
+ b.send({type:'block',x:20,y:5,z:24,id:9});
  await b.until('block_reject',m=>m.x===20&&m.z===24&&m.id===0);
- b.send({type:'block',x:20,y:4,z:20,id:0});
+ b.send({type:'block',x:20,y:3,z:20,id:0});
  b.send({type:'adv_progress_request'});
  const unchanged=await b.until('adv_progress');
  assert.equal(unchanged.coins,26);
- assert.equal(unchanged.inv[3],6);
+ assert.equal(unchanged.inv[2],9);
  console.log('PASS no item creation through rejected placement or duplicate mining');
 
  // Online crafting is validated by the server, not by client balances.

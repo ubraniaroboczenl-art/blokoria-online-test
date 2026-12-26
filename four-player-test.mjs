@@ -25,7 +25,7 @@ try{
  for(let i=0;i<60;i++){try{let r=await fetch('http://127.0.0.1:'+PORT+'/health');if(r.ok){ready=true;break}}catch{}await delay(100)}
  assert.ok(ready,'Test server health');
  const a=await Client.connect();clients.push(a);
- a.send({type:'create',world:Buffer.alloc(40*19*40).toString('base64'),nick:'A'});
+ a.send({type:'create',nick:'A'});
  const room=await a.until('welcome');
  const b=await Client.connect();clients.push(b);
  b.send({type:'join',nick:'B',code:room.code});
@@ -36,6 +36,7 @@ try{
  const d=await Client.connect();clients.push(d);
  d.send({type:'join',nick:'D',code:room.code});
  const dw=await d.until('welcome');
+ for(const peer of [bw,cw,dw])assert.equal(peer.world,room.world);
  assert.equal(dw.players.length,3,'Fourth player sees other three');
  const four=await a.until('adv_state',s=>s.profiles.length===4);
  assert.equal(new Set(four.profiles.map(p=>p.id)).size,4);

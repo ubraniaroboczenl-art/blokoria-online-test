@@ -185,7 +185,6 @@ function plotsMenu(){
  });
 }
 
-function encodeWorld(){let raw='';const lim=4096;for(let i=0;i<blocks.length;i+=lim)raw+=String.fromCharCode(...blocks.subarray(i,i+lim));return btoa(raw)}
 function decodeWorld(raw){if(typeof raw!=='string'||raw.length>44000)return false;try{const bytes=atob(raw);if(bytes.length!==blocks.length)return false;for(let i=0;i<bytes.length;i++)blocks[i]=bytes.charCodeAt(i);dirty=true;return true}catch{return false}}
 function emitOnline(data){if(online.socket?.readyState===WebSocket.OPEN){try{online.socket.send(JSON.stringify(data));return true}catch{}}return false}
 function sendBlockOnline(x,y,z,id){if(online.active){sendPlayerOnline(true);emitOnline({type:'block',x,y,z,id})}}
@@ -289,12 +288,12 @@ function connectOnline(mode){if(online.pending||online.active)return;
  online.socket=ws;
  const timeout=setTimeout(()=>{if(!online.active&&online.pending){online.pending=false;ws.close();$('#onlineStatus').textContent='Serwer nie odpowiada. Sprawdź dostępność usługi.'}},15000);
  ws.onopen=()=>{
-  if(mode==='create'){openedChests=[];generate();}
-  emitOnline(mode==='create'?{type:'create',nick,world:encodeWorld(),guestToken:getGuestToken()}:{type:'join',nick,code,guestToken:getGuestToken()});
+  emitOnline(mode==='create'?{type:'create',nick,guestToken:getGuestToken()}:{type:'join',nick,code,guestToken:getGuestToken()});
  };
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}switch(m.type){
   case 'welcome':{
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
+   if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
    clearTimeout(timeout);online.active=true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;

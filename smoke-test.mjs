@@ -1,6 +1,7 @@
 // BLOKORIA 2.0 LAB: end-to-end protocol regression test.
 // Run: npm test (Node.js >=20)
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 const PORT=19121;
@@ -20,18 +21,30 @@ class Client {
  }
  close(){this.ws.close()}
 }
-let a,b;
+let a,b,other;
 try{
  let ready=false;
  for(let i=0;i<50;i++){try{let r=await fetch('http://127.0.0.1:'+PORT+'/health');if(r.ok){assert.equal((await r.json()).version,'2.0-test');ready=true;break}}catch{}await delay(100)}
  assert.ok(ready,'Server health');console.log('PASS health');
- a=await Client.connect();a.send({type:'create',world:Buffer.alloc(40*19*40).toString('base64'),nick:'A'});
+ a=await Client.connect();a.send({type:'create',world:Buffer.alloc(40*19*40,10).toString('base64'),seed:7,nick:'A'});
  let welcome=await a.until('welcome');assert.match(welcome.code,/^[A-F0-9]{6}$/);
+ // Fixture digest from the original standalone game before server generation.
+ const initial=Buffer.from(welcome.world,'base64');
+ assert.equal(initial.length,30400);
+ assert.equal(createHash('sha256').update(initial).digest('hex'),
+  'a54bdf88769fc38db3e78eb25a1eeb5132c25d83cfe7c402b41bace4d4a275b2');
+ console.log('PASS client terrain ignored, exact original map returned');
  await a.until('adv_state',s=>s.monsters.length===5);console.log('PASS create and monsters');
  b=await Client.connect();b.send({type:'join',nick:'B',code:welcome.code});
  let joined=await b.until('welcome');assert.equal(joined.players.length,1);await a.until('joined');
- console.log('PASS join');
+ assert.equal(joined.world,welcome.world,'Both players see the same map');
  a.send({type:'block',x:20,y:4,z:20,id:4});await b.until('block',m=>m.id===4);
+ other=await Client.connect();
+ other.send({type:'create',nick:'Other'});
+ const fresh=await other.until('welcome');
+ assert.notEqual(fresh.code,welcome.code);
+ assert.equal(fresh.world,welcome.world,'Edits cannot change another room or the template');
+ console.log('PASS independent server worlds and map-free creation');
  b.send({type:'block',x:20,y:4,z:20,id:0});await a.until('block',m=>m.id===0);
  console.log('PASS synchronized blocks');
  a.send({type:'adv_team',team:'red'});b.send({type:'adv_team',team:'blue'});
@@ -54,4 +67,4 @@ try{
  console.log('PASS arena has no mob damage between player hits');
  a.send({type:'adv_gift',id:joined.id});await a.until('adv_state',s=>s.profiles.some(p=>p.id===joined.id&&p.stars===6));
  console.log('PASS gifts');console.log('BLOKORIA 2.0 LAB: all protocol checks passed');
-}finally{a?.close();b?.close();proc.kill()}
+}finally{a?.close();b?.close();other?.close();proc.kill()}

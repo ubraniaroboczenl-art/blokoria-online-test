@@ -47,6 +47,11 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 - [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI
+
+- [x] Serwer generuje mapę nowych pokojów online. Każdy pokój dostaje własną kopię terenu z `world-generator.js`. Dotychczasowy układ 40 × 19 × 40, skarby i ruiny pozostają bez zmian. Przy dołączaniu serwer wczytuje zapis pokoju. Tryb solo nadal działa lokalnie.
+- Testy obejmują zgodność całej mapy z wcześniejszym wzorcem, ignorowanie mapy przesłanej przez starszego klienta, odrębność pokojów i porównanie wszystkich pól po restarcie serwera korzystającego z PostgreSQL.
+
+
 **Postęp 26.12.2026 — działki i współbudowniczowie:** moduł `plot-claims.js` wdraża działki 8×8 w obrębie 40×40, maksymalnie 2 działki na gracza, 3 współbudowniczych na działkę, ochronę wspólnego obozu i areny, odmowę przejmowania terenów ze stojącymi cudzymi budowlami. Właściciel może zapraszać współbudowniczych z tego samego pokoju oraz odbierać im prawa. Prawa i działki zapisują się w PostgreSQL; testy przydzielania i cofania praw, restartu, 4 graczy i publicznego Render przeszły. Na telefonie/PC dodano menu "🏡 Działki i budowanie". Instrukcja: `PLOTS-2.0-INSTRUCTIONS.md`. **Ograniczenia:** brak pełnych kont, zabezpieczenie dotyczy tylko rozpoznanych nowych budowli i zadeklarowanych działek.
 
 **Poprzedni postęp 26.12.2026:** wdrożono `block-protection.js`, oznaczanie nowych budowli identyfikatorem budowniczego, kontrolę niszczenia obcych bloków oraz trwałe znaczniki zapobiegające wielokrotnemu naliczaniu nagród za ten sam blok. Testy `block-protection-test.mjs` i PostgreSQL restart recovery zakończyły się sukcesem, w tym test ochrony po ponownym uruchomieniu serwera. Opis ograniczeń i procedura przywracania bazy: `SECURITY-BACKUP-2.0.md`.
@@ -84,4 +89,4 @@ Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu**
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Ustalić bezpieczną trasę eksportu rzeczywistej bazy Render do osobnego, zaszyfrowanego magazynu, bez ujawniania poświadczeń i bez nowych płatnych usług bez zgody właściciela. Następnie zabezpieczyć generowanie mapy po stronie serwera, rozbudować odzyskiwanie tożsamości (passkeys lub konta platformowe) i wprowadzić centralny profil postaci/ekonomię między pokojami. Przed produkcyjnym udostępnieniem przetestować na fizycznych urządzeniach.
+Ustalić bezpieczną trasę eksportu rzeczywistej bazy Render do osobnego, zaszyfrowanego magazynu, bez ujawniania poświadczeń i bez nowych płatnych usług bez zgody właściciela. Niezależnie od wyboru magazynu można rozbudować odzyskiwanie tożsamości (passkeys lub konta platformowe) i wprowadzić centralny profil postaci/ekonomię między pokojami. Przed produkcyjnym udostępnieniem przetestować na fizycznych urządzeniach.

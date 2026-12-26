@@ -2,13 +2,19 @@
 
 Stan: 26.12.2026. **Wyłącznie gałąź testowa** `feature/blokoria-2.0-lab`; stabilna 1.5 bez zmian.
 
+## Tworzenie świata online
+
+Wiadomość `create` wymaga tylko wyboru operacji. Klient gry przekazuje też pseudonim i identyfikator gościa. Serwer ignoruje pola `world` i `seed`, również ze starszych wersji gry. Wysyła aktualną mapę w `welcome`. Zmiany bloków przechodzą przez istniejące kontrole uprawnień, materiałów i odległości.
+
+Wcześniejsze zapisy zachowują swój teren i budowle. Ta zmiana nie sprawdza wstecz pochodzenia zasobów w starszych pokojach.
+
 ## Ochrona budowli (pierwszy etap)
 
 - Serwer znakuje **nowe bloki postawione po wdrożeniu tej funkcji** skrótem bezpiecznego identyfikatora przeglądarki budowniczego, przechowywanym w bazie PostgreSQL.
 - Inny uczestnik pokoju może budować własne rzeczy, ale nie może niszczyć tak oznaczonych bloków. Właściciel pokoju może usunąć blok dowolnego uczestnika.
 - Odmowy są wysyłane jako `block_reject` i komunikat. Stan jest zapisywany i odtwarzany po restarcie.
 - Stare bloki sprzed tej aktualizacji nie mają zapisanych właścicieli, nie można ich bezpiecznie przypisać wstecz.
-- Kody pokoju są zaproszeniem, nie pełnym systemem kont. Nie ma jeszcze przyznawania uprawnień do współedycji cudzego bloku ani ochrony całych działek.
+- Kody pokoju są zaproszeniem, nie pełnym systemem kont. Uprawnienia do działek opisuje `PLOTS-2.0-INSTRUCTIONS.md`.
 - Użytkownicy bez trwałego identyfikatora gościa nie mają trwałej własności bloków; typowy klient w przeglądarce sam tworzy identyfikator.
 
 ## Zapobieganie farmieniu monet i XP
@@ -17,7 +23,7 @@ Stan: 26.12.2026. **Wyłącznie gałąź testowa** `feature/blokoria-2.0-lab`; s
 - Rozbieranie bloku postawionego przez gracza **nie jest wydobywaniem surowca**: nie daje nagród ani XP.
 - Budowniczy odzyskuje jeden materiał po rozebraniu swojego bloku. Usunięcie go przez administratora pokoju nie daje mu cudzego surowca.
 - Zapisujemy znacznik pozycji również po rozbiórce. Ponowne stawianie bloku w tym samym miejscu nie daje nagród za pierwszy raz ani postępu zadań.
-- Granice: brak globalnych kont, pełnej weryfikacji świata tworzonego przez klienta, serwerowego sprawdzania kolizji z postacią oraz kompletnego anti-cheat. Nie przedstawiać tego jako odporności na wszystkie oszustwa.
+- Granice: brak globalnych kont, serwerowego sprawdzania kolizji z postacią oraz kompletnego anti-cheat. Nie przedstawiać tego jako odporności na wszystkie oszustwa.
 
 ## Kopie zapasowe i odtwarzanie
 

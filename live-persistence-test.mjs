@@ -8,8 +8,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 const ENDPOINT='wss://blokoria-2-0-lab.onrender.com/ws';
 const HEALTH='https://blokoria-2-0-lab.onrender.com/health';
-const WORLD_BYTES=40*19*40;
-const BLOCK_INDEX=(20*19+4)*40+20;
+const BLOCK_INDEX=(20*19+3)*40+20;
 const TOKEN='cd'.repeat(32); // Dummy CI guest only, not a real player's token.
 const MODE=process.argv[2];
 if(!['seed','verify'].includes(MODE))throw Error('Use seed or verify');
@@ -76,16 +75,16 @@ let peer;
 try{
  peer=await Peer.connect();
  if(MODE==='seed'){
-  const world=Buffer.alloc(WORLD_BYTES);
-  world[BLOCK_INDEX]=3;
-  peer.send({type:'create',world:world.toString('base64'),nick:'CIProbe',guestToken:TOKEN});
+  peer.send({type:'create',nick:'CIProbe',guestToken:TOKEN});
   const welcome=await peer.until('welcome');
+  assert.equal(Buffer.from(welcome.world,'base64')[BLOCK_INDEX],1);
   assert.match(welcome.code,/^[A-F0-9]{6}$/);
   await peer.until('adv_state',s=>s.profiles.length===1);
   peer.send({type:'adv_team',team:'blue'});
   peer.send({type:'adv_pet',pet:'wolf'});
   await peer.until('adv_state',s=>s.profiles.some(p=>p.team==='blue'&&p.pet==='wolf'));
-  peer.send({type:'block',x:20,y:4,z:20,id:0});
+  peer.send({type:'block',x:20,y:3,z:20,id:0});
+  await peer.until('block',m=>m.x===20&&m.y===3&&m.z===20&&m.id===0);
   await delay(2100); // Allow pending PostgreSQL writes to settle.
   console.log('PASS public world created, profile modified, and block removed');
   console.log('PUBLIC_ROOM_CODE='+welcome.code);
@@ -93,7 +92,11 @@ try{
   peer.send({type:'join',nick:'CIProbe',code:CODE,guestToken:TOKEN});
   const result=await peer.until('welcome');
   assert.equal(result.code,CODE);
-  assert.equal(Buffer.from(result.world,'base64')[BLOCK_INDEX],0,'mined block persisted across deploy');
+  // The original synthetic CI room had one block at y=4, then was mined empty.
+  const snapshot=Buffer.from(result.world,'base64');
+  assert.equal(snapshot.length,40*19*40);
+  assert.equal(snapshot[BLOCK_INDEX+40],0,'Original probe block remains absent');
+  assert.equal(snapshot[BLOCK_INDEX],0,'mined block persisted across deploy');
   const profile=await peer.until('adv_state',s=>s.profiles.some(p=>p.team==='blue'&&p.pet==='wolf'));
   assert.equal(profile.profiles[0].team,'blue');
   assert.equal(profile.profiles[0].pet,'wolf');

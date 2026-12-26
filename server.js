@@ -1,6 +1,6 @@
 'use strict';
 // BLOKORIA Online 2.0 LAB — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
-// Zero reklam, czatu, profili i transakcji. Pokoje żyją w pamięci RAM do rozłączenia.
+// New rooms start with server terrain. Saved rooms retain their own blocks.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,7 +19,8 @@ const ROOMS = new Map();
 const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore():createRoomStore();
 const loadingRooms=new Map();
 const activeRoomCount=()=>[...ROOMS.values()].filter(room=>room.members.size>0).length;
-const N = 40, Y = 19, SIZE = N * Y * N, LIMIT = 4;
+const {N,Y,index,createWorld}=require('./world-generator.js');
+const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
 const allowed = new Set(['/','/index.html','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
@@ -78,14 +79,13 @@ async function enter(ws,room,nick,token){
  broadcast(room,{type:'joined',player:ws.state},ws);
  return true;
 }
-function index(x,y,z){return (x*Y+y)*N+z}
 
-async function createSavedRoom(ws,m,world){
+async function createSavedRoom(ws,m){
  try{
   for(let attempt=0;attempt<8;attempt++){
    if(ws.readyState!==WebSocket.OPEN||ws.room)return;
    const ownerKey=await principalFor(m.guestToken);
-   const room={code:code(),world:Uint8Array.from(world),members:new Set(),
+   const room={code:code(),world:createWorld(),members:new Set(),
     guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure(),
     ownerKey,blockMarks:new Map()};
    if(!await roomStore.reserveRoom(room))continue; // collision; do not overwrite
@@ -165,18 +165,16 @@ wss.on('connection',ws=>{
   }
   if(m.type==='create'&&!ws.room){
    if(activeRoomCount()>=40)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
-   if(typeof m.world!=='string'||m.world.length>43000)return fail(ws,'Nieprawidłowy świat');
-   let b;try{b=Buffer.from(m.world,'base64')}catch{return fail(ws,'Nieprawidłowy świat')}
-   if(b.length!==SIZE)return fail(ws,'Nieprawidłowy rozmiar świata');
+   // Older clients still send a world. Never use client terrain or seed.
    if(roomStore.reserveRoom){
     ws.connecting=true;
-    void createSavedRoom(ws,m,b).finally(()=>{ws.connecting=false});
+    void createSavedRoom(ws,m).finally(()=>{ws.connecting=false});
     return;
    }
    ws.connecting=true;
    void (async()=>{
     const ownerKey=await principalFor(m.guestToken);
-    const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),
+    const room={code:code(),world:createWorld(),members:new Set(),guestProfiles:new Map(),
      createdAt:Date.now(),adventure:adventure.createAdventure(),ownerKey,blockMarks:new Map()};
     if(ws.readyState!==WebSocket.OPEN)return;
     ROOMS.set(room.code,room);
