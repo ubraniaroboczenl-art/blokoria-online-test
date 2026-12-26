@@ -5,16 +5,24 @@ cd "$(dirname "$0")/.."
 : "${RUNNER_TEMP:?Use the CI runner}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 export ANDROID_SERIAL=emulator-5554
+# SDK tools can default to different locations on Linux. Use an explicit
+# home for both the AVD index and the virtual phone's data.
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avd="$ANDROID_AVD_HOME/blokoria_ci.avd"
 case "$1" in
   prepare)
     image="system-images;android-35;google_apis;x86_64"
     timeout 240 sdkmanager "$image" "emulator" > "$RUNNER_TEMP/sdk.log"
-    echo no | timeout 30 avdmanager create avd --name blokoria_ci --package "$image" --device pixel_6 --force
+    echo no | timeout 30 avdmanager create avd --name blokoria_ci --package "$image" --device pixel_6 --path "$avd" --force
+    test -s "$avd/config.ini"
+    printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/blokoria_ci.ini"
+    emulator -list-avds | grep -Fx blokoria_ci
     emulator -accel-check
     ;;
   boot)
     adb start-server
-    nohup emulator -avd blokoria_ci -port 5554 -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader -memory 3072 \
+    nohup emulator -avd blokoria_ci -port 5554 -no-metrics -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader -memory 3072 \
       >"$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
     emu=$!
     for i in {1..80}; do
