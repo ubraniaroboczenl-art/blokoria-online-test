@@ -20,6 +20,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate offline backup timers
+        run: systemd-analyze --man=no verify ops/backup/*.service ops/backup/*.timer
       - name: Validate embedded HTML JavaScript
         run: |
           python3 -c "import re,pathlib; s=pathlib.Path('index.html').read_text(); scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S); assert len(scripts)==2,len(scripts); [pathlib.Path('/tmp/blokoria-inline-%s.js'%i).write_text(code) for i,code in enumerate(scripts)]"
@@ -118,12 +120,12 @@ jobs:
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: node backup-roundtrip-test.mjs
-      - name: Prevent deleted profiles and revoked access returning from backup
+      - name: Check scheduled v3 backup, alerts, deletion and revoked access
         timeout-minutes: 2
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: node restore-after-erasure-test.mjs
-      - name: Restore after loss of the original database using an encrypted identity registry
+      - name: Check scheduled v4 backup and recover with registry after primary loss
         timeout-minutes: 2
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci

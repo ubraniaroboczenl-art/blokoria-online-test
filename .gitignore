@@ -10,3 +10,9 @@ android-lab/out/
 *.p12
 *.pass
 *.apks
+
+# Local backup data and worker secrets
+*.enc
+.blokoria-*.partial
+.blokoria-origin
+*.env

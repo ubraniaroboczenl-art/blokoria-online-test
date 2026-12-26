@@ -36,4 +36,6 @@ Wersja LAB przepisuje cały zaszyfrowany rejestr przy zmianach dostępu i ekspor
 
 ## Próba automatyczna
 
+[Automatyczne eksporty i alarmy](AUTOMATIC-BACKUP-2.0.md) obejmują test odtworzenia pliku v4 za pomocą niezależnego rejestru.
+
 `node restore-after-erasure-test.mjs --registry` wymaga lokalnego `BLOKORIA_TEST_POSTGRES_URL`. Opcjonalne `BLOKORIA_TEST_REGISTRY_URL` wskazuje drugi lokalny klaster. Test tworzy wyłącznie własne losowe bazy, usuwa testowy oryginał, odtwarza trzy pokoje i sprawdza przerwanie aktywacji oraz blokadę drugiego celu. GitHub Actions używa osobnych baz jednego tymczasowego klastra.

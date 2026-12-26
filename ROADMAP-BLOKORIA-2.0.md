@@ -106,7 +106,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Usuwanie postaci online](ACCOUNT-BACKUP-2.0.md#usuwanie-postaci-online-w-lab) z aktywnej bazy w menu pokoju i z osobnej strony. Android 2.0-lab.5 i przeglądarka. Weryfikacja aktywnej sesji lub klucza ratunkowego, potwierdzenie jednorazowe, wylogowanie urządzeń, utrzymanie świata i praw innych graczy.
 - [x] [Test ochrony po usunięciu postaci](restore-after-erasure-test.mjs) obejmuje starsze archiwum v3, ponowne użycie telefonu, utratę dostępu dawnych urządzeń, równoczesne usuwanie i blokadę startu do końcowej weryfikacji.
 - [x] [Opcjonalny szyfrowany rejestr i archiwa v4](DISASTER-RECOVERY-2.0.md). Próba na syntetycznych danych obejmuje utratę oryginalnej bazy, przerwane transakcje, stare telefony i aktywację jednej bazy zastępczej.
-- [ ] Przygotować automatyczne eksporty, kontrolę ich aktualności i testy odtwarzania. Wybrać odrębny magazyn i niezależną bazę rejestru przed włączeniem ochrony v4 w Render. Ustalić retencję kopii i logów oraz kontakt po utracie urządzenia i klucza.
+- [x] [Automatyczny eksport, alarmy i próby odtworzenia](AUTOMATIC-BACKUP-2.0.md) dla syntetycznych danych v3 i v4.
+- [ ] Wybrać odrębny magazyn i niezależną bazę rejestru przed włączeniem ochrony v4 w Render. Ustalić retencję kopii i logów oraz kontakt po utracie urządzenia i klucza.
 - [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.

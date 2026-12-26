@@ -186,7 +186,7 @@ Przy imporcie liczą się tylko postacie, które nadal istnieją w aktualnej baz
 
 ### Ograniczenia i testy
 
-Przy całkowitej utracie bieżącej bazy import v3 jest zablokowany. Tryb v4 wymaga wcześniejszego uruchomienia rejestru i nowego eksportu. Zabezpieczenie dotyczy narzędzia v3. Surowe kopie PostgreSQL i PITR wymagają [osobnej procedury](SECURITY-BACKUP-2.0.md#odtwarzanie-w-razie-awarii-procedura). Nie utworzono jeszcze niezależnej kopii rzeczywistej bazy poza Render ani harmonogramu eksportów i retencji.
+Przy całkowitej utracie bieżącej bazy import v3 jest zablokowany. Tryb v4 wymaga wcześniejszego uruchomienia rejestru i nowego eksportu. Zabezpieczenie dotyczy narzędzia v3. Surowe kopie PostgreSQL i PITR wymagają [osobnej procedury](SECURITY-BACKUP-2.0.md#odtwarzanie-w-razie-awarii-procedura). [Harmonogram eksportu i kontroli](AUTOMATIC-BACKUP-2.0.md) sprawdzono na danych testowych. Nadal trzeba skonfigurować magazyn poza Render, monitoring i retencję rzeczywistych kopii.
 
 Na tymczasowym klastrze PostgreSQL z lokalnym `BLOKORIA_TEST_POSTGRES_URL` uruchom kolejno `node postgres-persistence-test.mjs`, `node backup-roundtrip-test.mjs` i `node restore-after-erasure-test.mjs`. Ostatni test sprawdza m.in. usunięcie podczas importu oraz między kontrolą a aktywacją.
 

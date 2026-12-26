@@ -13,6 +13,7 @@ import recovery from './recovery.js';
 import removal from './erase-profile.js';
 import economy from './online-economy.js';
 import terrain from './world-generator.js';
+import {testCycle} from './backup-cycle-test.mjs';
 import guard from './restore-guard.js';
 
 const adminURL=new URL(process.env.BLOKORIA_TEST_POSTGRES_URL);
@@ -27,7 +28,8 @@ assert(['localhost','127.0.0.1'].includes(registryURL.hostname)&&!registryURL.se
 const other=new pg.Client({connectionString:registryURL.href});
 const dir=await mkdtemp(join(tmpdir(),'lab-restore-'));
 const created=[],key=()=>randomBytes(32).toString('hex');
-const passphrase=key(),file=join(dir,'before.enc');
+const passphrase=key();
+let file;
 const gone=key(),reborn=key(),survivor=key(),oldPhone=key(),newPhone=key(),racing=key(),paired=key();
 const world=Buffer.from(terrain.createWorld());world[47]=4;world[48]=2;
 let source,target,wrong,live,restored;
@@ -144,7 +146,7 @@ async function testDisaster(){
  await assert.rejects(configure('init'),/Already registered/);
  await guard.initialize(source.pool);
  await seed();
- await cli('export');
+ file=await testCycle(dir,source,passphrase,independent);
  const {rows}=await registry.pool.query('SELECT payload FROM blokoria_identity_registry');
  for(const id of [gone,reborn,survivor,oldPhone,paired])assert(!rows[0].payload.includes(id));
  assert.equal((await registry.pool.query("SELECT to_regclass('blokoria_room_saves') AS t")).rows[0].t,null);
@@ -237,7 +239,7 @@ try{
  live=storage.createPostgresRoomStore(source.url);await live.load();
  if(independent)await testDisaster();
  else{
- await seed();await cli('export');
+ await seed();file=await testCycle(dir,source,passphrase,independent);
  await assert.rejects(cli('restore',''),/separate current primary/);
  await assert.rejects(cli('restore',target.url),/separate current primary/);
  await assert.rejects(cli('restore',wrong.url),/Wrong source database/);
