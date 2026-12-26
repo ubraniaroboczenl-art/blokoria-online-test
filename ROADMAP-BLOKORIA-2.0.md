@@ -84,6 +84,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 ## Etap 3 – NIEZAWODNOŚĆ I MOBILE
 - [ ] Automatyczne testy interfejsu w prawdziwej przeglądarce (menu, przyciski, 3D, połączenie).
 - [x] [Powrót do pokoju po utracie internetu](ACCOUNT-BACKUP-2.0.md#powrót-do-pokoju-po-utracie-internetu). Test lokalny w Chromium obejmuje przerwaną odpowiedź po zakupie, brak sieci, restart serwera i świadome wyjście. Uruchom `python3 reconnect-browser-test.py` z zainstalowanymi Playwright dla Pythona i Chromium. Zmienna `CHROMIUM` pozwala wskazać plik przeglądarki.
+- [x] [Powrót z tła i zmiana sieci](ACCOUNT-BACKUP-2.0.md#powrót-po-rozmowie-telefonicznej-lub-zmianie-sieci). Symulacja w Chrome sprawdza zwolnienie sterowania, aktywny warsztat, brak odpowiedzi mimo otwartego połączenia, odrzucenie starej odpowiedzi i wznowienie prób dopiero po powrocie do karty. Test korzysta z lokalnego serwera gry i symulowanych zdarzeń przeglądarki.
 - [ ] Sprawdzić wybudzenie usługi Render po dłuższej bezczynności oraz przełączanie Wi-Fi i sieci komórkowej na fizycznych telefonach.
 - [ ] Testy wydajności i sterowania na Androidzie, iPhonie oraz słabszych urządzeniach.
 - [x] Mniejszy ruch sieciowy. Przeglądarka pomija powtarzające się pozycje, a serwer wysyła krótkie aktualizacje ruchu i zegara. Nowy klient rozpoznaje też pełne wiadomości. W tym samym pokoju nadal mogą grać osoby ze starszą otwartą kartą. Ruch modeli poza areną jest wygładzany przez maksymalnie 110 ms. Serwer nadal sprawdza prędkość, teren oraz zasięg ciosów.

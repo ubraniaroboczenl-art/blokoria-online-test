@@ -295,6 +295,10 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='session_check'){
+   if(Number.isSafeInteger(m.id)&&m.id>0)send(ws,{type:'session_ok',id:m.id,code:ws.room.code,player:ws.pid});
+   return;
+  }
   if(m.type==='gear_upgrade'){
    const error=ws.guestKey?equipment.upgrade(economy.ensure(ws.profile),m,now):'Wyposażenie wymaga zapisanego profilu.';
    const state=economy.state(ws.profile);

@@ -72,6 +72,10 @@ jobs:
         run: |
           export CHROMIUM="$(command -v google-chrome)"
           python -u wake-browser-test.py
+      - name: Verify background return and network changes in Chrome
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          python -u reconnect-browser-test.py
 
   postgres:
     name: PostgreSQL restart recovery

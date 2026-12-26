@@ -57,6 +57,13 @@ Zostaw kartę gry otwartą. Gdy urządzenie odzyska połączenie, gra spróbuje 
 - Przy braku odpowiedzi serwera gra podejmuje do 10 prób z rosnącymi odstępami. Możesz użyć przycisku **Połącz teraz** lub wrócić do menu. Jeśli pokój jest pełny, trzeba poczekać na miejsce.
 - Gra nie wznawia sesji po świadomym wyjściu, po zmianie pokoju ani po odzyskaniu postaci na innym urządzeniu. Powrót wymaga zapamiętanej tożsamości gościa. Po zamknięciu karty lub odświeżeniu strony wejdź ręcznie za pomocą kodu pokoju.
 
+### Powrót po rozmowie telefonicznej lub zmianie sieci
+
+Po ukryciu karty gra zwalnia sterowanie. Gdy wracasz, sprawdza połączenie z tym samym pokojem. Jeśli serwer odpowie, zostajesz w bieżącej sesji i możesz dalej korzystać z otwartego warsztatu. Jeśli połączenie zostało zerwane, gra próbuje wrócić do obozu na zasadach opisanych wyżej. Zmiana sieci może zostać wykryta dopiero po kilku sekundach, jeśli przeglądarka jej nie zgłosi.
+
+- Podczas sprawdzania połączenia sterowanie jest chwilowo zablokowane. Po 5 sekundach bez właściwej odpowiedzi gra zamyka stare połączenie i zaczyna próby powrotu. Jeśli karta jest ukryta, kolejne próby czekają na jej otwarcie.
+- Świat online działa dalej także podczas rozmowy telefonicznej. Przed dłuższą przerwą wróć do bezpiecznego obozu i zapisz kod pokoju. System telefonu może usunąć kartę z pamięci.
+
 ### Miecz i zbroja
 
 W pokoju online otwórz **Warsztat → Ekwipunek**. Wybierz miecz albo zbroję. Wiersz „Masz / potrzeba” pokazuje zapas i koszt. Naciśnij **Sprawdź ulepszenie**, aby zobaczyć, ile zostanie po zakupie. Możesz jeszcze anulować. Dopiero po potwierdzeniu serwer pobiera monety z gry i materiały. Wyposażenie działa od razu we wszystkich pokojach tej postaci.

@@ -207,6 +207,8 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 .entryTime{display:flex;justify-content:space-between;padding:11px 14px;background:#071e2a99;border-radius:10px;color:#9be9dd;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 #entryCancel{width:100%;margin-top:16px}
 @media(max-height:440px){.entryPath{display:none}.entryTime{padding:5px 12px}#entryCancel{margin-top:8px}#entryTitle{margin:4px 0}#entryDetail{margin:8px 0}}
+#checkingRoom:not([hidden]){position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#06121b98;padding:16px}
+#checkingRoom span{padding:16px 21px;background:#10293b;color:#ffe5a7;border:1px solid #78acb3;border-radius:16px;font-weight:700;box-shadow:0 12px 32px #0005;text-align:center}
 </style>
 </head>
 <body>
@@ -233,6 +235,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
  <div class="footnote" id="footnote">Przesuń palcem po prawej stronie, aby się rozglądać</div>
 </div>
+<div id="checkingRoom" role="status" hidden><span>Sprawdzamy połączenie z pokojem…</span></div>
 <div id="saveWarning" role="status" hidden>⏳ Zapis opóźniony · Serwer ponawia próbę</div>
 <input type="file" id="saveFileInput" accept=".json,application/json" style="display:none" aria-label="Wczytaj zapis gry"/>
 <div class="overlay" id="overlay">
@@ -521,7 +524,9 @@ function plotsMenu(){
 }
 
 function decodeWorld(raw){if(typeof raw!=='string'||raw.length>44000)return false;try{const bytes=atob(raw);if(bytes.length!==blocks.length)return false;for(let i=0;i<bytes.length;i++)blocks[i]=bytes.charCodeAt(i);dirty=true;return true}catch{return false}}
-function emitOnline(data){if(online.socket?.readyState===WebSocket.OPEN){try{online.socket.send(JSON.stringify(data));return true}catch{}}return false}
+function emitOnline(data){
+ if(online.active&&(checking||document.hidden)&&data.type!=='session_check')return false;
+ if(online.socket?.readyState===WebSocket.OPEN){try{online.socket.send(JSON.stringify(data));return true}catch{}}return false}
 function sendBlockOnline(x,y,z,id){if(online.active){sendPlayerOnline(true);emitOnline({type:'block',x,y,z,id})}}
 function sendPlayerOnline(force=false){
  if(!online.active)return;
@@ -773,6 +778,7 @@ function showSaveDelay(delayed){
  warning.hidden=!delayed;
 }
 function detachSocket(){
+ finishCheck();
  $('#saveWarning').hidden=true;
  const ws=online.socket;
  online.socket=null;
@@ -797,7 +803,7 @@ function returnPanel(title,detail,canRetry){
  if(canRetry)$('#retryRoom').onclick=()=>{reconnect.tries=0;tryReturn()};
 }
 function tryReturn(){
- if(!reconnect.locked||online.pending||!$('#retryRoom'))return;
+ if(document.hidden||!reconnect.locked||online.pending||!$('#retryRoom'))return;
  clearTimeout(reconnect.timer);
  if(!navigator.onLine){scheduleReturn();return}
  reconnect.tries++;
@@ -820,13 +826,12 @@ function scheduleReturn(reason=''){
  }
  const delay=Math.min(12,2**reconnect.tries);
  returnPanel('Połączenie przerwane',(reason?reason+' — ponawiamy':'Ponawiamy')+' połączenie za '+delay+' s.',true);
- reconnect.timer=setTimeout(tryReturn,delay*1000);
+ if(!document.hidden)reconnect.timer=setTimeout(tryReturn,delay*1000);
 }
 function connectionLost(code,reason){
  detachSocket();
  reconnect.locked=true;
- pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
- $('#joydot').style.transform='translate(0,0)';
+ resetControls();
  online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
  onlineLabel();
  if(code===4001)return returnPanel('Dostęp do postaci wygasł','Postać została odzyskana na innym urządzeniu. Zapis solo pozostaje na miejscu.',false);
@@ -838,14 +843,63 @@ window.addEventListener('offline',()=>{
  if(online.active||reconnect.locked&&online.pending)connectionLost();
  else if(reconnect.locked&&$('#retryRoom'))scheduleReturn();
 });
-window.addEventListener('online',()=>{if(reconnect.tries<10)tryReturn()});
-// Adventure snapshots arrive twice per second. Detect a silent socket too.
-setInterval(()=>{
- if(online.active&&!document.hidden&&Date.now()-reconnect.lastSeen>15000)connectionLost();
-},2000);
-document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&online.active)reconnect.lastSeen=Date.now();
+// A mobile browser can keep a socket marked OPEN after its route has gone.
+// Require a fresh reply from this room and socket, not an old queued update.
+let checkId=0,checking=null;
+function resetControls(){
+ pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
+ $('#joydot').style.transform='translate(0,0)';
+}
+function finishCheck(){
+ if(!checking)return;
+ clearTimeout(checking.timeout);
+ clearTimeout(checking.hint);
+ checking=null;
+ $('#checkingRoom').hidden=true;
+ overlay.inert=canvas.inert=$('.hud').inert=false;
+}
+function verifyRoom(){
+ if(document.hidden||checking||!online.active||reconnect.locked)return;
+ if(!navigator.onLine)return connectionLost();
+ const id=++checkId;
+ resetControls();
+ overlay.inert=canvas.inert=$('.hud').inert=true;
+ checking={id,
+  hint:setTimeout(()=>{$('#checkingRoom').hidden=false},400),
+  timeout:setTimeout(()=>connectionLost(),5000)
+ };
+ if(!emitOnline({type:'session_check',id}))connectionLost();
+}
+function pausePage(){
+ resetControls();
+ finishCheck();
+ clearTimeout(reconnect.timer);
+}
+function resumePage(){
+ if(document.hidden)return;
+ if(reconnect.locked){
+  if(reconnect.tries<10)tryReturn();
+ }else verifyRoom();
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pausePage():resumePage());
+document.addEventListener('freeze',pausePage);
+document.addEventListener('resume',resumePage);
+window.addEventListener('pagehide',pausePage);
+window.addEventListener('pageshow',event=>{if(event.persisted)resumePage()});
+window.addEventListener('online',resumePage);
+// Some browsers report a network switch without an offline event. Ignore
+// ordinary bandwidth estimate changes while packets are still flowing.
+let routeType=navigator.connection?.type;
+navigator.connection?.addEventListener('change',()=>{
+ const next=navigator.connection.type;
+ if(next!==routeType||Date.now()-reconnect.lastSeen>1500)verifyRoom();
+ routeType=next;
 });
+// Adventure updates arrive twice a second. Also handle silent failures
+// on browsers that provide no network change events.
+setInterval(()=>{
+ if(online.active&&Date.now()-reconnect.lastSeen>5000)verifyRoom();
+},1500);
 
 // Retry only before the room request is sent. An acknowledgement can be lost
 // after a room has already been created. Never silently create another one.
@@ -1033,6 +1087,9 @@ function startRoomSocket(mode,nick,code,resuming){
    if(m.paidNow)toast('🏆 Strażnicy obozu! +'+m.bonus.coins+' monet i +'+m.bonus.xp+' XP');
    else if(m.finished)toast('🛡️ Drużyna obroniła obóz!');
    break}
+  case 'session_ok':
+   if(checking&&m.id===checking.id&&m.code===online.code&&m.player===online.id)finishCheck();
+   break;
   case 'save_status':if(online.active)showSaveDelay(m.delayed===true);break;
   case 'adv_clock':if(Number.isFinite(m.worldClock))adventure.worldClock=m.worldClock;break;
   case 'adv_state':applyAdventureState(m);break;
@@ -1581,9 +1638,9 @@ function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.
  if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
  if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
-function frame(t){let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running){physics(dt);sendPlayerOnline();if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
+function frame(t){let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running&&!checking&&!document.hidden){physics(dt);sendPlayerOnline();if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
 function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;let max=r.width*.31,len=Math.max(1,Math.hypot(dx,dy)),factor=Math.min(1,max/len);joy.x=dx*factor/max;joy.y=dy*factor/max;$('#joydot').style.transform=`translate(${joy.x*max}px,${joy.y*max}px)`}
-$('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);
+$('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);$('#joystick').addEventListener('lostpointercapture',resetJoy);
 // A camera drag must not spend a swing, mine a block or open a chest.
 canvas.addEventListener('pointerdown',e=>{
  if(!running||lookPointer||(e.pointerType==='mouse'&&e.button!==0))return;
@@ -1609,9 +1666,9 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
-canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
-window.addEventListener('keydown',e=>{if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 
