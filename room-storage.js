@@ -24,6 +24,8 @@ function sanitizeProfile(p){
  base.hp=Number.isInteger(p.hp)?Math.max(0,Math.min(p.hp,base.maxHp)):base.maxHp;
  for(const n of ['mobKills','pvpKills','score','stars'])if(p[n]!==undefined)base[n]=safeCount(p[n]);
  base.progress=economy.sanitizeProgress(p.progress);
+ // Daily claims live only in the shared player save, never in every room copy.
+ delete base.progress.rewards;
  // Time-sensitive fields are NOT restored: no stale attack cooldown or
  // indefinite protective shield survives a restart.
  return base;

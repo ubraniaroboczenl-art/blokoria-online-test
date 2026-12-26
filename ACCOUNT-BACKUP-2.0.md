@@ -9,6 +9,18 @@ W pokoju wybierz **Graj online → Zmień pokój**. Gra podpowie kod ostatniego 
 - Teren, budowle, działki, drużyna, pupil, zdrowie, gwiazdki i punktacja walki zależą od pokoju. Gra solo ma własny zapis.
 - Do wspólnego profilu potrzebny jest trwały identyfikator przeglądarki. Użyj parowania albo klucza ratunkowego na nowym urządzeniu. Taki sam pseudonim nie daje dostępu do cudzych postępów.
 
+### Nagrody po zmianie pokoju
+
+W menu **Graj online → Zasady nagród online** znajdziesz te reguły także podczas gry.
+
+- Wszystkie pokoje zaczynają z takim samym terenem. Raz dziennie możesz zdobyć surowiec albo skarb z danego miejsca. Liczy się dokładne położenie bloku, również jego wysokość. Kolejny blok pod nim ma osobną nagrodę.
+- Jeśli masz już skarb z tego miejsca, w kolejnym pokoju skrzynia zostanie dla innych graczy. Zwykły blok możesz usunąć, ale drugi raz tego dnia nie dostaniesz materiału, monet, XP ani postępu misji.
+- Pierwsze postawienie bloku w danym miejscu ma osobny limit dzienny. Budowanie zużywa materiał, a rozebranie własnego bloku go zwraca. Ponowne stawianie w tym samym pokoju nie daje punktów również następnego dnia.
+- Nowy dzień zaczyna się o północy UTC. Światy zachowują swój stan. Wydobyte bloki i otwarte skrzynie nie odrastają o północy.
+- Po zdobyciu nagrody za konkretnego potwora ponownie dostaniesz ją najwcześniej po 20 sekundach, za bossa po 40 sekundach. Na arenie między nagrodami za zwycięstwo musi upłynąć 12 sekund. Wygrane z graczami nie zaliczają misji pokonania potworów.
+
+Limity dotyczą jednej postaci na wszystkich jej urządzeniach. Zaczynają działać od aktualizacji i nie odbierają wcześniejszych zdobyczy.
+
 ### Pierwsze wejście po aktualizacji
 
 PostgreSQL tworzy jeden wpis w `blokoria_player_progress` dla rozpoznanej postaci. W polu `legacy` zachowuje wcześniejsze dane postępu z poszczególnych pokojów. Przy kolejnych wejściach odczytuje bieżące saldo z pola `progress`. Dawne kopie w pokojach nie mogą przywrócić wydanych przedmiotów.
@@ -84,5 +96,5 @@ Zmienne: \`BLOKORIA_BACKUP_DATABASE_URL\` z połączeniem do bazy i \`BLOKORIA_B
 
 ## Następny etap
 - Logowanie za pomocą passkeys lub kont platformowych jako dodatkowa metoda odzyskiwania.
-- Sprawdzenie ekonomii wspólnego profilu, w tym powtarzalnych nagród w nowo tworzonych pokojach.
+- Sprawdzenie balansu nagród w dłuższych rozgrywkach oraz udziału graczy w walkach drużynowych.
 - Kontrole bezpieczeństwa sesji, audyt, niezależny magazyn kopii oraz test odtworzenia danych.

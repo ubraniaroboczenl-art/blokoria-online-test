@@ -60,7 +60,9 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 **Poprzedni postęp 26.12.2026:** wdrożono `block-protection.js`, oznaczanie nowych budowli identyfikatorem budowniczego, kontrolę niszczenia obcych bloków oraz trwałe znaczniki zapobiegające wielokrotnemu naliczaniu nagród za ten sam blok. Testy `block-protection-test.mjs` i PostgreSQL restart recovery zakończyły się sukcesem, w tym test ochrony po ponownym uruchomieniu serwera. Opis ograniczeń i procedura przywracania bazy: `SECURITY-BACKUP-2.0.md`.
 
-- [ ] Serwerowa walidacja trafień i odległości, w tym przeszkód pomiędzy graczem i potworem.
+- [x] Serwer sprawdza odległość w trzech wymiarach, wysokość terenu i przeszkody przy pojedynkach, atakach na potwory, ciosach potworów i otwieraniu skrzyń. Test mapy obejmuje wszystkie początkowe skarby i potwory.
+- [x] [Limity nagród wspólnej postaci](ACCOUNT-BACKUP-2.0.md#nagrody-po-zmianie-pokoju) dla wydobycia, skarbów, budowania i walk. Zmiana pokoju lub urządzenia nie odnawia nagrody. Wygrane PvP nie zaliczają misji pokonania potworów.
+- [ ] Sprawdzić ruch postaci przy dużych opóźnieniach, przechodzenie przez przeszkody oraz zasady przyznawania nagród za faktyczny udział w walce.
 - [x] Ochrona **nowo postawionych bloków** przed niszczeniem przez obcych graczy; nadzór właściciela pokoju i zapis praw po restarcie.
 - [x] Ochrona nowych działek i prawa współbudowniczych, z możliwością cofnięcia dostępu i zapisem praw w bazie.
 - [ ] Migracja/obsługa starszych niezidentyfikowanych budowli, panel uprawnień użytkowników offline i pełny model kont między pokojami.

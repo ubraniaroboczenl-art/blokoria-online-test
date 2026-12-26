@@ -9,6 +9,8 @@ const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
 const recovery=require('./recovery');
 const economy=require('./online-economy.js');
+const limits=require('./reward-limits.js');
+const combat=require('./combat-geometry.js');
 const protection=require('./block-protection.js');
 const plots=require('./plot-claims.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
@@ -24,7 +26,7 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/','/index.html','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/','/index.html','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test'})); }
@@ -346,6 +348,20 @@ wss.on('connection',ws=>{
    if(!((id===0&&old!==0)||(id!==0&&old===0))){send(ws,{type:'block_reject',x,y,z,id:old});return}
    const wasBuilt=protection.everPlaced(ws.room,k);
    const blockOwner=protection.protectedBy(ws.room,k);
+   const mining=id===0&&!wasBuilt;
+   const chest=mining&&old===10;
+   if(chest&&!combat.canOpen(ws.room.world,ws.state,x,y,z)){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'notice',message:'Podejdź bliżej skrzyni i usuń przeszkodę.'});
+    return;
+   }
+   const progress=economy.ensure(ws.profile);
+   const minedReward=mining&&limits.claimCell(progress,'mined',k);
+   if(chest&&!minedReward){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'notice',message:'Dziś masz już skarb z tego miejsca. Skrzynia zostaje dla innych.'});
+    return;
+   }
    ws.room.world[k]=id;
    if(id===0){
     if(wasBuilt){
@@ -353,15 +369,19 @@ wss.on('connection',ws=>{
      // Refund only the original builder; never grant coins/XP.
      if(blockOwner&&blockOwner===ws.guestKey)economy.refundMaterial(ws.profile,old);
      protection.removed(ws.room,k);
-    }else economy.mined(ws.profile,old);
+    }else if(minedReward)economy.mined(ws.profile,old);
+    else send(ws,{type:'notice',message:'Dziś masz już surowiec z tego miejsca.'});
    }else{
     const firstUse=protection.placed(ws.room,k,ws);
-    economy.placed(ws.profile,id,firstUse);
+    const placementReward=firstUse&&limits.claimCell(progress,'placed',k);
+    economy.placed(ws.profile,id,placementReward);
+    if(firstUse&&!placementReward)send(ws,{type:'notice',message:'Blok postawiony. Dzisiejsza nagroda za to miejsce już odebrana.'});
    }
    roomStore.schedule(ws.room);
    send(ws,{type:'block',x,y,z,id});
    broadcast(ws.room,{type:'block',x,y,z,id},ws);
    sendAction(ws,economy.state(ws.profile));
+   if(chest)send(ws,{type:'notice',message:'🎁 Skarb! Zdobywasz monety, XP i kryształy.'});
    return;
   }
  });

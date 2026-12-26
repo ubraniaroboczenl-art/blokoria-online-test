@@ -23,7 +23,16 @@ Wcześniejsze zapisy zachowują swój teren i budowle. Ta zmiana nie sprawdza ws
 - Rozbieranie bloku postawionego przez gracza **nie jest wydobywaniem surowca**: nie daje nagród ani XP.
 - Budowniczy odzyskuje jeden materiał po rozebraniu swojego bloku. Usunięcie go przez administratora pokoju nie daje mu cudzego surowca.
 - Zapisujemy znacznik pozycji również po rozbiórce. Ponowne stawianie bloku w tym samym miejscu nie daje nagród za pierwszy raz ani postępu zadań.
-- Granice: brak globalnych kont, serwerowego sprawdzania kolizji z postacią oraz kompletnego anti-cheat. Nie przedstawiać tego jako odporności na wszystkie oszustwa.
+- Serwer zapisuje dzienne nagrody za wydobycie i budowanie w oddzielnych zbiorach pól wspólnego profilu. Skrzynia zajmuje pole wydobycia. Odrzucone żądania nie zużywają nagrody. Serwer sprawdza też, czy postać jest w zasięgu 3 bloków od skrzyni i czy ma do niej dostęp bez przeszkód.
+- Pole `rewards` w `blokoria_player_progress.progress` zawiera numer dnia UTC, dwie mapy bitowe i terminy kolejnych nagród za walkę. Nie jest wysyłane klientowi. Zmiana dnia czyści mapy przy kolejnej aktywności, a rozpoczęte przerwy w walce biegną dalej.
+- Szyfrowana kopia wspólnego profilu obejmuje limity. Starszy zapis bez tego pola rozpoczyna naliczanie przy kolejnej akcji. Po odtworzeniu kopii obowiązuje stan z chwili eksportu. Nagrody odebrane po eksporcie mogłyby ponownie stać się dostępne.
+- Weryfikacja wspólnych nagród zakłada jeden aktywny proces gry. Kilka niezależnych serwerów wymagałoby synchronizacji przed zatwierdzeniem akcji. Ochrona dotyczy jednej rozpoznanej postaci. Osobne profile mają osobne limity.
+
+## Walka w LAB
+
+Serwer i przeglądarka używają `combat-geometry.js`. Serwer sam sprawdza teren pokoju. Dla ciosu przyjmuje wysokość tułowia nad ziemią i sprawdza przecięcie odcinka z bryłami bloków. Pnie i ściany stanowią przeszkodę, liście są przepuszczalne tak jak przy chodzeniu. Zasięg wynosi 3,25 bloku w PvP, 3,45 przy atakowaniu potwora i 1,55 przy jego kontrataku. Maksymalna różnica wysokości punktów trafienia to 1,5 bloku.
+
+Każda pobliska postać ma własny czas oczekiwania na nagrodę za danego potwora. Zwycięstwo na arenie podczas przerwy nadal powoduje odrodzenie przeciwnika. Nadal brakuje pełnej serwerowej symulacji ruchu, sprawdzania kierunku celowania i oceny udziału każdego gracza w pokonaniu potwora.
 
 ## Kopie zapasowe i odtwarzanie
 
@@ -49,6 +58,8 @@ Według dokumentacji Render płatny PostgreSQL obejmuje **PITR** — możliwoś�
 - https://render.com/articles/how-to-backup-and-restore-postgresql-databases
 
 ## Weryfikacja jakości
+- `npm test` sprawdza m.in. przeszkody, wysokość, dostępność skarbów i potworów, zmianę dnia UTC oraz nagrody za walkę.
+- Test PostgreSQL obejmuje również równoczesne otwieranie skarbu w dwóch pokojach, przeniesienie limitów po restarcie i drugie urządzenie. Test kopii porównuje profile wraz z limitami po odtworzeniu.
 - `node block-protection-test.mjs`: reguły własności i trwałe znaczniki.
 - `node postgres-persistence-test.mjs` w GitHub Actions: odtworzenie pokoju po restarcie oraz odmowa niszczenia obcych bloków i ponownego naliczania nagród.
 - `node live-persistence-test.mjs verify 72DE0A`: kontrola publicznego Render i wcześniejszego testowego świata.

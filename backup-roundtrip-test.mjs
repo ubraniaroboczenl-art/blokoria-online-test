@@ -36,6 +36,7 @@ try{
  await src.connect();await target.connect();
  const playerSql='SELECT principal_key,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key';
  const playersBefore=await query(src,playerSql);
+ assert.ok(playersBefore.some(p=>p.progress.rewards&&Object.keys(p.progress.rewards.mined).length),'Backup includes daily claims');
  assert.ok(playersBefore.some(p=>p.revision>0),'Backup includes earned balances');
  assert.ok(playersBefore.some(p=>Object.keys(p.legacy).length===2),'Backup includes original balances');
  const roomsBefore=await query(src,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');

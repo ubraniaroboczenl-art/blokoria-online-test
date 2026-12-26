@@ -142,6 +142,49 @@ async function testSharedProgress(){
    assert.equal(progress.xp,107);
   }
   console.log('PASS concurrent last-item spend, live mission updates, separate worlds and no reimport on restart');
+
+  // Building in the second room still uses a material, but earns no second bonus.
+  const builder=after[outcomes.indexOf('block_reject')].peer;
+  for(const id of [4,0]){
+   builder.send({type:'block',x:21,y:4,z:20,id});
+   await builder.until('block',m=>m.x===21&&m.id===id);
+   for(const {peer,progress} of after){
+    const expected=structuredClone(progress);
+    if(id)expected.inv[4]--;
+    assert.deepEqual(await peer.until('adv_progress'),expected);
+   }
+  }
+  console.log('PASS same cell in another room after restart costs one material and refunds once without bonus');
+
+  const chest={type:'block',x:23,y:4,z:23,id:0};
+  const move={type:'player',x:22.5,y:5.62,z:22.5,yaw:0};
+  builder.send(chest);
+  await builder.until('block_reject',m=>m.x===23&&m.id===10);
+  for(const {peer} of after){peer.send(move);peer.send(chest)}
+  const opened=await Promise.all(after.map(async({peer,progress})=>{
+   const won=await peer.until('adv_progress');
+   assert.equal(won.coins,progress.coins+35);
+   assert.equal(won.xp,progress.xp+18);
+   assert.equal(won.inv[6],progress.inv[6]+2);
+   assert.equal(won.stats.treasures,1);
+   assert.ok(!('rewards' in won));
+   peer.send({type:'adv_progress_request'});
+   assert.deepEqual(await peer.until('adv_progress'),won);
+   const actions=peer.queue.filter(m=>m.x===23&&['block','block_reject'].includes(m.type));
+   assert.equal(actions.length,1);
+   return actions[0].type;
+  }));
+  assert.deepEqual([...opened].sort(),['block','block_reject']);
+  const visitor=await Client.connect();
+  peers.push(visitor);
+  visitor.send({type:'join',nick:'Guest',code:codes[opened.indexOf('block_reject')],guestToken:randomBytes(32).toString('hex')});
+  const leftover=Buffer.from((await visitor.until('welcome')).world,'base64');
+  assert.equal(leftover[terrain.index(23,4,23)],10);
+  await visitor.until('adv_progress');
+  visitor.send(move);
+  visitor.send(chest);
+  assert.equal((await visitor.until('adv_progress')).coins,60);
+  console.log('PASS simultaneous chest requests pay once, a distant request cannot consume the prize and another player can open the leftover chest');
  }finally{
   for(const peer of peers)peer.close();
   await db.end();
@@ -442,6 +485,11 @@ try{
   assert.deepEqual(await secondRoom.until('adv_progress'),originalEconomy);
   assert.deepEqual(await j.until('adv_progress'),originalEconomy);
   secondRoom.send({type:'block',x:20,y:3,z:20,id:0});
+  assert.deepEqual(await secondRoom.until('adv_progress'),originalEconomy);
+  assert.deepEqual(await j.until('adv_progress'),originalEconomy);
+  await secondRoom.until('block',m=>m.x===20&&m.id===0);
+  console.log('PASS same natural block on a linked device in a different room gives no duplicate material, mission, XP or coins');
+  secondRoom.send({type:'block',x:19,y:3,z:20,id:0});
   const sharedAfterMine=await secondRoom.until('adv_progress');
   assert.equal(sharedAfterMine.stats.mined,originalEconomy.stats.mined+1);
   assert.deepEqual(await j.until('adv_progress'),sharedAfterMine);

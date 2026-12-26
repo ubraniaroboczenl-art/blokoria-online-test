@@ -1,4 +1,5 @@
 'use strict';
+const limits=require('./reward-limits.js');
 // BLOKORIA 2.0 LAB: online currency/XP/inventory is server-authoritative.
 // Never accept coins, XP or inventory balances from WebSocket clients.
 const START_INV=Object.freeze({2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0});
@@ -20,6 +21,8 @@ function sanitizeProgress(raw){
  for(const id of Object.keys(START_INV))base.inv[id]=count(raw.inv?.[id],10000);
  for(const k of STAT_KEYS)base.stats[k]=count(raw.stats?.[k]);
  base.questStep=count(raw.questStep,TASKS.length);
+ const rewards=limits.sanitize(raw.rewards);
+ if(rewards)base.rewards=rewards;
  return base;
 }
 function ensure(profile){return profile.progress||(profile.progress=freshProgress())}
@@ -83,10 +86,10 @@ function craft(profile,recipe){
  }else return false;
  advance(p);return true;
 }
-function battleReward(profile,coins,xp){
+function battleReward(profile,coins,xp,isMonster=true){
  const p=ensure(profile);
  increase(p,coins,xp);
- p.stats.defeated++;
+ if(isMonster)p.stats.defeated++;
  advance(p);
  return p;
 }

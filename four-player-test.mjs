@@ -51,8 +51,8 @@ try{
  console.log('PASS four-player team sync');
  a.send({type:'adv_portal',where:'las'});b.send({type:'adv_portal',where:'las'});
  await a.until('teleported',m=>m.x===9.5);await b.until('teleported',m=>m.x===9.5);
- a.send({type:'player',x:10.5,y:6.62,z:15.5,yaw:0});
- b.send({type:'player',x:10.8,y:6.62,z:15.8,yaw:0});
+ a.send({type:'player',x:10.5,y:4.62,z:15.5,yaw:0});
+ b.send({type:'player',x:10.8,y:4.62,z:15.8,yaw:0});
  await delay(300);
  a.send({type:'adv_mob_attack',id:'mob0'});
  await a.until('adv_state',s=>s.monsters.some(m=>m.id==='mob0'&&m.hp===2));

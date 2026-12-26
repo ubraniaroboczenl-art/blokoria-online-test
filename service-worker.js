@@ -1,5 +1,5 @@
-const CACHE_NAME = 'blokoria-pwa-v2-0-lab-progress';
-const ASSETS = ['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png'];
+const CACHE_NAME = 'blokoria-pwa-v2-0-lab-rewards-1';
+const ASSETS = ['./','./index.html','./combat-geometry.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

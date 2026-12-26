@@ -2,7 +2,9 @@
 // BLOKORIA 2.0 LAB — wspólna logika przygody. Wszystkie obrażenia i punkty walki
 // są liczone na serwerze. To wersja testowa, nie system kont ani płatności.
 const economy=require('./online-economy.js');
-const N = 40, Y = 19;
+const limits=require('./reward-limits.js');
+const combat=require('./combat-geometry.js');
+const N = 40, Y = 19, PVP_RESPAWN_MS = 12000;
 const CAMP = {x: 20.5, z: 20.5, radius: 6.25};
 const ARENA = {x: 34, z: 34, radius: 5.3};
 const PORTALS = Object.freeze({
@@ -64,8 +66,8 @@ function teleport(ws,send,portal){
   ws.profile.shieldUntil=Date.now()+3500;
   send(ws,{type:'teleported',x:portal.x,z:portal.z,message:'✨ Portal: '+portal.label});
 }
-function reward(ws,send,coins,xp,message){
- economy.battleReward(ws.profile,coins,xp);
+function reward(ws,send,coins,xp,message,isMonster=true){
+ economy.battleReward(ws.profile,coins,xp,isMonster);
  send(ws,economy.state(ws.profile));
  send(ws,{type:'adv_reward',coins,xp,message});
 }
@@ -77,12 +79,18 @@ function mobAttack(ws,m,send){
   if(!enemy||near(ws.state,enemy)>3.45){sendNotice(ws,send,'Podejdź bliżej potwora');return true}
   // W obozie nie można strzelać zza tarczy bezpieczeństwa.
   if(inCamp(ws.state)){sendNotice(ws,send,'Najpierw wyjdź z bezpiecznego obozu');return true}
+  if(inArena(ws.state)){sendNotice(ws,send,'Wyjdź z areny, żeby walczyć z potworami');return true}
+  if(!combat.canHit(ws.room.world,ws.state,enemy,'mob')){sendNotice(ws,send,'Podejdź bliżej potwora i omiń przeszkodę');return true}
   const power=1;enemy.hp=Math.max(0,enemy.hp-power);
   for(const other of ws.room.members)send(other,{type:'adv_event',kind:'hit',x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
     for(const member of ws.room.members)if(near(member.state,enemy)<10){
       const p=member.profile;if(!p)continue;
+      if(!limits.claimFight(economy.ensure(p),enemy.id,now,enemy.respawnAt-now)){
+        sendNotice(member,send,'Nagroda za tego potwora wróci po jego odrodzeniu');
+        continue;
+      }
       p.mobKills++;p.score+=enemy.kind==='boss'?50:10;
       reward(member,send,enemy.kind==='boss'?40:12,enemy.kind==='boss'?28:9,'🏆 '+(enemy.kind==='boss'?'Pokonano bossa!':'Pokonano potwora!'));
     }
@@ -99,13 +107,17 @@ function pvpAttack(ws,m,send){
   const q=other.profile;
   if(p.team!=='none'&&p.team===q.team){sendNotice(ws,send,'Nie możesz atakować członka swojej drużyny');return true}
   if(now<p.shieldUntil||now<q.shieldUntil){sendNotice(ws,send,'Chwilowa ochrona po teleportacji');return true}
+  if(!combat.canHit(ws.room.world,ws.state,other.state,'pvp')){sendNotice(ws,send,'Podejdź bliżej przeciwnika i omiń przeszkodę');return true}
   q.hp=Math.max(0,q.hp-1);
   sendNotice(other,send,'❤️ Otrzymano cios PvP: '+q.hp+'/'+q.maxHp+' serc');
   for(const w of ws.room.members)send(w,{type:'adv_event',kind:'pvp',x:other.state.x,z:other.state.z,who:ws.nick,target:other.nick});
   if(q.hp===0){
-    p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!');
+    if(limits.claimFight(economy.ensure(p),'pvp',now,PVP_RESPAWN_MS)){
+      p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!',false);
+    }else sendNotice(ws,send,'Pojedynek wygrany. Kolejna nagroda po przerwie.');
+
     q.hp=q.maxHp;teleport(other,send,PORTALS.oboz);
-    q.shieldUntil=now+12000;sendNotice(other,send,'❤️ Odrodzenie po pojedynku');
+    q.shieldUntil=now+PVP_RESPAWN_MS;sendNotice(other,send,'❤️ Odrodzenie po pojedynku');
   }
   update(ws.room,send);return true;
 }
@@ -171,7 +183,8 @@ function tick(room,deltaMs,send){
       e.x+=(e.homeX-e.x)*Math.min(1,dt*.35);
       e.z+=(e.homeZ-e.z)*Math.min(1,dt*.35);
     }
-    if(target&&!inArena(target.state)&&near(e,target.state)<1.55&&now-e.lastStrikeAt>2400&&now>=target.profile.shieldUntil){
+    if(target&&!inArena(target.state)&&near(e,target.state)<1.55&&now-e.lastStrikeAt>2400&&now>=target.profile.shieldUntil
+      &&combat.canHit(room.world,target.state,e,'incoming')){
       e.lastStrikeAt=now;
       target.profile.hp=Math.max(0,target.profile.hp-1);
       send(target, {type:'adv_event',kind:'hurt',x:e.x,z:e.z,monster:e.kind,who:e.kind});
