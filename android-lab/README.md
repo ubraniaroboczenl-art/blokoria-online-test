@@ -27,18 +27,22 @@ Do aktualizacji na telefonie zachowaj prywatny katalog klucza testowego (domyśl
 
 Automatyzacja w [GitHub Actions](../.github/workflows/android-lab.yml) uruchamia Androida 15, instaluje grę, wyłącza transmisję danych i Wi-Fi, otwiera świat 3D, sprawdza zapis, ponownie uruchamia aplikację, łączy się z pokojem kontrolnym LAB i sprawdza wznowienie sesji. Korzysta wyłącznie z profilu technicznego testu publicznego. Od wersji 2 aplikacja korzysta w teście z pakietów instalacyjnych wygenerowanych z AAB. Próby na fizycznych urządzeniach i uruchomienie testu zamkniętego w Google Play pozostają osobnymi etapami.
 
+## Serce BLOKORII
+
+W LAB 12 utwórz pokój online, wybierz „Przygody” i „Serce BLOKORII”. [Opis obrony i portalu](../SERCE-BLOKORII.md). Wersje 1–11 mogą nadal korzystać z pokoju, lecz nie mają przycisków run.
+
 ## Pakiet AAB
 
-Wersja `2.0-lab.11` ma numer 11 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
+Wersja `2.0-lab.12` ma numer 12 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
 
 1. Ustaw `BLOKORIA_UPLOAD_KEYS` na bezwzględną ścieżkę prywatnego katalogu poza repozytorium. Tylko przy pierwszej konfiguracji utwórz nowy katalog poleceniem `bash android-lab/init-upload.sh`. Nie zastępuj istniejącego klucza. Zachowaj niezależną zabezpieczoną kopię klucza i osobno hasła. Do udostępnienia służy wyłącznie publiczny certyfikat `upload.pem`.
 2. Uruchom `bash android-lab/bundle.sh` z głównego katalogu repozytorium. Oprócz narzędzi do APK potrzebne są curl, unzip i sha256sum. Skrypt pobiera narzędzie bundletool 1.18.3 z wydania Google, weryfikuje sumę SHA-256 i podpisuje AAB kluczem przesyłania. Opcjonalnie `BUNDLETOOL_JAR` wskazuje lokalną kopię tego samego narzędzia.
 3. Wyniki w `android-lab/out` obejmują AAB, jego sumę kontrolną, publiczny certyfikat i zestaw APKS do testów. Instalacje poza sklepem używają klucza testowego. W GitHub Actions oba klucze są tworzone tylko na czas zadania. Prywatne dane podpisu lokalnego pozostają poza GitHubem.
 4. Przed kolejnym wydaniem zwiększ numer wersji w manifeście aplikacji. Przed pierwszym przesłaniem potwierdź docelowy identyfikator produktu, konto deweloperskie i konfigurację Play App Signing. Ten proces nie wysyła aplikacji do sklepu ani nie rozpoczyna testów zamkniętych.
 
-## Aktualizacja z LAB 10
+## Aktualizacja z LAB 11
 
-Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 11 na wersji 10 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
+Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 12 na wersji 11 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
 
 „Zapisy solo i kopia” pokazuje bieżący stan i jedną lokalną kopię. Gra może ją odświeżyć przy zapisie po trzech minutach oraz po imporcie. Przywracanie zamienia stany po potwierdzeniu. Gdy odczyt obu zapisów się nie uda, gra zatrzymuje automatyczne zapisywanie. Przeniesienie postaci online nie przenosi zapisu solo. Usunięcie danych aplikacji może skasować oba zapisy.
 

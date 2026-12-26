@@ -151,8 +151,10 @@ function handle(ws,m,send,broadcast){
     broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
   }
   if(m.type==='adv_portal'){
-    if(typeof m.where!=='string'||!Object.hasOwn(PORTALS,m.where))return true;
-    const dest=PORTALS[m.where];
+    const valley=m.where==='dolina';
+    if(valley&&ws.room.heartAwake!==true){sendNotice(ws,send,'Obrońcie Serce BLOKORII w obozie');return true}
+    if(!valley&&(typeof m.where!=='string'||!Object.hasOwn(PORTALS,m.where)))return true;
+    const dest=valley?{x:17.5,z:36.5,label:'Kryształowa Dolina'}:PORTALS[m.where];
     if(Date.now()-(ws.lastTeleportAt||0)<5000){sendNotice(ws,send,'⚡ Poczekaj 5 sekund na kolejny portal');return true}
     teleport(ws,send,dest,m.where);broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
   }

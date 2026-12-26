@@ -274,6 +274,41 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 @media(max-height:440px){.entryPath{display:none}.entryTime{padding:5px 12px}#entryCancel{margin-top:8px}#entryTitle{margin:4px 0}#entryDetail{margin:8px 0}}
 #checkingRoom:not([hidden]){position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#06121b98;padding:16px}
 #checkingRoom span{padding:16px 21px;background:#10293b;color:#ffe5a7;border:1px solid #78acb3;border-radius:16px;font-weight:700;box-shadow:0 12px 32px #0005;text-align:center}
+#heartLink{display:flex;width:100%;margin:12px 0 8px;align-items:center;text-align:left;gap:12px;padding:12px 16px;border:1px solid #65ffde88;border-radius:14px;background:linear-gradient(110deg,#124d56,#272550);font-weight:850;font-size:16px}
+#heartLink span{flex:1}#heartLink small{display:block;color:#a6f4ea;font-size:12px;margin-top:3px}
+#panel:has(#heartCard){padding:0;max-width:418px;background:#0e1a31;border-color:#76cfde55}
+#heartCard{--rune:#94f9eb;overflow:hidden}
+#heartCard header{padding:18px 8px 0;background:#19173c}
+#heartCard h2{color:#fff2d6;margin:3px 0 0;font-size:26px;letter-spacing:-.7px}
+#heartCard header small{font-size:10px;font-weight:800;letter-spacing:2.2px;color:#b8aeff}
+#heartStage{width:100%;display:block}
+#heartContent{padding:0 18px 16px}
+#heartStats{display:flex;justify-content:space-between;font-size:13px;font-weight:750;color:#8effeb}
+#heartShield{color:#ffdc94}
+#heartBar{display:flex;gap:4px;margin:9px 0 14px}
+#heartBar i{flex:1;background:#273957;border-radius:3px;height:7px}
+#heartBar i.on{background:#75f5d2;box-shadow:0 0 9px #67fbe574}
+#heartBar i:nth-child(3n+1):not(:first-child){margin-left:5px}
+#heartTitle{font-size:19px;color:#ffdf92;font-weight:850}
+#heartCard p{color:#c4d6eb;line-height:1.45;font-size:14px;margin:6px auto 10px;max-width:340px}
+#heartCard button{width:100%;margin:5px auto;padding:12px 8px}
+#heartCard button[hidden],#heartRunes[hidden],#heartTimer[hidden]{display:none}
+#heartRunes{display:flex;gap:9px}
+#heartRunes button{border:1px solid #465477;border-radius:14px;background:#1a2a47;font-size:13px;font-weight:750;color:#dee8ff;touch-action:manipulation}
+#heartRunes svg{margin:0 auto 6px;display:block;width:34px;height:34px}
+#heartRunes button.ready{border:2px solid var(--rune);background:#263458;box-shadow:0 0 13px #72ede32e}
+#heartRunes button:disabled{opacity:.55}
+#heartRunes button:active:not(:disabled){transform:translateY(3px)}
+#heartTimer{height:5px;border-radius:5px;background:#283954;overflow:hidden;margin:12px 0 8px}
+#heartTime{height:100%;transform-origin:left;background:var(--rune)}
+#heartCard #heartBack{font-size:13px;background:none;border:0;color:#abc6e5;padding:7px}
+#heartCard #heartPortal{background:#12414d;color:#afffec}
+@keyframes liftGem{50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:no-preference){#heartGem{animation:liftGem 3s ease-in-out infinite}#heartMist{animation:liftGem 2.2s ease-in-out -.8s infinite}}
+@media(max-height:640px){#heartStage{height:120px}#heartCard header{padding-top:7px}#heartCard p{font-size:12px}#heartContent{padding-bottom:6px}}
+@media(max-height:460px) and (min-width:520px){#panel:has(#heartCard){max-width:710px}#heartCard{display:grid;grid-template-columns:37% 63%;align-items:center}#heartStage{height:auto}#heartCard header{background:none}#heartContent{padding-top:12px}#heartCard h2{font-size:18px}#heartCard button{padding:7px}#heartRunes svg{height:27px}}
+
+#heartLink[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -325,7 +360,7 @@ const adventure={monsters:[],profiles:new Map(),weather:'☀️ Pogodnie',worldC
 let plotState=null; // Only server-prepared public plot metadata; no guest tokens.
 function ownProfile(){return adventure.profiles.get(online.id)}
 function isArena(x=player.x,z=player.z){const a=adventure.arena;return Math.hypot(x-a.x,z-a.z)<a.radius}
-function biome(x=player.x,z=player.z){return z<9?'🏜️ Pustynia':x<13?'🌲 Szmaragdowy Las':x>29&&z>27?'⚔️ Arena i Rubieże':'🌄 Zielona Kraina'}
+function biome(x=player.x,z=player.z){return online.active&&online.heart?.unlocked&&Math.hypot(x-17.5,z-34.5)<5?'💎 Kryształowa Dolina':z<9?'🏜️ Pustynia':x<13?'🌲 Szmaragdowy Las':x>29&&z>27?'⚔️ Arena i Rubieże':'🌄 Zielona Kraina'}
 function safeHTML(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function applyPeerProfile(p){
  const profile=adventure.profiles.get(p.id);
@@ -534,13 +569,116 @@ function updateMission(){
  const html=`<div class="mission-phase"><span>${status}</span><span>Uczestnicy · ${m.helpers}${m.helpers<2?'/2':' ✓'}</span></div>${rows}<p>${tip}</p><div class="mission-bonus"><span>${paid?'✓ Premia odebrana':'Premia za udział'}</span><b>🪙 ${m.bonus.coins} monet · ⭐ ${m.bonus.xp} XP</b></div><small>Premia automatyczna, raz na postać we wszystkich pokojach. Potrzeba udziału co najmniej dwóch osób.</small>`;
  if(html!==el.missionHtml){el.innerHTML=html;el.missionHtml=html}
 }
+const runeNames=['Fala','Iskra','Liść'],runeColors=['#69e7ff','#ffc864','#95f2ab'];
+function runeIcon(i){
+ const path=['M3 19Q9 21 15 13T29 8Q28 15 22 17T19 23Q12 30 3 19M5 12Q8 5 18 5L12 12Z',
+ 'M19 1L4 18H14L11 31L28 12H18Z',
+ 'M27 3Q0 3 6 24L20 12L9 27Q30 30 27 3'][i];
+ return '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="'+runeColors[i]+'" d="'+path+'"/></svg>';
+}
+function heartScene(){
+ return `<svg id="heartStage" viewBox="0 0 400 205" aria-hidden="true">
+ <defs>
+ <linearGradient id="hSky" x2="0" y2="1"><stop stop-color="#19173c"/><stop offset=".62" stop-color="#62458c"/><stop offset="1" stop-color="#0e1a31"/></linearGradient>
+ <radialGradient id="hAura"><stop stop-color="#9afff7" stop-opacity=".85"/><stop offset="1" stop-color="#44f6ea" stop-opacity="0"/></radialGradient>
+ <linearGradient id="hCape" x2="0" y2="1"><stop stop-color="#bd8dec"/><stop offset=".5" stop-color="#684694"/><stop offset="1" stop-color="#432f73" stop-opacity="0"/></linearGradient>
+ <g id="hSpike"><path fill="#40c9db" d="M0 0L-10-47L0-69L13-48L8 0Z"/><path fill="#9bffff" d="M0 0L-10-47L0-69L4-46Z"/><path fill="#186b9b" d="M4-46L13-48L8 0H0Z"/></g>
+ </defs>
+ <path fill="url(#hSky)" d="M0 0H400V205H0Z"/>
+ <path fill="#784caa" opacity=".55" d="M0 64L33 109L62 65L91 110L148 72L175 135L252 85L269 118L321 51L377 107L400 75V190H0Z"/>
+ <path fill="#302b60" d="M0 71L45 133L81 105L105 134L134 114L199 162L254 119L300 145L343 97L368 115L400 72V200H0Z"/>
+ <g fill="#e1dcff">${Array.from({length:34},(_,i)=>'<circle cx="'+(i*137%397)+'" cy="'+(8+i*31%96)+'" r="'+(.6+i%3*.35)+'"/>').join('')}</g>
+ <circle cx="200" cy="99" r="94" fill="url(#hAura)"/>
+ <g id="heartMist" transform="translate(0 0)">
+ <path fill="url(#hCape)" d="M249 143Q277 108 267 67L254 37L284 51L305 16L329 47L365 29L351 62Q347 100 387 134L340 118L353 144L309 116L284 139L288 108Z"/>
+ <path fill="#191636" d="M270 58L289 60L305 40L323 60L348 50L331 83L309 96L285 86Z"/>
+ <path fill="#ffb5d7" d="M284 65L302 72L298 77L288 74ZM315 72L334 62L328 74L318 77Z"/>
+ <path fill="#dfa9ff" d="M305 13L299 27L305 36L311 26ZM366 44L363 61L372 50ZM257 57L259 74L249 66Z"/>
+ </g>
+ <path fill="#11213b" d="M0 126L31 144L57 135L99 163L160 172H253L327 154L372 122L400 143V205H0Z"/>
+ <g><use href="#hSpike" transform="translate(38 164) rotate(-17) scale(.8)"/><use href="#hSpike" transform="translate(49 168) rotate(12) scale(1.2)"/><use href="#hSpike" transform="translate(74 174) rotate(29) scale(.62)"/><use href="#hSpike" transform="translate(364 170) rotate(14) scale(.75)"/><use href="#hSpike" transform="translate(352 170) rotate(-10) scale(.45)"/></g>
+ <path fill="#0e1a31" d="M0 162L95 175L134 171L315 177L400 157V205H0Z"/>
+ <path fill="#28455c" stroke="#7193ac" d="M123 166L155 153H245L277 166L253 183H150Z"/>
+ <path fill="#12394b" stroke="#72e1db" stroke-width="2" d="M135 156L169 144H232L265 156L241 169H160Z"/>
+ <ellipse cx="200" cy="154" rx="45" ry="7" fill="#6ffff0" opacity=".55"/>
+ <g id="heartGem">
+ <ellipse cx="200" cy="91" rx="68" ry="26" fill="none" stroke="#ffd28d" stroke-width="2" transform="rotate(-24 200 91)"/>
+ <path fill="#2ddbcc" stroke="#b6ffff" stroke-width="2" d="M200 25L234 73L225 112L200 143L174 111L165 73Z"/>
+ <path fill="#adffef" d="M200 25L165 73L191 66Z"/><path fill="#51fff0" d="M200 25L191 66L218 81Z"/>
+ <path fill="#1296ba" d="M200 25L218 81L234 73L221 111L200 143L208 107L191 66Z"/>
+ <path fill="#077b9b" d="M165 73L191 66L181 106L200 143L174 111Z"/>
+ <path fill="#f2ffff" d="M191 66L209 91L200 117L184 94Z"/>
+ <path fill="none" stroke="#ffe0a2" stroke-width="2" d="M138 119Q164 143 232 89T257 65"/>
+ <path fill="#ffda87" d="M136 77L129 88L136 99L143 88ZM236 30L241 40L236 48L231 40ZM258 111L264 122L258 130L252 122Z"/>
+ </g><g id="heartSign" transform="translate(290 95)"></g>
+ </svg>`;
+}
+function heartMenu(){
+ if(!online.active||!online.heart)return;
+ open(`<section id="heartCard"><header><small>WYPRAWA · 02</small><h2>Serce BLOKORII</h2>${heartScene()}</header>
+ <div id="heartContent"><div id="heartStats"><span id="heartLight"></span><span id="heartShield"></span></div>
+ <div id="heartBar">${'<i></i>'.repeat(9)}</div><div aria-live="polite"><div id="heartTitle"></div><p id="heartNote"></p></div>
+ <div id="heartTimer" hidden><div id="heartTime"></div></div><div id="heartRunes" hidden>${runeNames.map((name,i)=>'<button data-rune="'+i+'">'+runeIcon(i)+name+'</button>').join('')}</div>
+ <button class="primary" id="heartStart">Rozpocznij obronę</button>
+ <button class="secondary" id="heartPortal" hidden>Portal do Kryształowej Doliny</button>
+ <button id="heartBack">Wróć do gry</button></div></section>`);
+ $('#heartBack').onclick=close;
+ $('#heartStart').onclick=()=>{
+  if(!inSafeCamp())emitOnline({type:'teleport_camp'});
+  else emitOnline({type:'heart_start'});
+ };
+ $('#heartPortal').onclick=()=>emitOnline({type:'adv_portal',where:'dolina'});
+ for(const btn of panel.querySelectorAll('[data-rune]'))btn.onclick=()=>{
+  const h=online.heart;
+  if(h?.phase==='playing'&&performance.now()>=h.opens)emitOnline({type:'heart_hit',beat:h.beat,rune:Number(btn.dataset.rune)});
+ };
+ updateHeart();
+}
+function updateHeart(){
+ const h=online.heart,link=$('#heartLink');
+ if(link&&h){
+  link.hidden=false;
+  link.querySelector('small').textContent=h.phase==='playing'?'Obrona trwa · '+h.light+'/9':h.unlocked?'Portal do Kryształowej Doliny':'Obroń kryształ przed Mgłowcem';
+ }
+ const card=$('#heartCard');
+ if(!h||!card||overlay.hidden)return;
+ const camp=inSafeCamp(),won=h.phase==='won',lost=h.phase==='lost',live=h.phase==='playing';
+ const playing=camp&&live;
+ $('#heartLight').textContent='Światło '+h.light+' / 9';
+ $('#heartShield').textContent='Osłona '+h.shield+' / 4';
+ card.querySelectorAll('#heartBar i').forEach((el,i)=>el.classList.toggle('on',i<h.light));
+ $('#heartMist').style.opacity=won?0:1;
+ $('#heartTitle').textContent=!camp?'Wróć do obozu':won?'Serce rozbłysło!':lost?'Mgła otuliła kryształ':playing?'Fala '+(1+Math.floor(h.light/3))+' z 3':'Nadciąga Mgłowiec';
+ $('#heartNote').textContent=!camp?'Obrona jest dostępna w bezpiecznym obozie.':won?'Dolina jest otwarta dla całego pokoju. Wspólne odbicia: '+h.links+'.':lost?'Spróbujcie ponownie. Nie tracicie monet ani materiałów.':playing?'Dotknij runy ze znaku Mgłowca.':'Odbij 9 ataków, dotykając wskazanych run. Graj sam lub na zmianę z innymi, aby odnowić osłonę.';
+ $('#heartStart').hidden=playing;
+ $('#heartStart').textContent=!camp?'Przenieś do obozu':lost||won?'Zagraj ponownie':'Rozpocznij obronę';
+ $('#heartPortal').hidden=!h.unlocked;
+ $('#heartRunes').hidden=$('#heartTimer').hidden=!playing;
+ $('#heartSign').innerHTML=playing?runeIcon(h.rune):'';
+ card.style.setProperty('--rune',runeColors[h.rune]||'#98ffef');
+ if(playing)heartClock();
+}
+function heartClock(){
+ const h=online.heart;
+ if(!online.active||h?.phase!=='playing'||overlay.hidden||!$('#heartCard')||$('#heartRunes').hidden)return;
+ const t=performance.now(),ready=t>=h.opens&&t<h.ends&&t>=(h.missed||0);
+ $('#heartTime').style.transform='scaleX('+clamp((h.ends-t)/h.duration,0,1)+')';
+ for(const b of panel.querySelectorAll('[data-rune]')){
+  b.disabled=!ready;
+  b.classList.toggle('ready',ready&&Number(b.dataset.rune)===h.rune);
+ }
+ const putText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ putText($('#heartNote'),ready?'Odbij atak · '+runeNames[h.rune]:t<(h.missed||0)?'Inna runa! Spróbuj jeszcze raz.':t<h.opens?'Przygotuj się…':'Czekaj na sygnał…');
+}
+
 function adventureMenu(){
  const profile=ownProfile(),roster=[...adventure.profiles.values()];
  const team=profile?.team||'none',pet=profile?.pet||'none';
  const people=online.active?roster.map(p=>`<div class="adventure-row"><span>${safeHTML(p.nick)} · ${p.team==='red'?'🔴':p.team==='blue'?'🔵':'⚪'} · ⭐${p.score} · PvP ${p.pvpKills}</span>${p.id!==online.id?`<button data-gift="${safeHTML(p.id)}">🎁 +1</button>`:''}</div>`).join(''):'<p>Uruchom pokój online, aby walczyć wspólnie, wybrać drużynę i podarować gwiazdkę znajomemu.</p>';
  const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(creatureNames[m.kind]||m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:'odradza się'}`).join(' · '):'Strażnicy lokalni';
- open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, ma zaliczony udział. Nagroda kosztuje 5 energii.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
+ open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="heartLink" hidden><svg width="30" height="40" viewBox="0 0 30 40"><path fill="#96fff2" d="M15 0L30 15L15 40L0 15Z"/><path fill="#24dac7" d="M15 0L22 18L15 40L10 15Z"/><path fill="#328cb6" d="M22 18L30 15L15 40Z"/></svg><span>Serce BLOKORII<small></small></span>›</button><button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, ma zaliczony udział. Nagroda kosztuje 5 energii.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
  $('#adventureBack').onclick=close;
+ if($('#heartLink')){$('#heartLink').onclick=heartMenu;updateHeart()}
  if($('#missionLink')){$('#missionLink').onclick=missionMenu;updateMission()}
  $('#managePlots').onclick=openPlotsMenu;
  if(online.active){
@@ -1293,7 +1431,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   if(!resuming){
@@ -1316,7 +1454,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'welcome':{
    if(resuming&&(m.code!==code||m.resumeTag!==reconnect.tag)){failed(4001);return}
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
-   if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
+   if(mode==='create'){openedChests=[];player.yaw=1.107;player.pitch=.195}
    if(!resuming)setGuide('auto');
    reconnect.tag=m.resumeTag;
    online.safety=m.safety===true;online.liveSafety=m.liveSafety===true;online.limited=false;online.blocked=[];online.decisions=[];
@@ -1329,7 +1467,7 @@ function startRoomSocket(mode,nick,code,resuming){
     online.wasOnline=true;
    }
    gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
-   online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.eraseAvailable=m.eraseAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   online.active=true;online.heart=null;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.eraseAvailable=m.eraseAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
@@ -1348,6 +1486,16 @@ function startRoomSocket(mode,nick,code,resuming){
    $('#copyDeviceCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')});else{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')}};
    break;
   }
+  case 'heart_state':{
+   if(!online.active)break;
+   const now=performance.now(),previous=online.heart;
+   online.heart={...m,opens:now+m.wait,ends:now+m.left};
+   if(m.phase==='playing'&&previous?.phase!=='playing'&&overlay.hidden)toast('Serce w niebezpieczeństwie! Otwórz Przygody.');
+   if(m.phase==='won'&&previous?.phase==='playing'&&overlay.hidden)toast('Serce ocalone! Nowy portal w Przygodach.');
+   updateHeart();break}
+  case 'heart_miss':
+   if(online.heart&&online.heart.beat===m.beat)online.heart.missed=performance.now()+400;
+   break;
   case 'mission_state':{
    if(!online.active)break;
    online.mission=m;updateMission();
@@ -1421,10 +1569,11 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'teleported':{
    if(!Number.isFinite(m.x)||!Number.isFinite(m.z))break;
    online.focusUntil=0;guide.next=0;
+   if(m.portal==='dolina'){player.yaw=0;player.pitch=.095;setGuide('off');if(!overlay.hidden&&$('#heartCard'))close()}
    if(m.portal==='las'&&guide.mode==='auto'&&huntOpen())setGuide('on');
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
-   sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
+   updateHeart();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
   case 'notice':toast(m.message||'Wiadomość serwera');break;
   case 'left':if(online.peers.delete(m.id)){
    adventure.profiles.delete(m.id);
@@ -1545,7 +1694,58 @@ function drawPet(v,x,y,z,pet){
  drawCube(v,x-.1,y+.52,z-.24,.08,.17,.08,col);drawCube(v,x+.1,y+.52,z-.24,.08,.17,.08,col);
  if(pet==='dragon')drawCube(v,x,y+.15,z+.3,.09,.16,.4,[.48,.76,.92]);
 }
-function dynamicGeometry(){const v=[];for(const e of (online.active?adventure.monsters:enemies)){if(e.dead||e.hp<=0)continue;let y=surface(e.x,e.z);let bob=Math.sin(gameTime*3+(e.phase||0))*.08;drawCube(v,e.x,y+bob,e.z,e.kind==='boss'?1.2:.65,e.kind==='boss'?1.4:.58,e.kind==='boss'?1.2:.65,e.kind==='boss'?[.79,.27,.54]:e.kind==='golem'?[.49,.53,.74]:[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28])}
+// Faceted, decorative crystals float above the terrain and never replace blocks.
+function drawHeartWorld(v){
+ const h=online.heart;
+ if(!online.active||!h)return;
+ const t=gameTime;
+ function shard(x,y,z,r,angle,gold=false){
+  const high=gold?[1,.97,.65]:[.8,1,1],pale=gold?[1,.74,.27]:[.18,.99,.9];
+  const low=gold?[.85,.37,.11]:[.06,.39,.69],deep=gold?[.61,.28,.05]:[.12,.15,.46];
+  function vertex(i,k,c){
+   const a=angle+i*Math.PI/3;
+   v.push(x+Math.cos(a)*r*(k===1?1:.77),y+(k===1?.38:-.78)*r,z+Math.sin(a)*r*(k===1?1:.77),...c);
+  }
+  for(let i=0;i<6;i++){
+   const j=i+1,c=i%2?pale:high,d=i%3?low:pale;
+   v.push(x,y+2*r,z,...high);vertex(i,1,c);vertex(j,1,c);
+   vertex(i,1,c);vertex(j,1,c);vertex(i,0,d);
+   vertex(i,0,d);vertex(j,1,d);vertex(j,0,low);
+   vertex(i,0,d);vertex(j,0,low);v.push(x,y-2*r,z,...deep);
+  }
+ }
+ function beacon(x,z,r){
+  const y=surface(x,z)+2.25*r+.68+.13*Math.sin(t*2);
+  if(h.unlocked)for(let i=0;i<22;i++){
+   const a=i*2.39+t*.32;
+   const glow=(i*.57+t*.23)%1;
+   shard(x+2*Math.cos(a),y-1.6+glow*3.6,z+1.6*Math.sin(a),.024*Math.sin(glow*Math.PI),a,i%2);
+  }
+  if(Math.hypot(x-player.x,z-player.z)<1.7*r)return;
+  shard(x,y,z,r,t*.48);
+  for(let i=0;i<36;i++){
+   const a=t*.72+i*Math.PI/18,b=a+Math.PI/18;
+   for(const k of [0,1,2,0,2,3]){
+    const f=k===1||k===2?b:a;
+    v.push(x+1.52*r*Math.cos(f),y+(.7*Math.sin(f)+(k>1?.055:0))*r,z+1.52*r*Math.sin(f),1,.86,.46);
+   }
+  }
+  for(let i=0;i<9;i++){
+   const a=t*.72+i*Math.PI*2/9;
+   shard(x+r*1.52*Math.cos(a),y+.7*r*Math.sin(a),z+r*1.52*Math.sin(a),r*(i%3===0?.19:.076),a,true);
+  }
+ }
+ if(Math.hypot(24.5-player.x,18.5-player.z)<17)beacon(24.5,18.5,h.unlocked?.48:.37);
+ if(!h.unlocked||Math.hypot(17.5-player.x,34.5-player.z)>15)return;
+ beacon(17.5,31.5,.62);
+ for(const side of [-1,1])for(let i=0;i<6;i++){
+  const x=17.5+side*(1.16+.42*Math.sin(i*3)),z=35.8-i*1.25;
+  const r=.12+.036*i;
+  if(Math.hypot(x-player.x,z-player.z)<.86)continue;
+  shard(x,surface(x,z)+r*2+.69+.21*Math.sin(t*1.5+i),z,r,i+t*.32,i===3);
+ }
+}
+function dynamicGeometry(){const v=[];drawHeartWorld(v);for(const e of (online.active?adventure.monsters:enemies)){if(e.dead||e.hp<=0)continue;let y=surface(e.x,e.z);let bob=Math.sin(gameTime*3+(e.phase||0))*.08;drawCube(v,e.x,y+bob,e.z,e.kind==='boss'?1.2:.65,e.kind==='boss'?1.4:.58,e.kind==='boss'?1.2:.65,e.kind==='boss'?[.79,.27,.54]:e.kind==='golem'?[.49,.53,.74]:[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28])}
 for(const a of critters){let x=a.x+Math.sin(gameTime*.19+a.phase)*1.3,z=a.z+Math.cos(gameTime*.19+a.phase)*1.3,y=surface(x,z);drawCube(v,x,y,z,.42,.3,.53,[.86,.82,.72]);drawCube(v,x-.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);drawCube(v,x+.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76])}
 for(const peer of online.peers.values()){
  const p=visiblePeer(peer,online.renderAt);
@@ -2094,7 +2294,7 @@ function updatePeerLabels(vp){
   el.style.left=`${(a+1)*50}%`;el.style.top=`${(1-b)*50}%`;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}drawEntities();updatePeerLabels(vp);target=raycast();
+function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}drawEntities();updatePeerLabels(vp);target=raycast();
 const playerHit=raycastPeer(target),allyHit=playerHit&&alliedPeer(playerHit.peer);
 const foe=nearestPvpOpponent(playerHit),enemy=playerHit||foe?null:nearestEnemy(),canAttack=!allyHit&&(!!enemy||!!foe);
 drawGuide(enemy,playerHit);
@@ -2112,7 +2312,7 @@ function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.
  if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
  if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
-function frame(t){let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running&&!checking&&!document.hidden){physics(dt);sendPlayerOnline();if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
+function frame(t){if(!overlay.hidden&&online.heart?.phase==='playing')heartClock();let dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;if(running&&!checking&&!document.hidden){physics(dt);sendPlayerOnline();if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}render();if(t-lastSave>5000){lastSave=t;persist()}}else{render()}requestAnimationFrame(frame)}
 function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;let max=r.width*.31,len=Math.max(1,Math.hypot(dx,dy)),factor=Math.min(1,max/len);joy.x=dx*factor/max;joy.y=dy*factor/max;$('#joydot').style.transform=`translate(${joy.x*max}px,${joy.y*max}px)`}
 $('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);$('#joystick').addEventListener('lostpointercapture',resetJoy);
 // A camera drag must not spend a swing, mine a block or open a chest.
