@@ -54,8 +54,12 @@ function leave(ws){const room=ws.room;if(!room)return;
  roomStore.schedule(room);
  if(room.members.size===0&&!roomStore.enabled)ROOMS.delete(room.code);
 }
-function enter(ws,room,nick,token){
- const key=validToken(token)?guestKey(token):null;
+async function principalFor(token){
+ return validToken(token)?await roomStore.resolveDeviceKey(guestKey(token)):null;
+}
+async function enter(ws,room,nick,token){
+ const key=await principalFor(token);
+ if(ws.readyState!==WebSocket.OPEN||ws.room)return false;
  if(key&&[...room.members].some(other=>other.guestKey===key)){
   fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
  }
@@ -80,13 +84,14 @@ async function createSavedRoom(ws,m,world){
  try{
   for(let attempt=0;attempt<8;attempt++){
    if(ws.readyState!==WebSocket.OPEN||ws.room)return;
+   const ownerKey=await principalFor(m.guestToken);
    const room={code:code(),world:Uint8Array.from(world),members:new Set(),
     guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure(),
-    ownerKey:validToken(m.guestToken)?guestKey(m.guestToken):null,blockMarks:new Map()};
+    ownerKey,blockMarks:new Map()};
    if(!await roomStore.reserveRoom(room))continue; // collision; do not overwrite
    if(ws.readyState!==WebSocket.OPEN)return;
    ROOMS.set(room.code,room);
-   enter(ws,room,m.nick,m.guestToken);
+   await enter(ws,room,m.nick,m.guestToken);
    return;
   }
   fail(ws,'Nie udało się utworzyć unikalnego pokoju');
@@ -118,7 +123,7 @@ async function joinSavedRoom(ws,m){
   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
   if(activeRoomCount()>=40&&room.members.size===0)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
-  enter(ws,room,m.nick,m.guestToken);
+  await enter(ws,room,m.nick,m.guestToken);
  }catch(err){
   console.error('[postgres-room-storage] join failed: '+err.message);
   fail(ws,'Nie można odczytać pokoju z bazy danych');
@@ -127,12 +132,37 @@ async function joinSavedRoom(ws,m){
 
 wss.on('connection',ws=>{
  ws.room=null;ws.pid=null;ws.rate={t:Date.now(),n:0};ws.isAlive=true;
+ ws.linkAttempts=0;ws.lastLinkIssue=0;
  ws.on('pong',()=>{ws.isAlive=true});
  ws.on('message',buffer=>{
   const now=Date.now();if(now-ws.rate.t>1000){ws.rate={t:now,n:0}}if(++ws.rate.n>45){ws.close(1008,'Zbyt dużo wiadomości');return}
   let m;try{m=JSON.parse(buffer.toString())}catch{return}
   if(!m||typeof m!=='object'||typeof m.type!=='string')return;
-  if(ws.connecting&&(m.type==='create'||m.type==='join'))return;
+  if(ws.connecting&&(m.type==='create'||m.type==='join'||m.type==='link_redeem'))return;
+  // A one-time code is issued only from an authenticated active player session.
+  if(m.type==='link_issue'){
+   if(!ws.room||!ws.guestKey)return fail(ws,'Najpierw wejdź do swojego pokoju online');
+   if(now-ws.lastLinkIssue<20000)return fail(ws,'Kolejny kod za kilka sekund');
+   ws.lastLinkIssue=now;
+   void roomStore.issueDeviceLink(ws.guestKey).then(link=>{
+    if(ws.readyState===WebSocket.OPEN&&link)send(ws,{type:'link_code',...link});
+   }).catch(()=>fail(ws,'Nie udało się utworzyć kodu przeniesienia'));
+   return;
+  }
+  // Redemption is allowed only BEFORE joining a room: no guest profile merges.
+  if(m.type==='link_redeem'){
+   if(ws.room)return fail(ws,'Przenieś postać przed wejściem do pokoju');
+   if(ws.connecting)return;
+   if(++ws.linkAttempts>3){ws.close(1008,'Zbyt wiele prób');return}
+   if(!validToken(m.guestToken))return fail(ws,'Nieprawidłowy identyfikator przeglądarki');
+   ws.connecting=true;
+   void roomStore.redeemDeviceLink(m.code,guestKey(m.guestToken)).then(result=>{
+    if(ws.readyState!==WebSocket.OPEN)return;
+    if(result.ok)send(ws,{type:'link_redeemed'});
+    else send(ws,{type:'link_failed',reason:result.reason});
+   }).catch(()=>fail(ws,'Nie udało się połączyć urządzeń')).finally(()=>{ws.connecting=false});
+   return;
+  }
   if(m.type==='create'&&!ws.room){
    if(activeRoomCount()>=40)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
    if(typeof m.world!=='string'||m.world.length>43000)return fail(ws,'Nieprawidłowy świat');
@@ -143,8 +173,17 @@ wss.on('connection',ws=>{
     void createSavedRoom(ws,m,b).finally(()=>{ws.connecting=false});
     return;
    }
-   const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),createdAt:Date.now(),
-    adventure:adventure.createAdventure(),ownerKey:validToken(m.guestToken)?guestKey(m.guestToken):null,blockMarks:new Map()};ROOMS.set(room.code,room);roomStore.schedule(room);enter(ws,room,m.nick,m.guestToken);return;
+   ws.connecting=true;
+   void (async()=>{
+    const ownerKey=await principalFor(m.guestToken);
+    const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),
+     createdAt:Date.now(),adventure:adventure.createAdventure(),ownerKey,blockMarks:new Map()};
+    if(ws.readyState!==WebSocket.OPEN)return;
+    ROOMS.set(room.code,room);
+    await enter(ws,room,m.nick,m.guestToken);
+    roomStore.schedule(room);
+   })().catch(()=>fail(ws,'Błąd tworzenia pokoju')).finally(()=>{ws.connecting=false});
+   return;
   }
   if(m.type==='join'&&!ws.room){
    if(roomStore.findRoom){
@@ -155,7 +194,10 @@ wss.on('connection',ws=>{
    const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
    if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
    if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
-   enter(ws,room,m.nick,m.guestToken);return;
+   ws.connecting=true;
+   void enter(ws,room,m.nick,m.guestToken).catch(()=>fail(ws,'Błąd wejścia do pokoju'))
+    .finally(()=>{ws.connecting=false});
+   return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
   if(m.type==='adv_progress_request'){send(ws,economy.state(ws.profile));return}
