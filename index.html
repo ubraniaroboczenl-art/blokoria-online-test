@@ -549,8 +549,7 @@ function switchRoom(){
  try{
   sessionStorage.setItem(roomSwitchKey,JSON.stringify({code:online.code,nick:online.nick}));
  }catch{toast('Zapisz kod pokoju i wybierz „Opuść pokój”.');return}
- online.socket?.close();
- location.reload();
+ exitRoom();
 }
 function resumeRoomSwitch(){
  let previous;
@@ -604,7 +603,7 @@ function onlineMenu(){
  if($('#setupRescue'))$('#setupRescue').onclick=()=>emitOnline({type:'recovery_prepare'});
  if($('#rescueStart'))$('#rescueStart').onclick=rescueForm;
  const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
- if(online.active){$('#onlineBack').onclick=close;$('#deviceLinkIssue').onclick=()=>emitOnline({type:'link_issue'});$('#onlineLeave').onclick=()=>{try{online.socket?.close()}catch{}online.active=false;online.pending=false;location.reload()}}
+ if(online.active){$('#onlineBack').onclick=close;$('#deviceLinkIssue').onclick=()=>emitOnline({type:'link_issue'});$('#onlineLeave').onclick=exitRoom}
  else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join');$('#deviceLinkRedeem').onclick=()=>redeemDeviceLink(false)}
 }
 // A random per-browser guest token. This is not a full account/login system.
@@ -712,6 +711,83 @@ function redeemDeviceLink(recovering){
  ws.onclose=interrupted;
 }
 
+// Rejoin only an established session. No action queue: the server supplies
+// the authoritative world and progress even if a purchase reply was lost.
+const reconnect={locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
+function detachSocket(){
+ const ws=online.socket;
+ online.socket=null;
+ clearTimeout(reconnect.timer);
+ clearTimeout(online.joinTimeout);
+ online.pending=false;
+ online.active=false;
+ if(ws)ws.close();
+}
+function exitRoom(){
+ reconnect.locked=false;
+ detachSocket();
+ location.reload();
+}
+function returnPanel(title,detail,canRetry){
+ open(`<div class="tag">BLOKORIA ONLINE · POKÓJ ${safeHTML(online.code)}</div>
+  <h2 id="returnTitle">${safeHTML(title)}</h2>
+  <p id="returnStatus" role="status">${safeHTML(detail)}</p>
+  ${canRetry?'<p class="note">Po powrocie do obozu sprawdź saldo i wyposażenie. Gra nie powtórzy zakupów.</p><button class="primary" id="retryRoom">Połącz teraz</button>':''}
+  <button class="secondary" style="margin-top:12px" id="onlineReload">Wróć do menu</button>`);
+ $('#onlineReload').onclick=exitRoom;
+ if(canRetry)$('#retryRoom').onclick=()=>{reconnect.tries=0;tryReturn()};
+}
+function tryReturn(){
+ if(!reconnect.locked||online.pending||!$('#retryRoom'))return;
+ clearTimeout(reconnect.timer);
+ if(!navigator.onLine){scheduleReturn();return}
+ reconnect.tries++;
+ $('#retryRoom').hidden=true;
+ $('#returnTitle').textContent='Wracamy do pokoju';
+ $('#returnStatus').textContent='Łączenie z serwerem… Próba '+reconnect.tries+' z 10.';
+ startRoomSocket('join',online.nick,online.code,true);
+}
+function scheduleReturn(reason=''){
+ clearTimeout(reconnect.timer);
+ if(!navigator.onLine){
+  returnPanel('Brak internetu','Kiedy internet wróci, gra sama spróbuje połączyć Cię z pokojem.',true);
+  reconnect.tries=0;
+  $('#retryRoom').hidden=true;
+  return;
+ }
+ if(reconnect.tries>=10){
+  returnPanel('Nie udało się wrócić',reason||'Serwer nie odpowiada. Spróbuj ponownie za chwilę.',true);
+  return;
+ }
+ const delay=Math.min(12,2**reconnect.tries);
+ returnPanel('Połączenie przerwane',(reason?reason+' — ponawiamy':'Ponawiamy')+' połączenie za '+delay+' s.',true);
+ reconnect.timer=setTimeout(tryReturn,delay*1000);
+}
+function connectionLost(code,reason){
+ detachSocket();
+ reconnect.locked=true;
+ pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
+ $('#joydot').style.transform='translate(0,0)';
+ online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+ onlineLabel();
+ if(code===4001)return returnPanel('Dostęp do postaci wygasł','Postać została odzyskana na innym urządzeniu. Zapis solo pozostaje na miejscu.',false);
+ if(code===1008)return returnPanel('Sesja zakończona','Serwer przerwał sesję. Wróć do menu.',false);
+ if(!reconnect.tag||!reconnect.token)return returnPanel('Połączenie przerwane','Brak danych do bezpiecznego powrotu. Wejdź do pokoju ponownie z menu.',false);
+ scheduleReturn(reason);
+}
+window.addEventListener('offline',()=>{
+ if(online.active||reconnect.locked&&online.pending)connectionLost();
+ else if(reconnect.locked&&$('#retryRoom'))scheduleReturn();
+});
+window.addEventListener('online',()=>{if(reconnect.tries<10)tryReturn()});
+// Adventure snapshots arrive twice per second. Detect a silent socket too.
+setInterval(()=>{
+ if(online.active&&!document.hidden&&Date.now()-reconnect.lastSeen>15000)connectionLost();
+},2000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&online.active)reconnect.lastSeen=Date.now();
+});
+
 function connectOnline(mode){if(online.pending||online.active)return;
  const nick=($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
  const code=($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -721,22 +797,51 @@ function connectOnline(mode){if(online.pending||online.active)return;
  // Stan solo jest zapisywany przed rozpoczęciem sesji online.
  persist();online.pending=true;online.wasOnline=true;online.nick=nick;
  $('#onlineStatus').textContent='Łączenie z serwerem online...';
+ reconnect.token=getGuestToken();
+ startRoomSocket(mode,nick,code,false);
+}
+function startRoomSocket(mode,nick,code,resuming){
+ online.pending=true;
+ let ws,reason='';
+ function failed(closeCode){
+  if(ws&&online.socket!==ws)return;
+  if(resuming||online.active)return connectionLost(closeCode,reason);
+  detachSocket();
+  if($('#onlineStatus'))$('#onlineStatus').textContent=reason||'Nie udało się połączyć. Sprawdź usługę online.';
+ }
  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';online.endpoint=url;
- let ws;try{ws=new WebSocket(url)}catch(e){online.pending=false;$('#onlineStatus').textContent='Nie można połączyć z serwerem.';return}
+ try{ws=new WebSocket(url)}catch{failed();return}
  online.socket=ws;
- const timeout=setTimeout(()=>{if(!online.active&&online.pending){online.pending=false;ws.close();$('#onlineStatus').textContent='Serwer nie odpowiada. Sprawdź dostępność usługi.'}},15000);
+ online.joinTimeout=setTimeout(()=>{
+  reason='Serwer nie odpowiada';
+  failed();
+ },15000);
  ws.onopen=()=>{
-  emitOnline(mode==='create'?{type:'create',nick,guestToken:getGuestToken()}:{type:'join',nick,code,guestToken:getGuestToken()});
+  if(online.socket!==ws)return;
+  const request={type:mode,nick,guestToken:reconnect.token};
+  if(mode==='join')request.code=code;
+  if(resuming)request.resumeTag=reconnect.tag;
+  if(!emitOnline(request))failed();
  };
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}switch(m.type){
+ ws.onmessage=e=>{
+  if(online.socket!==ws)return;
+  let m;try{m=JSON.parse(e.data)}catch{return}
+  reconnect.lastSeen=Date.now();
+  switch(m.type){
   case 'welcome':{
+   if(resuming&&(m.code!==code||m.resumeTag!==reconnect.tag)){failed(4001);return}
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
-   setGuide('auto');
-   clearTimeout(timeout);online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=false;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   if(!resuming)setGuide('auto');
+   reconnect.tag=m.resumeTag;
+   if(!resuming)clearTimeout(online.joinTimeout);
+   gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
+   online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
-   sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!');break}
+   sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
+   if(!resuming){close();toast('🌐 Pokój '+online.code+' – podaj kod znajomemu!')}
+   break}
   case 'recovery_key':showRescueKey(m.code);break;
   case 'recovery_active':rescueMessage('Klucz aktywny','Po utracie telefonu wybierz „Graj online” i „Odzyskaj postać”. Klucz pozostaje ważny do użycia lub zastąpienia.');break;
   case 'recovery_failed':rescueMessage('Nie udało się aktywować klucza','Odczekaj kilka sekund i utwórz klucz ponownie.');break;
@@ -780,6 +885,11 @@ function connectOnline(mode){if(online.pending||online.active)return;
    if(previousEnergy?.left>0&&m.energy?.left===0)toast('⚡ Energia wyczerpana. Masz dostęp do materiałów i misji.');
    online.guardiansClaimed=!!m.guardiansClaimed;
    online.progressReady=true;updateOnlineProfile();updateMission();
+   if(resuming&&reconnect.locked){
+    clearTimeout(online.joinTimeout);
+    reconnect.locked=false;reconnect.tries=0;online.pending=false;
+    close();toast('Połączono · Pokój '+online.code+' · '+coins+' monet');
+   }
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
@@ -803,12 +913,13 @@ function connectOnline(mode){if(online.pending||online.active)return;
   case 'left':if(online.peers.delete(m.id)){onlineLabel();toast('Gracz opuścił pokój')}break;
   case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){put(m.x,m.y,m.z,m.id)}break;
   case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
-  case 'error':online.pending=false;clearTimeout(timeout);$('#onlineStatus')?$('#onlineStatus').textContent='Błąd: '+(m.message||'Połączenie odrzucone'):toast(m.message||'Błąd pokoju');ws.close();break;
+  case 'error':
+   reason=m.message||'Połączenie odrzucone';
+   if(online.active&&!online.pending)toast(reason);
+   else failed();
+   break;
  }};
- ws.onclose=event=>{clearTimeout(timeout);const wasActive=online.active;online.pending=false;online.active=false;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;onlineLabel();if(wasActive&&event.code===4001){open('<h2>Postać odzyskana na innym urządzeniu</h2><p>To urządzenie straciło dostęp do poprzedniej postaci. Zapis solo pozostaje na miejscu.</p><button class="primary" id="onlineReload">Wróć do menu</button>');$('#onlineReload').onclick=()=>location.reload()}
- else if(wasActive){open('<div class="tag">BLOKORIA ONLINE</div><h2>🌐 Połączenie przerwane</h2><p>Serwer zakończył sesję. Twój postęp jednoosobowy nadal jest zachowany.</p><button class="primary" id="onlineReload">WRÓĆ DO MOJEJ GRY</button>');$('#onlineReload').onclick=()=>location.reload()}
- else if($('#onlineStatus'))$('#onlineStatus').textContent='Nie udało się połączyć. Sprawdź usługę online.'};
- ws.onerror=()=>{if($('#onlineStatus'))$('#onlineStatus').textContent='Błąd połączenia z serwerem.'};
+ ws.onclose=event=>failed(event.code);
 }
 
 // Nowe w 1.1: strażnicy krainy, skarby, rozwój wioski i walka. Stan zostaje w zapisie v1.
@@ -1318,7 +1429,7 @@ canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerI
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
-window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('keydown',e=>{if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 

@@ -83,7 +83,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 ## Etap 3 – NIEZAWODNOŚĆ I MOBILE
 - [ ] Automatyczne testy interfejsu w prawdziwej przeglądarce (menu, przyciski, 3D, połączenie).
-- [ ] Testy ponownego wejścia po utracie Internetu i wybudzeniu serwera.
+- [x] [Powrót do pokoju po utracie internetu](ACCOUNT-BACKUP-2.0.md#powrót-do-pokoju-po-utracie-internetu). Test lokalny w Chromium obejmuje przerwaną odpowiedź po zakupie, brak sieci, restart serwera i świadome wyjście. Uruchom `python3 reconnect-browser-test.py` z zainstalowanymi Playwright dla Pythona i Chromium. Zmienna `CHROMIUM` pozwala wskazać plik przeglądarki.
+- [ ] Sprawdzić wybudzenie usługi Render po dłuższej bezczynności oraz przełączanie Wi-Fi i sieci komórkowej na fizycznych telefonach.
 - [ ] Testy wydajności i sterowania na Androidzie, iPhonie oraz słabszych urządzeniach.
 - [ ] Testy obciążeniowe wielu pokoi i czterech graczy w każdym.
 - [ ] Kontrola limitów użycia serwera i budżetu.

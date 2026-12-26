@@ -336,12 +336,14 @@ async function testEquipment(){
  const guestToken=randomBytes(32).toString('hex'),identity=storage.guestKey(guestToken);
  const db=new pg.Client({connectionString:DATABASE_URL});
  const clients=[];
- async function join(code){
+ async function join(code,resumeTag){
   const peer=await Client.connect();clients.push(peer);
-  peer.send({type:code?'join':'create',code,guestToken,nick:'Smith'});
+  peer.send({type:code?'join':'create',code,guestToken,nick:'Smith',resumeTag});
   const welcome=await peer.until('welcome');
+  assert.match(welcome.resumeTag,/^[0-9a-f]{64}$/);
+  if(resumeTag)assert.equal(welcome.resumeTag,resumeTag);
   const progress=await peer.until('adv_progress');
-  return {peer,code:welcome.code,progress};
+  return {peer,code:welcome.code,progress,resumeTag:welcome.resumeTag};
  }
  await db.connect();
  try{
@@ -381,7 +383,7 @@ async function testEquipment(){
   assert.equal(last.inv[6],0);
   await stop();await start();
   for(const room of [a,b]){
-   const back=await join(room.code);
+   const back=await join(room.code,room.resumeTag);
    assert.deepEqual(back.progress,last);
    back.peer.send(blade);
    assert.equal((await back.peer.until('gear_result')).ok,false);
@@ -728,7 +730,7 @@ try{
  // An old linked device is still playing and has a pending pairing invitation.
  j=await Client.connect();
  j.send({type:'join',nick:'OldDevice',code:welcome.code,guestToken:linkedToken});
- await j.until('welcome');
+ const oldSession=await j.until('welcome');
  j.send({type:'link_issue'});
  const pending=await j.until('link_code');
  const extra=[];
@@ -791,6 +793,12 @@ try{
   console.log('PASS concurrent use, one-time key, forced disconnect and invalidated pairing');
   await stop();
   await start();
+  const staleSession=await connectExtra();
+  const refused=new Promise(resolve=>staleSession.ws.addEventListener('close',e=>resolve(e.code)));
+  staleSession.send({type:'join',code:welcome.code,guestToken:linkedToken,resumeTag:oldSession.resumeTag});
+  assert.equal(await Promise.race([refused,delay(3000).then(()=>0)]),4001);
+  assert.ok(!staleSession.queue.some(m=>m.type==='welcome'));
+  console.log('PASS reconnect after offline recovery cannot silently switch characters');
   async function joinAs(guestToken){
    const peer=await connectExtra();
    peer.send({type:'join',nick:'RecoveryTest',code:welcome.code,guestToken});

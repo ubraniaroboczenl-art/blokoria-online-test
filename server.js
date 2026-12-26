@@ -84,7 +84,7 @@ async function principalFor(token){
   if(revision===identityRevision)return key;
  }
 }
-async function enter(ws,room,nick,token){
+async function enter(ws,room,nick,token,expectedTag){
  // One mutable progress object per resolved identity. Never take balances
  // from the room snapshot after the first import. Check revocations after I/O.
  let key,progress,revision;
@@ -94,6 +94,12 @@ async function enter(ws,room,nick,token){
   progress=key?await roomStore.progressFor(key):null;
  }while(revision!==identityRevision);
  if(ws.readyState!==WebSocket.OPEN||ws.room)return false;
+ // A private consistency check, never a credential. Resolve the device first,
+ // even when resuming. Recovery may have changed its owner while offline.
+ const resumeTag=key?guestKey('resume-v1:'+room.code+':'+guestKey(token)+':'+key):null;
+ if(expectedTag!==undefined&&(!resumeTag||expectedTag!==resumeTag)){
+  ws.close(4001,'Zmiana postaci');return false;
+ }
  if(room.members.size>=LIMIT){fail(ws,'Pokój jest pełny (4 osoby)');return false}
  if(key&&[...room.members].some(other=>other.guestKey===key)){
   fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
@@ -107,7 +113,7 @@ async function enter(ws,room,nick,token){
  movement.relocate(ws,20.5,20.5);
  const prev=Array.from(room.members,p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
+ send(ws,{type:'welcome',resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
@@ -161,7 +167,7 @@ async function joinSavedRoom(ws,m){
   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
   if(activeRoomCount()>=40&&room.members.size===0)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
-  await enter(ws,room,m.nick,m.guestToken);
+  await enter(ws,room,m.nick,m.guestToken,m.resumeTag);
  }catch(err){
   console.error('[postgres-room-storage] join failed: '+err.message);
   fail(ws,'Nie można odczytać pokoju z bazy danych');
@@ -277,7 +283,7 @@ wss.on('connection',ws=>{
    if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
    if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
    ws.connecting=true;
-   void enter(ws,room,m.nick,m.guestToken).catch(()=>fail(ws,'Błąd wejścia do pokoju'))
+   void enter(ws,room,m.nick,m.guestToken,m.resumeTag).catch(()=>fail(ws,'Błąd wejścia do pokoju'))
     .finally(()=>{ws.connecting=false});
    return;
   }

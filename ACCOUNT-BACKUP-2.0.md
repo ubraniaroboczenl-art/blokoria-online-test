@@ -50,6 +50,13 @@ Jeżeli pokona Cię potwór, którego udało Ci się trafić w ostatnich 20 seku
 
 Gdy masz najwyżej 10 energii, możesz wymienić 80 monet z gry na 40 energii, maksymalnie dwa razy dziennie. Najpierw wydajesz monety zagrożone utratą. Sprawdź saldo po wymianie i potwierdź albo anuluj. LAB nie pobiera pieniędzy.
 
+### Powrót do pokoju po utracie internetu
+
+Zostaw kartę gry otwartą. Gdy urządzenie odzyska połączenie, gra spróbuje przywrócić tę samą postać w tym samym pokoju. Po powrocie zaczynasz w obozie. Gra pobiera aktualny świat i stan postaci z serwera. Jeśli internet zniknął podczas zakupu, zajrzyj do warsztatu i sprawdź saldo. Gra nie wysyła ponownie zakupów ani innych przerwanych czynności.
+
+- Przy braku odpowiedzi serwera gra podejmuje do 10 prób z rosnącymi odstępami. Możesz użyć przycisku **Połącz teraz** lub wrócić do menu. Jeśli pokój jest pełny, trzeba poczekać na miejsce.
+- Gra nie wznawia sesji po świadomym wyjściu, po zmianie pokoju ani po odzyskaniu postaci na innym urządzeniu. Powrót wymaga zapamiętanej tożsamości gościa. Po zamknięciu karty lub odświeżeniu strony wejdź ręcznie za pomocą kodu pokoju.
+
 ### Miecz i zbroja
 
 W pokoju online otwórz **Warsztat → Ekwipunek**. Wybierz miecz albo zbroję. Wiersz „Masz / potrzeba” pokazuje zapas i koszt. Naciśnij **Sprawdź ulepszenie**, aby zobaczyć, ile zostanie po zakupie. Możesz jeszcze anulować. Dopiero po potwierdzeniu serwer pobiera monety z gry i materiały. Wyposażenie działa od razu we wszystkich pokojach tej postaci.
