@@ -25,7 +25,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 
 **Potwierdzone 26.12.2026:** Płatna baza Render PostgreSQL `blokoria-2-0-lab-db` (Frankfurt, Basic 256 MB, 1 GB) została uruchomiona i podłączona przez tajną zmienną `BLOKORIA_DATABASE_URL` do testowego serwera. Logi Render potwierdzają pomyślne połączenie z PostgreSQL, a automatyczny test przez publiczny WebSocket utworzył testowy pokój, zmienił blok i profil, po czym odzyskał świat i profil po **rzeczywistym ponownym wdrożeniu serwera**. Sprawdzenie zewnętrzne: `live-persistence-test.mjs verify 72DE0A` (testowy kod, bez danych prawdziwych graczy). Kontrola składni, testy 4 graczy, PvE/PvP i testy restartu działają w GitHub Actions.
 
-Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyna, pupil, zdrowie i statystyki). **Nie ma jeszcze** trwałego serwerowego zapisu ekwipunku, monet ani poziomów — część tych danych pozostaje po stronie przeglądarki. Użytkownik nie powinien uznawać tej wersji za produkt gotowy dla klientów.
+Działa trwały zapis **świata, profilu, materiałów, monet, XP oraz poziomu** wewnątrz tego samego pokoju. Działa identyfikator gościa w przeglądarce, ale nie ma jeszcze pełnych kont między pokojami i urządzeniami. Dzienna nagroda oraz płatne skórki pozostają ograniczone online do czasu wdrożenia serwerowej walidacji. To LAB, nie gotowy produkt.
 
 - [x] Stworzenie opcjonalnego lokalnego adaptera zapisu `room-storage.js` do testów i narzędzia automatycznego restartu.
 - [x] Bezpieczny losowy identyfikator gościa w przeglądarce (pierwszy etap, bez pełnego systemu kont).
@@ -34,17 +34,20 @@ Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyn
 - [x] Automatyczny test publicznej gry po ponownym wdrożeniu: budowle i profil gościa wracają.
 - [ ] Pełna identyfikacja właściciela świata, uprawnienia do edycji i bezpieczne ponowne łączenie sesji.
 - [x] Serwerowy zapis ekwipunku (materiałów), monet, XP, poziomu i statystyk misji w obrębie pokoju; kontrolowane nagrody PvE, kopanie, budowanie i podstawowe receptury.
-- [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów, a także ochrona przed farmieniem surowców przez wielokrotne stawianie i kopanie tych samych bloków.
+- [ ] Pełne misje, codzienne nagrody i sklep online z serwerową walidacją zakupów. Ochrona przed farmieniem przez stawianie i kopanie tych samych bloków jest już wdrożona.
 - [x] Potwierdzono w dokumentacji Render automatyczne kopie PITR dla płatnej bazy (Hobby 3 dni, Pro 7 dni; zależnie od planu workspace).
 - [ ] Wykonać oddzielny eksport logiczny, zaplanować przechowywanie poza Render i sprawdzić odtworzenie z kopii w odizolowanej bazie.
 - [ ] Monitoring kosztów i pojemności bazy oraz limitowanie nadużyć i wzrostu zapisów.
 
 ## Etap 2 – GRA I OCHRONA PRZED NADUŻYCIAMI
-**Postęp 26.12.2026:** wdrożono `block-protection.js`, oznaczanie nowych budowli identyfikatorem budowniczego, kontrolę niszczenia obcych bloków oraz trwałe znaczniki zapobiegające wielokrotnemu naliczaniu nagród za ten sam blok. Testy `block-protection-test.mjs` i PostgreSQL restart recovery zakończyły się sukcesem, w tym test ochrony po ponownym uruchomieniu serwera. Opis ograniczeń i procedura przywracania bazy: `SECURITY-BACKUP-2.0.md`.
+**Postęp 26.12.2026 — działki i współbudowniczowie:** moduł `plot-claims.js` wdraża działki 8×8 w obrębie 40×40, maksymalnie 2 działki na gracza, 3 współbudowniczych na działkę, ochronę wspólnego obozu i areny, odmowę przejmowania terenów ze stojącymi cudzymi budowlami. Właściciel może zapraszać współbudowniczych z tego samego pokoju oraz odbierać im prawa. Prawa i działki zapisują się w PostgreSQL; testy przydzielania i cofania praw, restartu, 4 graczy i publicznego Render przeszły. Na telefonie/PC dodano menu "🏡 Działki i budowanie". Instrukcja: `PLOTS-2.0-INSTRUCTIONS.md`. **Ograniczenia:** brak pełnych kont, zabezpieczenie dotyczy tylko rozpoznanych nowych budowli i zadeklarowanych działek.
+
+**Poprzedni postęp 26.12.2026:** wdrożono `block-protection.js`, oznaczanie nowych budowli identyfikatorem budowniczego, kontrolę niszczenia obcych bloków oraz trwałe znaczniki zapobiegające wielokrotnemu naliczaniu nagród za ten sam blok. Testy `block-protection-test.mjs` i PostgreSQL restart recovery zakończyły się sukcesem, w tym test ochrony po ponownym uruchomieniu serwera. Opis ograniczeń i procedura przywracania bazy: `SECURITY-BACKUP-2.0.md`.
 
 - [ ] Serwerowa walidacja trafień i odległości, w tym przeszkód pomiędzy graczem i potworem.
 - [x] Ochrona **nowo postawionych bloków** przed niszczeniem przez obcych graczy; nadzór właściciela pokoju i zapis praw po restarcie.
-- [ ] Ochrona całych działek, prawa współbudowniczych i migracja/obsługa starszych niezidentyfikowanych budowli.
+- [x] Ochrona nowych działek i prawa współbudowniczych, z możliwością cofnięcia dostępu i zapisem praw w bazie.
+- [ ] Migracja/obsługa starszych niezidentyfikowanych budowli, panel uprawnień użytkowników offline i pełny model kont między pokojami.
 - [ ] Wspólne misje, potwory, boss, uczciwy podział nagród.
 - [x] Brak nagród za wielokrotne stawianie i kopanie w tej samej komórce; materiał wraca tylko do budowniczego bez nowych monet i XP.
 - [ ] Pełne zabezpieczenia przed fałszowaniem świata przy tworzeniu pokoju, automatycznym farmieniem i spamem.
@@ -74,4 +77,4 @@ Działa trwały zapis **świata (bloków) i serwerowego profilu** (m.in. drużyn
 Każdą funkcję wdrażać wyłącznie na LAB i testować przed scaleniem do produkcji. Nie obciążać użytkownika testowaniem zmian sprawdzalnych automatycznie.
 
 ## Pierwsze najbliższe zadanie programistyczne
-Rozszerzyć ochronę o **uprawnienia współbudowniczych i całych działek** bez psucia współpracy 2–4 graczy. Następnie zabezpieczyć tworzenie mapy po stronie serwera, wdrożyć konta/graczy niezależnych od jednego pokoju i potwierdzić możliwe do odtworzenia, oddzielne kopie bazy. Przed dodatkowymi kosztami uzyskać zgodę właściciela.
+Zabezpieczyć tworzenie mapy po stronie serwera, wdrożyć konto/gracza niezależnego od jednego pokoju i urządzenia, oraz przygotować **oddzielną kopię bazy poza Render** i test odzyskiwania. Później poprawić wygodę edycji działek i zarządzanie współbudowniczymi offline. Nie uruchamiać nowych płatnych zasobów bez zgody właściciela.
