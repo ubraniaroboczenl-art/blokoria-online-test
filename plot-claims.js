@@ -5,7 +5,7 @@ const {randomBytes}=require('node:crypto');
 const WORLD=40,HEIGHT=19,SIZE=8,MAX_OWNED=2,MAX_GRANTS=3;
 const KEY=/^[a-f0-9]{64}$/,ID=/^[0-4]:[0-4]$/,GRANT=/^[a-f0-9]{12}$/;
 const goodKey=k=>typeof k==='string'&&KEY.test(k);
-const cleanNick=n=>String(n||'Odkrywca').replace(/[<>&"'\x00-\x1f]/g,'').trim().slice(0,16)||'Odkrywca';
+const cleanNick=require('./nickname');
 function idAt(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<0||x>=WORLD||z<0||z>=WORLD)return null;
  return Math.floor(x/SIZE)+':'+Math.floor(z/SIZE);
@@ -57,6 +57,7 @@ function canEdit(room,id,ws){
  const p=ensure(room)[id];
  if(!p)return true; // Unclaimed land keeps existing cooperative building.
  if(!goodKey(ws.guestKey))return false;
+ if(ws.hides?.(p.ownerKey))return false;
  return isAdmin(room,ws)||p.ownerKey===ws.guestKey||
   p.grants.some(g=>g.key===ws.guestKey);
 }
@@ -104,7 +105,7 @@ function revoke(room,ws,id,grantId){
  const index=p.grants.findIndex(g=>g.id===grantId);
  if(index<0)return result(false,'Nie znaleziono współbudowniczego');
  const [removed]=p.grants.splice(index,1);
- return result(true,'🔒 Odebrano dostęp: '+removed.nick,id);
+ return result(true,'🔒 Odebrano dostęp: '+(ws.mask?.(removed.key)?'Gracz':removed.nick),id);
 }
 function release(room,ws,id){
  const plots=ensure(room),p=plots[id];
@@ -117,8 +118,8 @@ function state(room,ws){
  return {type:'plot_state',size:SIZE,current:id,reserved:reserved(id),maxOwned:MAX_OWNED,
   plots:Object.entries(ensure(room)).map(([plotId,p])=>{
    const mine=!!key&&p.ownerKey===key;
-   return {id:plotId,owner:p.ownerNick,mine,allowed:canEdit(room,plotId,ws),
-    ...(mine?{grants:p.grants.map(g=>({id:g.id,nick:g.nick}))}:{})};
+   return {id:plotId,owner:ws.mask?.(p.ownerKey)?'Gracz':p.ownerNick,mine,allowed:canEdit(room,plotId,ws),
+    ...(mine?{grants:p.grants.map(g=>({id:g.id,nick:ws.mask?.(g.key)?'Gracz':g.nick}))}:{})};
   })};
 }
 module.exports={SIZE,idAt,bounds,reserved,ensure,encode,decode,canEdit,canEditAt,isClaimed,claim,grant,revoke,release,state};

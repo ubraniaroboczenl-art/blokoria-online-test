@@ -33,6 +33,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
  if(!connectionString||typeof connectionString!=='string')throw Error('Missing PostgreSQL URL');
  const pool=new Pool({connectionString,max:3,connectionTimeoutMillis:3000,idleTimeoutMillis:20000,
   statement_timeout:4500,query_timeout:5500});
+ const safety=require('./safety').create(pool);
  // pg emits errors on idle pooled connections and on checked-out clients.
  // A broken connection is discarded by pg. Its active query also rejects.
  function interrupted(){
@@ -72,6 +73,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   await pool.query(playerProgress.schema);
   await require('./restore-guard').initialize(pool);
   await pool.query("ALTER TABLE blokoria_player_progress ADD COLUMN IF NOT EXISTS session_epoch TEXT NOT NULL DEFAULT ''");
+  await safety.load();
   await pool.query('CREATE INDEX IF NOT EXISTS blokoria_link_codes_expiry_idx ON blokoria_link_codes(expires_at)');
   const {rows}=await pool.query('SELECT code FROM blokoria_room_saves');
   for(const row of rows)if(ROOM_CODE.test(row.code.trim()))knownCodes.add(row.code.trim());
@@ -239,7 +241,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    }
   }finally{await pool.end()}
  }
- return {enabled:true,mode:'postgres',get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
+ return {enabled:true,mode:'postgres',safety,get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
   hasCode:code=>knownCodes.has(code),schedule,flush,
   sessionEpoch:players.epoch,eraseProfile,fromRecovery:hash=>removal.fromRecovery(pool,hash),
   canResume:async key=>(await pool.query('SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1',[key])).rowCount>0,

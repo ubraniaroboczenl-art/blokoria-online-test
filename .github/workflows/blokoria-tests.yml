@@ -119,7 +119,7 @@ jobs:
         timeout-minutes: 2
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
-        run: node erase-profile-test.mjs
+        run: node erase-profile-test.mjs && node safety-test.mjs
       - name: Encrypted backup export and restore roundtrip
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci

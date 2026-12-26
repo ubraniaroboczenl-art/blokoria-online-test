@@ -89,7 +89,7 @@ function mobAttack(ws,m,send){
   // Only a server-verified blow earns credit for this life of the monster.
   enemy.hits.set(ws.pid,now);
   const power=equipment.power(profile.progress,enemy.kind);enemy.hp=Math.max(0,enemy.hp-power);
-  for(const other of ws.room.members)send(other,{type:'adv_event',kind:'hit',power,x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
+  for(const other of ws.room.members)if(!other.hides?.(ws.guestKey))send(other,{type:'adv_event',kind:'hit',power,x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
     const fighters=participants(enemy,now),credited=[];
@@ -124,7 +124,7 @@ function pvpAttack(ws,m,send){
   if(!combat.canHit(ws.room.world,ws.state,other.state,'pvp')){sendNotice(ws,send,'Podejdź bliżej przeciwnika i omiń przeszkodę');return true}
   q.hp=Math.max(0,q.hp-1);
   sendNotice(other,send,'❤️ Otrzymano cios PvP: '+q.hp+'/'+q.maxHp+' serc');
-  for(const w of ws.room.members)send(w,{type:'adv_event',kind:'pvp',x:other.state.x,z:other.state.z,who:ws.nick,target:other.nick});
+  for(const w of ws.room.members)if(!w.hides?.(ws.guestKey)&&!w.hides?.(other.guestKey))send(w,{type:'adv_event',kind:'pvp',x:other.state.x,z:other.state.z,who:ws.nick,target:other.nick});
   if(q.hp===0){
     if(limits.claimFight(economy.ensure(p),'pvp',now,PVP_RESPAWN_MS)){
       p.pvpKills++;p.score+=25;reward(ws,send,20,20,'🏆 Wygrany pojedynek!',false);

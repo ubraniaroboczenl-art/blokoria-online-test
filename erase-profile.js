@@ -52,6 +52,8 @@ async function erase(pool,proof,onDelay){
     await db.query('UPDATE blokoria_room_saves SET guest_profiles=guest_profiles-$1::text,room_security=$2,updated_at=$3 WHERE code=$4',
      [key,security,Date.now(),code]);
    }
+   await db.query('DELETE FROM blokoria_blocks WHERE actor=$1 OR target=$1',[key]);
+   await db.query('DELETE FROM blokoria_reports WHERE actor=$1 OR target=$1',[key]);
    await db.query('DELETE FROM blokoria_link_codes WHERE principal_key=$1',[key]);
    await db.query('DELETE FROM blokoria_recovery_keys WHERE principal_key=$1',[key]);
    const bindings=await db.query('DELETE FROM blokoria_device_bindings WHERE principal_key=$1 RETURNING device_key',[key]);

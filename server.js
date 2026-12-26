@@ -27,6 +27,7 @@ const PORT = Number(process.env.PORT || 10000);
 const HOST = '0.0.0.0';
 const ROOMS = new Map();
 const roomStore=process.env.BLOKORIA_DATABASE_URL?createPostgresRoomStore(undefined,saveStatus):createRoomStore();
+const safety=roomStore.safety;
 function saveStatus(delayed){
  if(stopping)return;
  for(const ws of wss.clients)if(ws.room)send(ws,{type:'save_status',delayed});
@@ -62,7 +63,12 @@ server.on('upgrade',(req,socket,head)=>{
  if(pathname!=='/ws'){socket.write('HTTP/1.1 404 Not Found\r\n\r\n');return socket.destroy();}
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
 });
-function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(data.type==='adv_state'?stream.adventurePacket(ws,data):JSON.stringify(data))}catch{}}
+function send(ws,data){
+ if(data.type==='adv_state'&&safety&&ws.room){
+  const hidden=[...ws.room.members].filter(p=>ws.hides(p.guestKey));
+  if(hidden.length)data={...data,profiles:data.profiles.filter(p=>!hidden.some(other=>other.pid===p.id))};
+ }
+ if(ws.readyState===WebSocket.OPEN)try{ws.send(data.type==='adv_state'?stream.adventurePacket(ws,data):JSON.stringify(data))}catch{}}
 // Only the same character's connected devices receive their private balances.
 function sendAction(ws,data){
  send(ws,data);
@@ -71,17 +77,17 @@ function sendAction(ws,data){
   if(other!==ws&&other.room&&other.guestKey===ws.guestKey)send(other,data);
  }
 }
-function broadcast(room,data,skip){for(const member of room.members)if(member!==skip)send(member,data)}
+function broadcast(room,data,skip){for(const member of room.members)if(member!==skip&&!(skip&&data.player&&member.hides(skip.guestKey)))send(member,data)}
 function broadcastPlots(room){for(const member of room.members)send(member,plots.state(room,member))}
 function fail(ws,message){send(ws,{type:'error',message})}
 function code(){let c;do{c=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(ROOMS.has(c)||roomStore.hasCode(c));return c}
-function cleanNick(s){return String(s||'Odkrywca').replace(/[<>\\\x00-\x1f]/g,'').trim().slice(0,16)||'Odkrywca'}
+const cleanNick=require('./nickname');
 function positionOkay(p){return p&&['x','y','z','yaw'].every(k=>typeof p[k]==='number'&&Number.isFinite(p[k]))&&p.x>=.5&&p.x<=39.5&&p.z>=.5&&p.z<=39.5&&p.y>=0&&p.y<=25&&Math.abs(p.yaw)<=20}
 function snapshot(room){return Buffer.from(room.world).toString('base64')}
 function leave(ws){const room=ws.room;if(!room)return;
  if(ws.guestKey&&ws.profile){room.guestProfiles??=new Map();room.guestProfiles.set(ws.guestKey,sanitizeProfile(ws.profile))}
  room.members.delete(ws);ws.room=null;
- broadcast(room,{type:'left',id:ws.pid});
+ for(const peer of room.members)if(!peer.hides(ws.guestKey))send(peer,{type:'left',id:ws.pid});
  adventure.onLeave(ws,room,send);
  mission.sync(room,send);
  roomStore.schedule(room);
@@ -123,16 +129,18 @@ async function enter(ws,room,nick,token,expectedTag){
  if(key&&[...room.members].some(other=>other.guestKey===key)){
   fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
  }
- ws.pid=randomBytes(5).toString('hex');ws.nick=cleanNick(nick);ws.room=room;
+ ws.pid=randomBytes(5).toString('hex');ws.nick=safety?.restricted(key)?'Odkrywca':cleanNick(nick);ws.room=room;
  ws.deviceKey=validToken(token)?guestKey(token):null;ws.guestKey=key;
  // A returning guest can recover the same server-side profile in a saved room.
  // No account or authentication system exists yet; guest keys are local secrets.
  if(ws.guestKey&&room.guestProfiles?.has(ws.guestKey))ws.profile=sanitizeProfile(room.guestProfiles.get(ws.guestKey));
  ws.state={id:ws.pid,nick:ws.nick,yaw:0};
  movement.relocate(ws,20.5,20.5);
- const prev=Array.from(room.members,p=>p.state);
+ ws.hides=other=>!!safety?.hidden(key,other);
+ ws.mask=other=>ws.hides(other)||safety?.restricted(other);
+ const prev=[...room.members].filter(p=>!ws.hides(p.guestKey)).map(p=>p.state);
  room.members.add(ws);
- send(ws,{type:'welcome',saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
+ send(ws,{type:'welcome',nick:ws.nick,safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
  adventure.onEnter(ws,room,paid?sendAction:send,progress);
@@ -202,6 +210,7 @@ function track(promise){
  return promise.finally(()=>{identityWork--});
 }
 function finishRemoval(key){
+ safety?.forget(key);
  identityRevision++;
  for(const peer of wss.clients){
   if(peer.guestKey!==key||!peer.room)continue;
@@ -252,6 +261,33 @@ function deletion(ws,m,now){
   }).catch(()=>refuse(true)).finally(()=>{removing=null});
 }
 
+// The private list never contains principal keys, only revocable block IDs.
+function safetyState(ws,message='',ok=true){
+ send(ws,{type:'safety_state',blocked:safety?.list(ws.guestKey)||[],message,ok});
+}
+function changeSafety(ws,m,now){
+ if(!safety||!ws.guestKey||removing||ws.safetyBusy||now-(ws.lastSafety||0)<350)
+  return safetyState(ws,'Poczekaj chwilę i spróbuj ponownie.',false);
+ ws.lastSafety=now;
+ ws.safetyBusy=true;
+ const actor=ws.guestKey;
+ void track(safety.act(ws,m)).then(result=>{
+  if(result.peer){
+   for(const room of ROOMS.values()){
+    const a=[...room.members].find(p=>p.guestKey===actor);
+    const b=[...room.members].find(p=>p.guestKey===result.peer);
+    if(a&&b){
+     for(const [p,q] of [[a,b],[b,a]])send(p,p.hides(q.guestKey)?{type:'left',id:q.pid}:{type:'joined',player:q.state});
+     broadcast(room,adventure.snapshot(room));
+    }
+    if(room.members.size&&(a||b))broadcastPlots(room);
+    if(a&&a!==ws)safetyState(a);
+   }
+  }
+  safetyState(ws,result.message,result.ok);
+ }).catch(()=>safetyState(ws,'Brak potwierdzenia zapisu. Sprawdź listę lub spróbuj ponownie.',false))
+ .finally(()=>{ws.safetyBusy=false});
+}
 wss.on('connection',ws=>{
  ws.room=null;ws.pid=null;ws.rate={t:Date.now(),n:0};ws.isAlive=true;
  ws.linkAttempts=0;ws.lastLinkIssue=0;
@@ -266,7 +302,10 @@ wss.on('connection',ws=>{
   if((removing||ws.removalCheck)&&['create','join','link_redeem','link_issue','recovery_redeem','recovery_prepare','recovery_activate'].includes(m.type))
    return fail(ws,'Trwa aktualizacja danych. Spróbuj za chwilę.');
   if(ws.connecting&&['create','join','link_redeem','recovery_redeem'].includes(m.type))return;
-  if((m.type==='join'||m.type==='create')&&!ws.room)ws.compact=m.compact===true;
+  if((m.type==='join'||m.type==='create')&&!ws.room){
+   if(safety&&!validToken(m.guestToken))return fail(ws,'Potrzebny jest identyfikator postaci. Włącz zapis lokalny.');
+   ws.compact=m.compact===true;
+  }
   if((m.type==='join'||m.type==='create')&&!ws.room&&validToken(m.guestToken)){
    const device=guestKey(m.guestToken);
    if(bindingDevices.has(device))return fail(ws,'Trwa przypisywanie postaci. Spróbuj ponownie.');
@@ -370,6 +409,15 @@ wss.on('connection',ws=>{
    return;
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
+  if(m.type==='safety_list')return safetyState(ws);
+  if(['safety_report','safety_block','safety_unblock'].includes(m.type))return changeSafety(ws,m,now);
+  if(['adv_gift','adv_pvp_attack','teleport_to','plot_grant'].includes(m.type)){
+   const id=m.type==='plot_grant'?m.playerId:m.id;
+   const peer=[...ws.room.members].find(p=>p.pid===id);
+   if(peer&&ws.hides(peer.guestKey))return send(ws,{type:'notice',message:'Gracz jest niedostępny.'});
+  }
+  if(safety?.restricted(ws.guestKey)&&['adv_gift','adv_pvp_attack','plot_grant','plot_claim'].includes(m.type))
+   return send(ws,{type:'notice',message:'Czasowe ograniczenie po sprawdzeniu zgłoszenia.'});
   if(m.type==='session_check'){
    if(Number.isSafeInteger(m.id)&&m.id>0)send(ws,{type:'session_ok',id:m.id,code:ws.room.code,player:ws.pid});
    return;
@@ -439,7 +487,7 @@ wss.on('connection',ws=>{
    ws.reportedState=ws.state;
    if(changed){
     const small=stream.motionPacket(ws.state),full={type:'player',player:ws.state};
-    for(const peer of ws.room.members)if(peer!==ws)send(peer,peer.compact?small:full);
+    for(const peer of ws.room.members)if(peer!==ws&&!peer.hides(ws.guestKey))send(peer,peer.compact?small:full);
    }
    return;
   }
@@ -470,6 +518,10 @@ wss.on('connection',ws=>{
    const k=index(x,y,z), old=ws.room.world[k];
    if(Math.hypot(x+.5-ws.state.x,z+.5-ws.state.z)>7 || Math.abs(y+.5-(ws.state.y-1))>7){send(ws,{type:'block_reject',x,y,z,id:old});return}
    if(old===id)return;
+   if(safety?.restricted(ws.guestKey)||ws.hides(protection.protectedBy(ws.room,k))){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    return send(ws,{type:'notice',message:'Edycja tego miejsca jest zablokowana.'});
+   }
    // Newly built blocks are protected: only the builder or room owner can demolish.
    if(id===0&&!protection.canBreak(ws.room,k,ws)&&!(plots.isClaimed(ws.room,x,z)&&plots.canEditAt(ws.room,x,z,ws))){
     send(ws,{type:'block_reject',x,y,z,id:old});
@@ -554,9 +606,30 @@ const storageInterval=setInterval(()=>{if(roomStore.enabled)for(const room of RO
 storageInterval.unref?.();
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval);clearInterval(storageInterval)});
+let refreshing=false;
+const moderationTimer=safety&&setInterval(async()=>{
+ if(refreshing||stopping)return;
+ refreshing=true;
+ try{
+  await safety.refresh();
+  for(const room of ROOMS.values()){
+   let changed=false;
+   for(const p of room.members)if(safety.restricted(p.guestKey)&&p.nick!=='Odkrywca'){
+    p.nick=p.state.nick='Odkrywca';
+    broadcast(room,{type:'player',player:p.state},p);
+    send(p,{type:'moderation',nick:p.nick});
+    changed=true;
+   }
+   if(changed){broadcastPlots(room);broadcast(room,adventure.snapshot(room))}
+  }
+ }catch{console.warn('[moderation] refresh delayed')}
+ finally{refreshing=false}
+},30000);
+const expiryTimer=safety&&setInterval(()=>safety.prune().catch(()=>console.warn('[moderation] expiry delayed')),3600000);
 let stopping=false;
 async function stop(signal){
  if(stopping)return;stopping=true;
+ clearInterval(moderationTimer);clearInterval(expiryTimer);
  clearInterval(adventureInterval);clearInterval(storageInterval);
  console.log('[server] '+signal+' – flushing LAB snapshots');
  setTimeout(()=>process.exit(1),10000).unref();
