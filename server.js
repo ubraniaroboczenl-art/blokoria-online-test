@@ -8,6 +8,7 @@ const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
 const economy=require('./online-economy.js');
+const protection=require('./block-protection.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
 const {createPostgresRoomStore} = require('./postgres-room-storage.js');
 
@@ -77,7 +78,8 @@ async function createSavedRoom(ws,m,world){
   for(let attempt=0;attempt<8;attempt++){
    if(ws.readyState!==WebSocket.OPEN||ws.room)return;
    const room={code:code(),world:Uint8Array.from(world),members:new Set(),
-    guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure()};
+    guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure(),
+    ownerKey:validToken(m.guestToken)?guestKey(m.guestToken):null,blockMarks:new Map()};
    if(!await roomStore.reserveRoom(room))continue; // collision; do not overwrite
    if(ws.readyState!==WebSocket.OPEN)return;
    ROOMS.set(room.code,room);
@@ -138,7 +140,8 @@ wss.on('connection',ws=>{
     void createSavedRoom(ws,m,b).finally(()=>{ws.connecting=false});
     return;
    }
-   const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),createdAt:Date.now(),adventure:adventure.createAdventure()};ROOMS.set(room.code,room);roomStore.schedule(room);enter(ws,room,m.nick,m.guestToken);return;
+   const room={code:code(),world:Uint8Array.from(b),members:new Set(),guestProfiles:new Map(),createdAt:Date.now(),
+    adventure:adventure.createAdventure(),ownerKey:validToken(m.guestToken)?guestKey(m.guestToken):null,blockMarks:new Map()};ROOMS.set(room.code,room);roomStore.schedule(room);enter(ws,room,m.nick,m.guestToken);return;
   }
   if(m.type==='join'&&!ws.room){
    if(roomStore.findRoom){
@@ -188,6 +191,12 @@ wss.on('connection',ws=>{
    const k=index(x,y,z), old=ws.room.world[k];
    if(Math.hypot(x+.5-ws.state.x,z+.5-ws.state.z)>7 || Math.abs(y+.5-(ws.state.y-1))>7){send(ws,{type:'block_reject',x,y,z,id:old});return}
    if(old===id)return;
+   // Newly built blocks are protected: only the builder or room owner can demolish.
+   if(id===0&&!protection.canBreak(ws.room,k,ws)){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'notice',message:'🛡️ Ten blok należy do innego gracza'});
+    return;
+   }
    // Online resources and rewards are server-owned, never client-supplied.
    if(id!==0&&!economy.canPlace(ws.profile,id)){
     send(ws,{type:'block_reject',x,y,z,id:old});
@@ -196,9 +205,20 @@ wss.on('connection',ws=>{
    }
    // Nie dopuszczamy dowolnego wytwarzania materiałów: można usunąć blok lub postawić na pustym polu.
    if(!((id===0&&old!==0)||(id!==0&&old===0))){send(ws,{type:'block_reject',x,y,z,id:old});return}
+   const wasBuilt=protection.everPlaced(ws.room,k);
+   const blockOwner=protection.protectedBy(ws.room,k);
    ws.room.world[k]=id;
-   if(id===0)economy.mined(ws.profile,old);
-   else economy.placed(ws.profile,id);
+   if(id===0){
+    if(wasBuilt){
+     // Demolition of player-placed materials is not mining.
+     // Refund only the original builder; never grant coins/XP.
+     if(blockOwner&&blockOwner===ws.guestKey)economy.refundMaterial(ws.profile,old);
+     protection.removed(ws.room,k);
+    }else economy.mined(ws.profile,old);
+   }else{
+    const firstUse=protection.placed(ws.room,k,ws);
+    economy.placed(ws.profile,id,firstUse);
+   }
    roomStore.schedule(ws.room);
    send(ws,{type:'block',x,y,z,id});
    broadcast(ws.room,{type:'block',x,y,z,id},ws);
