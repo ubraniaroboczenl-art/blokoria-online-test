@@ -1,0 +1,58 @@
+// An isolated CI-only encryption/export/import test. No production data.
+import assert from 'node:assert/strict';
+import {mkdtemp,readFile,rm,stat} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawn} from 'node:child_process';
+import pg from 'pg';
+const {Client}=pg;
+const SOURCE=process.env.BLOKORIA_TEST_POSTGRES_URL;
+if(!SOURCE)throw Error('Missing disposable test database');
+const adminUrl=new URL(SOURCE),destination=new URL(SOURCE);
+adminUrl.pathname='/postgres';destination.pathname='/blokoria_restore_ci';
+const PASSPHRASE='CI-only-unique-passphrase-2026-never-use-for-real-data';
+const dir=await mkdtemp(join(tmpdir(),'blokoria-encrypted-backup-'));
+const file=join(dir,'rooms-and-devices.enc');
+async function cli(mode,url,{password=PASSPHRASE,expectFailure=false}={}){
+ const env={...process.env,BLOKORIA_BACKUP_DATABASE_URL:String(url),
+  BLOKORIA_BACKUP_PASSPHRASE:password,BLOKORIA_RESTORE_CONFIRM:'RESTORE_TO_EMPTY_DATABASE'};
+ const proc=spawn(process.execPath,['encrypted-backup.mjs',mode,file],{
+  cwd:new URL('./',import.meta.url),env,stdio:['ignore','pipe','pipe']});
+ let output='';
+ for(const stream of [proc.stdout,proc.stderr])stream.on('data',part=>{output+=String(part)});
+ const status=await new Promise(resolve=>proc.once('close',resolve));
+ if(expectFailure){assert.notEqual(status,0,'Expected backup operation to be refused');return}
+ if(status!==0)throw Error('Encrypted backup '+mode+' failed: '+output.slice(-3000));
+ console.log(output.split('\n').filter(x=>x.startsWith('PASS')).join('\n'));
+}
+async function query(client,sql){return (await client.query(sql)).rows}
+const src=new Client({connectionString:SOURCE}),target=new Client({connectionString:String(destination)});
+let admin;
+try{
+ admin=new Client({connectionString:String(adminUrl)});
+ await admin.connect();
+ await admin.query('CREATE DATABASE blokoria_restore_ci');
+ await admin.end();admin=null;
+ await src.connect();await target.connect();
+ const roomsBefore=await query(src,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
+ const linkedBefore=await query(src,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
+ assert.ok(roomsBefore.length>0,'An actual disposable saved room exists');
+ assert.ok(linkedBefore.length>0,'One-time pairing produced a durable device identity');
+ await cli('export',SOURCE);
+ const encrypted=await readFile(file);
+ assert.ok(encrypted.length>50&&(await stat(file)).mode&0o777===0o600,'Owner-only encrypted backup file');
+ assert.equal(encrypted.includes(Buffer.from(roomsBefore[0].world.slice(0,40))),false,'Raw room data is not included in encrypted backup');
+ await cli('restore',destination,{password:'wrong-passphrase-for-this-test-is-over-24-chars',expectFailure:true});
+ await cli('restore',destination);
+ const roomsAfter=await query(target,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code');
+ const linkedAfter=await query(target,'SELECT device_key,principal_key FROM blokoria_device_bindings ORDER BY device_key');
+ assert.deepEqual(roomsAfter,roomsBefore,'Backup restored exact world, profiles and land rights');
+ assert.deepEqual(linkedAfter,linkedBefore,'Backup restored linked device identities');
+ assert.equal((await query(target,'SELECT COUNT(*)::int AS n FROM blokoria_link_codes'))[0].n,0,'One-time link codes are never restored');
+ await cli('restore',destination,{expectFailure:true});
+ assert.deepEqual(await query(target,'SELECT code,encode(world,\'hex\') AS world,guest_profiles,room_security FROM blokoria_room_saves ORDER BY code'),roomsBefore);
+ console.log('PASS encrypted backup roundtrip, wrong-key rejection and refusal to overwrite saved players');
+}finally{
+ await Promise.allSettled([src.end(),target.end(),admin?.end()]);
+ await rm(dir,{recursive:true,force:true});
+}
