@@ -198,6 +198,15 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  #saveWarning{bottom:auto;top:calc(env(safe-area-inset-top) + 82px);font-size:11px;padding:4px 9px}
  body:has(#saveWarning:not([hidden])) .overlay{bottom:0;top:calc(env(safe-area-inset-top) + 110px)}
 }
+.entryPath{display:flex;justify-content:center;gap:12px;margin:32px 0}
+.entryPath i{width:24px;height:24px;background:#48ac99;border-top:7px solid #97f1bd;border-right:6px solid #22726b;box-shadow:0 4px #102131;animation:entryPulse 1.65s ease-in-out infinite}
+.entryPath i:nth-child(2){animation-delay:.2s}
+.entryPath i:nth-child(3){animation-delay:.4s}
+@keyframes entryPulse{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-7px);background:#e8a447;border-color:#ffeaa4 #a56827}}
+@media(prefers-reduced-motion:reduce){.entryPath i{animation:none}}
+.entryTime{display:flex;justify-content:space-between;padding:11px 14px;background:#071e2a99;border-radius:10px;color:#9be9dd;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#entryCancel{width:100%;margin-top:16px}
+@media(max-height:440px){.entryPath{display:none}.entryTime{padding:5px 12px}#entryCancel{margin-top:8px}#entryTitle{margin:4px 0}#entryDetail{margin:8px 0}}
 </style>
 </head>
 <body>
@@ -838,6 +847,100 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&online.active)reconnect.lastSeen=Date.now();
 });
 
+// Retry only before the room request is sent. An acknowledgement can be lost
+// after a room has already been created. Never silently create another one.
+let entry=null;
+function stopEntry(){
+ const e=entry;
+ entry=null;
+ clearTimeout(e.retry);
+ clearInterval(e.clock);
+ e.probe?.abort();
+}
+function entryPanel(e){
+ open(`<div class="tag">BLOKORIA ONLINE</div>
+  <div class="entryPath" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div role="status"><h2 id="entryTitle"></h2><p id="entryDetail"></p></div>
+  <div class="entryTime"><span>${e.mode==='create'?'Nowy pokój':'Pokój '+safeHTML(e.code)}</span><span id="entryTime">0 s</span></div>
+  <button class="secondary" id="entryCancel">Anuluj</button>`);
+ $('#entryCancel').onclick=()=>leaveEntry(e);
+}
+function leaveEntry(e,reason=''){
+ if(entry!==e)return;
+ stopEntry();
+ detachSocket();
+ if(reason){
+  open(`<div class="tag">BLOKORIA ONLINE</div><h2>Nie udało się wejść</h2>
+   <p role="alert" id="entryError">${safeHTML(reason)}</p>
+   <button class="secondary" id="entryBack">Wróć do wyboru pokoju</button>`);
+  $('#entryBack').onclick=()=>restoreEntry(e);
+ }else restoreEntry(e);
+}
+function restoreEntry(e){
+ onlineMenu();
+ $('#onlineNick').value=e.nick;
+ $('#onlineCode').value=e.code;
+ if(e.mode==='join')$('#onlineCode').scrollIntoView({block:'center'});
+}
+function updateEntry(){
+ const e=entry;
+ if(!e)return;
+ const elapsed=Math.floor((Date.now()-e.start)/1000);
+ if(!e.sent&&elapsed>=90)return leaveEntry(e,navigator.onLine?'Serwer nadal nie odpowiada. Spróbuj ponownie za chwilę.':'Brak internetu. Sprawdź połączenie i spróbuj ponownie.');
+ $('#entryTime').textContent=elapsed+' s';
+ let title='Łączenie z serwerem',detail='Sprawdzamy, czy serwer gry jest gotowy.';
+ if(e.sent){
+  title=e.mode==='create'?'Tworzenie pokoju':'Wczytywanie pokoju';
+  detail='Czekamy na świat i dane postaci.';
+ }else if(!navigator.onLine){
+  title='Brak internetu';
+  detail='Gdy sieć wróci, gra sama ponowi połączenie.';
+ }else if(elapsed>=3){
+  title='Czekamy na serwer';
+  detail='Po dłuższej przerwie serwer potrzebuje chwili na start. Gra ponawia połączenie przez maksymalnie 90 sekund.';
+ }
+ if($('#entryTitle').textContent!==title){
+  $('#entryTitle').textContent=title;
+  $('#entryDetail').textContent=detail;
+ }
+}
+function retryEntry(e){
+ if(entry!==e||e.sent)return;
+ clearTimeout(e.retry);
+ e.retry=setTimeout(()=>probeServer(e),Math.min(5000,1000*2**e.attempts++));
+}
+async function probeServer(e){
+ if(entry!==e||e.sent||online.socket||e.probe)return;
+ updateEntry();
+ if(entry!==e||!navigator.onLine)return;
+ clearTimeout(e.retry);
+ const probe=e.probe=new AbortController();
+ const timeout=setTimeout(()=>probe.abort(),10000);
+ let ready=false;
+ try{
+  const res=await fetch('/health',{cache:'no-store',signal:probe.signal});
+  ready=res.ok&&(await res.json()).ok===true;
+ }catch{}finally{clearTimeout(timeout)}
+ if(entry!==e||e.probe!==probe)return;
+ e.probe=null;
+ updateEntry();
+ if(entry!==e)return;
+ if(!ready||!navigator.onLine)return retryEntry(e);
+ startRoomSocket(e.mode,e.nick,e.code,false);
+}
+window.addEventListener('online',()=>{if(entry)probeServer(entry)});
+window.addEventListener('offline',()=>{
+ if(!entry)return;
+ const e=entry;
+ if(e.sent)return leaveEntry(e,'Połączenie przerwane po wysłaniu prośby. Brak potwierdzenia z serwera.');
+ e.probe?.abort();
+ e.probe=null;
+ clearTimeout(e.retry);
+ detachSocket();
+ online.pending=true;
+ updateEntry();
+});
+
 function connectOnline(mode){if(online.pending||online.active)return;
  const nick=($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
  const code=($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -845,10 +948,12 @@ function connectOnline(mode){if(online.pending||online.active)return;
  // GitHub Pages jest stroną statyczną; server Node.js uruchamiamy osobno.
  if(location.hostname.endsWith('github.io')){toast('Tryb online uruchomimy na adresie serwera Render');return}
  // Stan solo jest zapisywany przed rozpoczęciem sesji online.
- persist();online.pending=true;online.wasOnline=true;online.nick=nick;
- $('#onlineStatus').textContent='Łączenie z serwerem online...';
+ persist();online.pending=true;online.nick=nick;
  reconnect.token=getGuestToken();
- startRoomSocket(mode,nick,code,false);
+ entry={mode,nick,code,start:Date.now(),attempts:0,sent:false};
+ entryPanel(entry);
+ entry.clock=setInterval(updateEntry,1000);
+ probeServer(entry);
 }
 function startRoomSocket(mode,nick,code,resuming){
  online.pending=true;
@@ -856,22 +961,37 @@ function startRoomSocket(mode,nick,code,resuming){
  function failed(closeCode){
   if(ws&&online.socket!==ws)return;
   if(resuming||online.active)return connectionLost(closeCode,reason);
+  if(entry.sent||reason||closeCode===1008){
+   leaveEntry(entry,reason||'Nie otrzymaliśmy potwierdzenia z serwera. Sprawdź połączenie.');
+   return;
+  }
   detachSocket();
-  if($('#onlineStatus'))$('#onlineStatus').textContent=reason||'Nie udało się połączyć. Sprawdź usługę online.';
+  online.pending=true;
+  retryEntry(entry);
  }
  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';online.endpoint=url;
  try{ws=new WebSocket(url)}catch{failed();return}
  online.socket=ws;
  online.joinTimeout=setTimeout(()=>{
-  reason='Serwer nie odpowiada';
+  if(resuming)reason='Serwer nie odpowiada';
   failed();
- },15000);
+ },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
   const request={type:mode,nick,guestToken:reconnect.token,compact:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
-  if(!emitOnline(request))failed();
+  if(!resuming){
+   updateEntry();
+   if(online.socket!==ws)return;
+  }
+  if(!emitOnline(request))return failed();
+  if(!resuming){
+   entry.sent=true;
+   updateEntry();
+   clearTimeout(online.joinTimeout);
+   online.joinTimeout=setTimeout(()=>{reason='Serwer nie potwierdził wejścia do pokoju.';failed()},25000);
+  }
  };
  ws.onmessage=e=>{
   if(online.socket!==ws)return;
@@ -885,7 +1005,11 @@ function startRoomSocket(mode,nick,code,resuming){
    if(!resuming)setGuide('auto');
    reconnect.tag=m.resumeTag;
    showSaveDelay(m.saveDelayed===true);
-   if(!resuming)clearTimeout(online.joinTimeout);
+   if(!resuming){
+    clearTimeout(online.joinTimeout);
+    stopEntry();
+    online.wasOnline=true;
+   }
    gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
    online.active=true;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
@@ -1487,7 +1611,7 @@ canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerI
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>menu(false);$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
-window.addEventListener('keydown',e=>{if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('keydown',e=>{if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow'))))return;pressed[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',()=>{pressed={};joy={x:0,y:0}});window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 

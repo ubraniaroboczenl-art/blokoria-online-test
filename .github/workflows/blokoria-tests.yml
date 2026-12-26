@@ -50,6 +50,29 @@ jobs:
           echo "Public Render endpoint not reachable after retries"
           exit 1
 
+  browser:
+    name: Slow startup and room entry in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+      - name: Verify startup with a paused local server
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          python -u wake-browser-test.py
+
   postgres:
     name: PostgreSQL restart recovery
     runs-on: ubuntu-latest
