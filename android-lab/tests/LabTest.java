@@ -127,6 +127,12 @@ public final class LabTest extends Instrumentation {
                 js("window.checked=false");
                 runOnMainSync(() -> { callActivityOnPause(app); callActivityOnResume(app); });
                 check("resume", "window.checked && !document.querySelector('.hud').inert && !document.getElementById('onlineIndicator').hidden", 20);
+                click("openShop");
+                click("budgetTab");
+                check("energy calculator", "document.getElementById('netCoins').innerText.includes('40')", 10);
+                click("allHunts");
+                check("hunting estimate", "document.getElementById('netCoins').innerText.includes('+16')", 8);
+                click("energyBack");
                 click("openMenu");
                 click("goOnline");
                 click("openSafety");

@@ -180,6 +180,25 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .shop-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #649ba65c;background:#0b2232;border-radius:13px;padding:4px;gap:4px;margin-bottom:14px}
 .shop-tabs button{border:0;border-radius:9px;padding:10px 4px;background:transparent;color:#c3d6e0;font-size:14px;box-shadow:none}
 .shop-tabs [aria-pressed=true]{background:#295a61;color:#c3fff1}
+.shop-tabs.wallet-tabs{grid-template-columns:repeat(3,1fr)}
+.wallet-tabs button{font-size:13px;min-height:42px}
+#budgetPanel{text-align:left;font-variant-numeric:tabular-nums}
+#budgetPanel h2{margin:0;font-size:21px}
+#budgetPanel p{font-size:13px;line-height:1.45;margin:8px 0}
+#budgetPanel .energy-meter{margin:12px 0}
+#budgetPanel .energy-meter b{color:#d7fff1}
+#budgetPanel .energy-line{font-size:14px}
+#budgetPanel label{display:block;color:#a6f7d8;font-size:13px;font-weight:700}
+#huntCount{width:100%;margin:0;height:40px;accent-color:#70edcc;touch-action:pan-y}
+.budget-ends{display:flex;gap:8px;margin-bottom:12px}
+.budget-ends button{flex:1;padding:8px 2px;font-size:13px;min-height:42px;border-radius:10px;border:1px solid #65cdb883;background:#0a2335}
+.budget-ends button[aria-pressed=true]{color:#102a31;background:#91efd3;font-weight:700}
+#netCoins{font-weight:800;font-size:23px;color:#93f5d6}
+#netCoins[data-loss=true]{color:#ffd090}
+#energyPanel .energy-meter .energy-left{display:block;font-size:14px;color:#b1ffe5;margin:6px 0}
+#energyPanel .energy-meter time{font-weight:700;color:#fff4c9}
+#energyPanel .energy-risk summary{cursor:pointer;color:#ffe0a2;line-height:1.6}
+#energyPanel .energy-offer .energy-diff{color:#b4ffdf;font-weight:600}
 #potionPanel{text-align:left;font-variant-numeric:tabular-nums}
 #potionPanel p{font-size:14px;line-height:1.55;margin:10px 0}
 #potionPanel button{display:block;width:100%;margin:12px 0 0;font-size:14px;padding:13px}
@@ -2575,15 +2594,60 @@ function craftMenu(materialsOnly){
  if(online.active)$('#equipmentTab').onclick=equipmentMenu;
  $('#makePlank').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'planks'});return}if((inv[4]||0)<2){toast('Potrzebujesz 2 drewna');return}inv[4]-=2;inv[8]=(inv[8]||0)+4;stats.crafted+=4;earn(4);updateUI();craftMenu();toast('Wytworzono 4 deski!')};$('#makeLight').onclick=()=>{if(online.active){emitOnline({type:'adv_craft',recipe:'light'});return}if((inv[6]||0)<2||(inv[8]||0)<2){toast('Potrzebujesz 2 kryształów i 2 desek');return}inv[6]-=2;inv[8]-=2;inv[9]=(inv[9]||0)+1;stats.crafted++;earn(6);updateUI();craftMenu();toast('Masz świetlny blok!')};$('#back').onclick=close;$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`}
 let potionQuote=null,potionConfirming=false,potionPending=false,potionNote='';
-function selectShop(healing){
+function selectShop(tab){
  offer=null;energyNote='';potionConfirming=false;potionNote='';
- $('#energyPanel').hidden=healing;
- $('#potionPanel').hidden=!healing;
- $('#energyTab').setAttribute('aria-pressed',String(!healing));
- $('#potionTab').setAttribute('aria-pressed',String(healing));
+ for(const name of ['energy','budget','potion']){
+  $('#'+name+'Panel').hidden=tab!==name;
+  $('#'+name+'Tab').setAttribute('aria-pressed',String(tab===name));
+ }
  panel.scrollTop=0;
- if(healing)requestPotion();
+ if(tab==='potion')requestPotion();
  else renderEnergy();
+}
+function renderBudget(e){
+ const el=$('#budgetPanel'),r=e.rules;
+ if(!Number.isInteger(r.blockCoins)||!Number.isInteger(r.monsterCoins)){
+  el.textContent='Serwer nie przesłał stawek za kopanie i walkę.';return;
+ }
+ const signature=JSON.stringify(r);
+ if(el.rates!==signature){
+  el.rates=signature;
+  const max=Math.floor(r.pack/r.prize);
+  el.innerHTML=`<h2>Bilans doładowania</h2>
+   <p>Co przyniesie ${r.pack} energii za ${r.price} monet? Przesuń suwak, żeby podzielić energię między kopanie i polowanie.</p>
+   <div class="energy-meter">
+    <label for="huntCount">Nagrodzone walki ze zwykłymi potworami</label>
+    <input type="range" min="0" max="${max}" step="1" value="0" id="huntCount">
+    <div class="budget-ends"><button id="allBlocks">Tylko kopanie</button><button id="allHunts">Tylko walki</button></div>
+    <div class="energy-table">
+     <div class="energy-line"><span id="blocksQty"></span><b id="blocksPaid"></b></div>
+     <div class="energy-line"><span id="huntsQty"></span><b id="huntsPaid"></b></div>
+     <div class="energy-line"><span>Koszt pakietu</span><b>−${r.price} 🪙</b></div>
+    </div>
+    <div class="energy-line"><b>Zmiana salda</b><output id="netCoins" for="huntCount"></output></div>
+   </div>
+   <p id="budgetHint"></p>
+   <p>Symulacja niczego nie kupuje. Liczymy tylko nagrodzone akcje i zwykłe bloki. Pomijamy misje, limit salda, porażki i wydatki na leczenie.</p>`;
+  const input=$('#huntCount');
+  function calculate(){
+   const fights=Number(input.value),blocks=Math.floor((r.pack-fights*r.prize)/r.action);
+   const fromBlocks=blocks*r.blockCoins,fromHunts=fights*r.monsterCoins,net=fromBlocks+fromHunts-r.price;
+   $('#blocksQty').textContent='Bloki · '+blocks+' × '+r.blockCoins;
+   $('#blocksPaid').textContent='+'+fromBlocks+' 🪙';
+   $('#huntsQty').textContent='Walki · '+fights+' × '+r.monsterCoins;
+   $('#huntsPaid').textContent='+'+fromHunts+' 🪙';
+   $('#netCoins').textContent=(net<0?'−':net>0?'+':'')+Math.abs(net)+' 🪙';
+   $('#netCoins').dataset.loss=String(net<0);
+   input.setAttribute('aria-valuetext','Walki '+fights+', bloki '+blocks);
+   $('#allBlocks').setAttribute('aria-pressed',String(fights===0));
+   $('#allHunts').setAttribute('aria-pressed',String(fights===max));
+   $('#budgetHint').textContent=net<0?'Nagrody nie pokryją ceny pakietu. Możesz poczekać na darmowe odnowienie.':net===0?'Nagrody pokryją dokładnie cenę pakietu.':'Nadwyżka może zniknąć po porażce lub zakupie mikstury.';
+  }
+  input.oninput=calculate;
+  $('#allBlocks').onclick=()=>{input.value=0;calculate()};
+  $('#allHunts').onclick=()=>{input.value=max;calculate()};
+  calculate();
+ }
 }
 function requestPotion(){
  const el=$('#potionPanel');
@@ -2639,11 +2703,12 @@ function renderPotion(){
 let offer=null,energyPending=false,energyNote='';
 function energyMenu(){
  offer=null;energyNote='';
- open(`<div class="shop-tabs"><button id="energyTab" aria-pressed="true">⚡ Energia</button><button id="potionTab" aria-pressed="false">♥ Leczenie</button></div>
- <section id="energyPanel" aria-label="Energia online"></section><section id="potionPanel" aria-label="Mikstura leczenia" hidden></section>
+ open(`<div class="shop-tabs wallet-tabs"><button id="energyTab" aria-pressed="true">⚡ Energia</button><button id="budgetTab" aria-pressed="false">Bilans</button><button id="potionTab" aria-pressed="false">♥ Leczenie</button></div>
+ <section id="energyPanel" aria-label="Energia online"></section><section id="budgetPanel" aria-label="Bilans doładowania" hidden></section><section id="potionPanel" aria-label="Mikstura leczenia" hidden></section>
  <button class="secondary" id="energyBack">Wróć do gry</button>`);
- $('#energyTab').onclick=()=>selectShop(false);
- $('#potionTab').onclick=()=>selectShop(true);
+ $('#energyTab').onclick=()=>selectShop('energy');
+ $('#budgetTab').onclick=()=>selectShop('budget');
+ $('#potionTab').onclick=()=>selectShop('potion');
  $('#energyBack').onclick=close;
  renderEnergy();
  emitOnline({type:'adv_progress_request'});
@@ -2654,29 +2719,44 @@ function renderEnergy(){
  btn.classList.toggle('low',!!(online.active&&e&&e.left<=e.rules.threshold));
  const el=$('#energyPanel');
  if(!el||overlay.hidden||!online.active)return;
- if(!e){el.textContent='Wczytuję energię…';return}
+ if(!e){el.textContent=$('#budgetPanel').textContent='Wczytuję energię…';return}
+ renderBudget(e);
  const r=e.rules,price=r.price,amount=r.pack,limit=r.maxPacks;
  const reason=!online.sharedProgress?'Wymagany zapis postaci.':e.packs>=limit?'Dzienny limit doładowań wykorzystany.':e.left>r.threshold?'Doładowanie dostępne przy '+r.threshold+' pkt energii lub mniej.':coins<price?'Potrzebujesz jeszcze '+(price-coins)+' monet.':'';
- if(reason||offer&&(offer.day!==e.day||offer.packs!==e.packs||offer.balance!==coins||offer.left!==e.left))offer=null;
- const html=`<div class="energy-heading"><h2>⚡ Energia wypraw</h2><b>🪙 ${coins} monet</b></div>
+ if(reason||offer&&(offer.day!==e.day||offer.packs!==e.packs||offer.balance!==coins||offer.left!==e.left||offer.loot!==e.loot)){
+  if(offer)energyNote='Dane się zmieniły. Sprawdź ofertę ponownie.';
+  offer=null;
+ }
+ const reset=new Date((e.day+1)*86400000);
+ const local=reset.toLocaleString('pl-PL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const used=r.daily+amount*e.packs-e.left;
+ const riskAfter=Number.isInteger(e.riskAfterPack)?`<p class="energy-diff">Strata przy porażce tuż po zakupie · ${e.riskAfterPack} 🪙</p>`:'';
+ const html=`<div class="energy-heading"><h2>Energia wypraw</h2><b>🪙 ${coins} monet</b></div>
  <div class="energy-meter">
- <div class="energy-line"><strong>${e.left} / ${r.daily}</strong><span>Odnowienie o 00:00 UTC</span></div>
+ <div class="energy-line"><strong>${e.left} ⚡</strong><span>Zużyto dziś ${used} ⚡</span></div>
  <div class="energy-strip" role="meter" aria-label="Pozostała energia" aria-valuenow="${e.left}" aria-valuemin="0" aria-valuemax="${r.daily}"><div style="width:${100*e.left/r.daily}%"></div></div>
- <span>Codziennie ${r.daily} punktów za darmo. O północy UTC wygasa też energia z doładowań.</span></div>
- ${offer?'':`<div class="energy-table">
+ <span class="energy-left">${e.left<r.prize?'Nagroda za walkę lub skrzynia · brakuje '+(r.prize-e.left)+' ⚡':'Walki z nagrodą lub skrzynie · do '+Math.floor(e.left/r.prize)+' × '+r.prize+' ⚡'}</span>
+ <span>Powrót do ${r.daily} ⚡ za darmo · <time>${safeHTML(local)}</time> u Ciebie (00:00 UTC). Niewykorzystana energia z pakietów wygasa.</span></div>
+ ${offer?'':`
+ <div class="energy-table">
  <div class="energy-line"><span>Kopanie, budowa lub wytwarzanie</span><b>${r.action} ⚡</b></div>
  <div class="energy-line"><span>Wygrana, asysta lub skrzynia</span><b>${r.prize} ⚡</b></div></div>
- <p>Bez energii wciąż budujesz, walczysz i zbierasz materiały. Monety i XP dają wtedy tylko misje. Skrzynie czekają na odnowienie.</p>
- <div class="energy-risk"><strong>Ryzyko porażki · ${e.risk} 🪙</strong>
- <p>Gdy pokona Cię potwór trafiony przez Ciebie w ostatnich 20 s, tracisz ${r.lossPercent}% niewydanego łupu z dzisiejszych walk z potworami, do ${r.lossCap} monet. W PvP nic nie tracisz.</p></div>`}
+ <p>Bez energii możesz budować, walczyć i zbierać materiały. Monety i XP dają wtedy misje. Skrzynie czekają na odnowienie.</p>
+ <div class="energy-risk">
+ <div class="energy-line"><strong>Strata przy porażce</strong><strong id="lossNow">${e.risk} 🪙</strong></div>
+ <p>Dzisiejszy łup z polowań · ${e.loot} 🪙<br>Chronione monety · ${coins-e.loot} 🪙</p>
+ <details id="lossRules"><summary>Jak liczymy stratę ${r.lossPercent}%?</summary>
+ <p>Jeśli pokona Cię potwór trafiony przez Ciebie w ostatnich 20 s, tracisz ${r.lossPercent}% niewydanego łupu z dzisiejszych polowań. Zaokrąglamy w dół, do ${r.lossCap} monet za porażkę. Zakupy zużywają najpierw łup. W PvP nic nie tracisz.</p></details></div>`}
  <div class="energy-offer">
  <div class="energy-line"><strong>+${amount} ⚡ za ${price} monet</strong><small>Dziś ${e.packs} / ${limit}</small></div>
  <p>${reason||'Tylko monety z gry. Bez prawdziwych płatności.'}</p>
- ${energyPending?'<small>Sprawdzam saldo…</small>':reason?'':offer?`<p>Po wymianie zostanie Ci ${coins-price} monet i ${e.left+amount} energii.</p><button class="primary" id="confirmEnergy">Potwierdzam wydatek ${price} monet</button><button class="secondary" id="cancelEnergy">Anuluj</button>`:'<button class="primary" id="chooseEnergy">Doładuj za monety z gry</button>'}
+ ${energyPending?'<small>Sprawdzam saldo…</small>':reason?'':offer?`<p>Po wymianie zostanie Ci ${coins-price} monet i ${e.left+amount} energii.</p>${riskAfter}<button class="primary" id="confirmEnergy">Potwierdzam wydatek ${price} monet</button><button class="secondary" id="cancelEnergy">Anuluj</button>`:'<button class="primary" id="chooseEnergy">Doładuj za monety z gry</button>'}
  </div><div class="energy-message" role="status">${safeHTML(energyNote)}</div>`;
  if(html===el.energyHtml)return;
+ const expanded=$('#lossRules')?.open;
  el.innerHTML=html;el.energyHtml=html;
- if($('#chooseEnergy'))$('#chooseEnergy').onclick=()=>{energyNote='';offer={day:e.day,packs:e.packs,price,amount,left:e.left,balance:coins};renderEnergy()};
+ if(expanded&&$('#lossRules'))$('#lossRules').open=true;
+ if($('#chooseEnergy'))$('#chooseEnergy').onclick=()=>{energyNote='';offer={day:e.day,packs:e.packs,price,amount,left:e.left,balance:coins,loot:e.loot};renderEnergy()};
  if($('#cancelEnergy'))$('#cancelEnergy').onclick=()=>{offer=null;renderEnergy()};
  if($('#confirmEnergy'))$('#confirmEnergy').onclick=()=>{
   if(energyPending||!offer||!emitOnline({type:'energy_pack',...offer}))return;

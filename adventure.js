@@ -145,7 +145,7 @@ function mobAttack(ws,m,send){
       }
       credited.push(member);
       p.mobKills++;p.score+=enemy.kind==='boss'?50:10;
-      const coins=enemy.kind==='boss'?40:12,xp=enemy.kind==='boss'?28:9;
+      const coins=enemy.kind==='boss'?40:energy.rules.monsterCoins,xp=enemy.kind==='boss'?28:9;
       const title=member!==ws?'🤝 Asysta!':enemy.kind==='boss'?'👑 Pokonano bossa!':'🏆 Pokonano potwora!';
       reward(member,send,coins,xp,title+' +'+coins+' monet, +'+xp+' XP');
     }

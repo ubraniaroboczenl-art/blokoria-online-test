@@ -4,6 +4,8 @@ const DAY = 86400000;
 const rules = Object.freeze({
   daily: 100,
   action: 1,
+  blockCoins: 1,
+  monsterCoins: 12,
   prize: 5,
   pack: 40,
   price: 80,
@@ -36,7 +38,12 @@ function risk(e) {
 }
 function view(p, now = Date.now()) {
   const e = current(p, now);
-  return { ...e, risk: risk(e), rules };
+  return {
+    ...e,
+    risk: risk(e),
+    riskAfterPack: risk({ loot: Math.max(0, e.loot - rules.price) }),
+    rules,
+  };
 }
 function spend(p, amount, now = Date.now()) {
   const e = current(p, now);
@@ -68,6 +75,8 @@ function purchase(p, quote, now = Date.now()) {
   // Day and pack count identify a single offer, also on another linked device.
   if (
     quote.balance !== p.coins ||
+    // Older clients do not display a projected loss or send the exposed balance.
+    (quote.loot !== undefined && quote.loot !== e.loot) ||
     quote.left !== e.left ||
     quote.day !== e.day ||
     quote.packs !== e.packs ||

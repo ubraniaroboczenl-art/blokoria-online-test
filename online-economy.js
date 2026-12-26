@@ -63,7 +63,7 @@ function mined(profile,blockId){
   p.stats.mined++;
   if(blockId===6)p.stats.crystals++;
   const gain=blockId===6?12:4;
-  if(energy.spend(p,energy.rules.action))increase(p,Math.max(1,Math.floor(gain/3)),gain);
+  if(energy.spend(p,energy.rules.action))increase(p,blockId===6?4:energy.rules.blockCoins,gain);
  }
  advance(p);return p;
 }
@@ -78,7 +78,7 @@ function placed(profile,blockId,firstUseOfCell=true){
  // Moving the same block back and forth gives no new coins, XP or quest progress.
  if(firstUseOfCell){
   p.stats.placed++;
-  if(energy.spend(p,energy.rules.action))increase(p,1,3);
+  if(energy.spend(p,energy.rules.action))increase(p,energy.rules.blockCoins,3);
   advance(p);
  }
  return true;

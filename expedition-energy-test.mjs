@@ -136,3 +136,57 @@ for (const mode of ['passive', 'expired', 'engaged']) {
 console.log(
   'PASS energy reset, limits, confirmed refills, chest and mission rules, active defeat loss only, passive and old balances protected',
 );
+
+// Compare every mix shown by the calculator against real server payouts.
+// Completed quests isolate the repeatable part of the economy.
+for (let fights = 0; fights <= 8; fights++) {
+  const profile = {}, p = economy.ensure(profile);
+  p.questStep = 7;
+  const now = Date.now();
+  for (let n = 0; n < 100; n++) economy.mined(profile, 2);
+  assert.equal(p.coins, 125);
+  assert.equal(p.xp, 400);
+  const start = p.coins;
+  assert.equal(energy.purchase(p, offer(p, now), now), null);
+  const blocks = 40 - 5 * fights;
+  for (let n = 0; n < blocks; n++) economy.mined(profile, 2);
+  for (let n = 0; n < fights; n++)
+    assert.ok(economy.battleReward(profile, energy.rules.monsterCoins, 9));
+  assert.equal(p.coins - start, -40 + 7 * fights);
+  assert.equal(energy.view(p).left, 0);
+  assert.equal(energy.lose(p), Math.floor(12 * fights / 5));
+  assert.ok(p.coins >= start - 80 + blocks);
+}
+{
+  const now = 86400000 * 10 - 1;
+  for (const loot of [0, 4, 5, 79, 80, 84, 85, 96, 100, 120, 180, 240]) {
+    const p = { coins: 300, expedition: { day: 9, left: 4, packs: 0, loot } };
+    const q = { ...offer(p, now), loot };
+    const before = structuredClone(p);
+    assert.ok(energy.purchase(p, { ...q, loot: loot + 1 }, now));
+    assert.deepEqual(p, before);
+    const v = energy.view(p, now);
+    assert.equal(energy.purchase(p, q, now), null);
+    assert.equal(energy.view(p, now).risk, v.riskAfterPack);
+    assert.equal(energy.lose(p, now), Math.min(20, Math.floor(Math.max(0, loot - 80) / 5)));
+    assert.equal(energy.view(p, now + 1).risk, 0);
+    assert.equal(energy.view(p, now + 1).left, 100);
+  }
+  // 20 regular wins, then two packs of eight wins. No quests, costs or defeats.
+  const profile = {}, p = economy.ensure(profile);
+  p.questStep = 7;
+  for (let pack = 0; pack <= 2; pack++) {
+    if (pack) assert.equal(energy.purchase(p, offer(p, Date.now())), null);
+    for (let n = 0; n < (pack ? 8 : 20); n++)
+      assert.ok(economy.battleReward(profile, energy.rules.monsterCoins, 9));
+    assert.equal(p.coins, 25 + 240 + 16 * pack);
+    assert.equal(energy.view(p).left, 0);
+  }
+  assert.equal(p.xp, 324);
+  assert.ok(energy.purchase(p, offer(p, Date.now())));
+  assert.equal(p.coins, 297);
+  assert.equal(energy.lose(p), 20);
+  assert.equal(energy.lose(p), 20);
+  assert.equal(p.coins, 257);
+}
+console.log('PASS nine pack strategies, full day, protected funds, changed offer and projected risk');
