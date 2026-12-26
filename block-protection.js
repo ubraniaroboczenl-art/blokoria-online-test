@@ -3,6 +3,7 @@
 // Hashes of guest tokens are never sent to other clients.
 // Tombstones (null map values) persist after a block is removed, preventing
 // repeated placement/demolition from generating rewards.
+const {randomUUID}=require('node:crypto');
 const KEY=/^[a-f0-9]{64}$/,MAX_CELLS=40*19*40;
 const plots=require('./plot-claims.js');
 const mission=require('./team-mission.js');
@@ -22,11 +23,16 @@ function decode(raw){
    if(v===null||typeof v==='string'&&KEY.test(v))marks.set(idx,v);
   }
  }
- return {ownerKey,blockMarks:marks,plots:plots.decode(raw?.plots),guardians:mission.decode(raw?.guardians)};
+ const buildStamps=new Map();
+ for(const n of marks.keys()){
+  const stamp=raw?.buildStamps?.[n];
+  if(typeof stamp==='string'&&/^[0-9a-f-]{36}$/.test(stamp))buildStamps.set(n,stamp);
+ }
+ return {ownerKey,blockMarks:marks,buildStamps,plots:plots.decode(raw?.plots),guardians:mission.decode(raw?.guardians)};
 }
 function encode(room){
  const marks=ensure(room);
- return {ownerKey:room.ownerKey,marks:Object.fromEntries(marks),plots:plots.encode(room),guardians:mission.decode(room.guardians)};
+ return {ownerKey:room.ownerKey,marks:Object.fromEntries(marks),buildStamps:Object.fromEntries(room.buildStamps||[]),plots:plots.encode(room),guardians:mission.decode(room.guardians)};
 }
 function actorKey(ws){return ws.guestKey||null}
 function protectedBy(room,index){return ensure(room).get(index)||null}
@@ -37,11 +43,13 @@ function canBreak(room,index,ws){
 function everPlaced(room,index){return ensure(room).has(index)}
 function placed(room,index,ws){
  const marks=ensure(room),fresh=!marks.has(index);
+ (room.buildStamps??=new Map()).set(index,randomUUID());
  marks.set(index,actorKey(ws));
  return fresh;
 }
 function removed(room,index){
  // Keep the tombstone even after removing a player-built block.
+ room.buildStamps?.delete(index);
  ensure(room).set(index,null);
 }
 module.exports={ensure,encode,decode,canBreak,protectedBy,everPlaced,placed,removed};

@@ -57,6 +57,8 @@ async function seed(){
   await db.query('INSERT INTO blokoria_player_progress(principal_key,progress,session_epoch,legacy) VALUES ($1,$2,$3,$4)',
    [id,progress,randomUUID(),{AAA001:progress}]);
  }
+ const peer={guestKey:reborn,pid:'peer',nick:'Lis'};
+ assert((await live.safety.act({guestKey:survivor,room:{members:new Set([peer])}},{type:'safety_block',id:peer.pid})).ok);
  for(const [device,id] of [[oldPhone,survivor],[paired,gone]])
   await db.query('INSERT INTO blokoria_device_bindings VALUES ($1,$2,1)',[device,id]);
  for(const code of ['AAA001','AAA002','AAA003']){
@@ -67,6 +69,23 @@ async function seed(){
    guardians:{mined:8,placed:6,defeated:1,helpers:[survivor,gone]}};
   await db.query('INSERT INTO blokoria_room_saves(code,world,guest_profiles,room_security,created_at,updated_at) VALUES($1,$2,$3,$4,1,1)',[code,world,profiles,security]);
  }
+}
+async function checkBlocks(){
+ const actor={guestKey:survivor,room:{members:new Set()}};
+ const peer={guestKey:gone,pid:'peer',nick:'Sowa'};
+ actor.room.members.add(peer);
+ const action=m=>live.safety.act(actor,m).then(r=>assert(r.ok));
+ await cli('restore');
+ const blocks=async()=> (await target.pool.query('SELECT actor,target,label FROM blokoria_blocks')).rows;
+ assert.deepEqual(await blocks(),[{actor:survivor,target:reborn,label:'Lis'}]);
+ await action({type:'safety_unblock',id:live.safety.list(survivor)[0].id});
+ await assert.rejects(cli('verify'),/Identity changes/);
+ await action({type:'safety_block',id:peer.pid});
+ target=await fresh();
+ await cli('restore');
+ assert.deepEqual(await blocks(),[{actor:survivor,target:gone,label:'Gracz'}]);
+ target=await fresh();
+ console.log('PASS archived block, later unblock, replacement block and change during quarantine');
 }
 async function erase(id){
  assert(await removal.erase(source.pool,{key:id,device:id},()=>{}));
@@ -102,6 +121,7 @@ async function race(){
 }
 async function checkRestored(){
  const db=target.pool;
+ assert.equal((await db.query('SELECT 1 FROM blokoria_blocks')).rowCount,0);
  const rooms=(await db.query('SELECT * FROM blokoria_room_saves')).rows;
  assert.equal(rooms.length,3);
  const players=(await db.query('SELECT * FROM blokoria_player_progress')).rows;
@@ -147,6 +167,7 @@ async function testDisaster(){
  await guard.initialize(source.pool);
  await seed();
  file=await testCycle(dir,source,passphrase,independent);
+ await checkBlocks();
  const {rows}=await registry.pool.query('SELECT payload FROM blokoria_identity_registry');
  for(const id of [gone,reborn,survivor,oldPhone,paired])assert(!rows[0].payload.includes(id));
  assert.equal((await registry.pool.query("SELECT to_regclass('blokoria_room_saves') AS t")).rows[0].t,null);
@@ -240,6 +261,7 @@ try{
  if(independent)await testDisaster();
  else{
  await seed();file=await testCycle(dir,source,passphrase,independent);
+ await checkBlocks();
  await assert.rejects(cli('restore',''),/separate current primary/);
  await assert.rejects(cli('restore',target.url),/separate current primary/);
  await assert.rejects(cli('restore',wrong.url),/Wrong source database/);

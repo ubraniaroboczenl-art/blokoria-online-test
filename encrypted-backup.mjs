@@ -2,6 +2,8 @@
 // Requires BLOKORIA_BACKUP_DATABASE_URL and BLOKORIA_BACKUP_PASSPHRASE in environment.
 // This does not schedule exports or move production credentials to GitHub.
 import {encrypt,readArchive,MAX_FILE,MAX_ROOMS} from './backup-archive.mjs';
+import safety from './safety.js';
+import safetyBackup from './safety-backup.js';
 import registry from './identity-registry.js';
 import guard from './restore-guard.js';
 import {writeFileSync} from 'node:fs';
@@ -47,12 +49,14 @@ async function run(){
     if(Boolean(identity.registry)!==dedicated)throw Error('Wrong registry configuration for export');
     const expected=process.env.BLOKORIA_BACKUP_ORIGIN;
     if(expected&&expected!==identity.origin)throw Error('Unexpected game database');
+    const blocks=await safetyBackup.snapshot(db,true);
+    safetyBackup.validate(blocks,new Set(players.rows.map(p=>p.principal_key)),true);
     await registry.refresh(db,identity);
     await db.query('COMMIT');
     if(dedicated)await db.query('SELECT pg_advisory_unlock(28640,2)');
     if(rooms.rows.length>MAX_ROOMS)throw Error('Too many rooms');
     const buffer=encrypt({format:dedicated?'blokoria-pg-backup-v4':'blokoria-pg-backup-v3',exportedAt,
-     guard:identity,rooms:rooms.rows,players:players.rows},PASSWORD);
+     guard:identity,rooms:rooms.rows,players:players.rows,blocks},PASSWORD);
     if(buffer.length>MAX_FILE)throw Error('Backup exceeds safe size limit');
     // Exclusive create: never overwrite prior backups by accident.
     writeFileSync(DEST,buffer,{flag:'wx',mode:0o600});
@@ -81,7 +85,10 @@ async function run(){
    await db.query('CREATE TABLE IF NOT EXISTS blokoria_link_codes (code_hash CHAR(64) PRIMARY KEY,principal_key CHAR(64) NOT NULL,expires_at BIGINT NOT NULL)');
    await db.query(recovery.schema);
    await db.query(playerProgress.schema);
-   await db.query('LOCK TABLE blokoria_player_progress,blokoria_room_saves,blokoria_device_bindings,blokoria_link_codes,blokoria_recovery_keys IN ACCESS EXCLUSIVE MODE NOWAIT');
+   await db.query(safety.schema);
+   await db.query('LOCK TABLE blokoria_blocks,blokoria_reports,blokoria_player_progress,blokoria_room_saves,blokoria_device_bindings,blokoria_link_codes,blokoria_recovery_keys IN ACCESS EXCLUSIVE MODE NOWAIT');
+   if((await db.query('SELECT 1 FROM blokoria_blocks UNION ALL SELECT 1 FROM blokoria_reports LIMIT 1')).rowCount)
+    throw Error('Destination already has moderation data');
    const count=await db.query('SELECT (SELECT COUNT(*) FROM blokoria_player_progress) AS players,(SELECT COUNT(*) FROM blokoria_recovery_keys) AS keys,(SELECT COUNT(*) FROM blokoria_room_saves) AS rooms,(SELECT COUNT(*) FROM blokoria_device_bindings) AS devices,(SELECT COUNT(*) FROM blokoria_link_codes) AS codes');
    if(Number(count.rows[0].players)||Number(count.rows[0].keys)||Number(count.rows[0].rooms)||Number(count.rows[0].devices)||Number(count.rows[0].codes))
     throw Error('Destination database already has player data — refusing to overwrite');
@@ -97,6 +104,10 @@ async function run(){
    for(const item of obj.players){
     await db.query('INSERT INTO blokoria_player_progress(principal_key,progress,revision,legacy,session_epoch) VALUES ($1,$2,$3,$4,$5)',
      [item.principal_key,item.progress,item.revision,item.legacy,item.session_epoch]);
+   }
+   for(const row of obj.blocks){
+    await db.query('INSERT INTO blokoria_blocks(id,actor,target,label) VALUES($1,$2,$3,$4)',
+     [row.id,row.actor,row.target,row.label]);
    }
    // No pairing or recovery secrets. A concurrent deletion or device
    // change invalidates every write in the destination transaction.

@@ -171,9 +171,7 @@ async function createSavedRoom(ws,m){
   fail(ws,'Nie można zapisać pokoju w bazie danych');
  }
 }
-async function joinSavedRoom(ws,m){
- const code=String(m.code||'').trim().toUpperCase();
- try{
+async function loadRoom(code){
   let room=ROOMS.get(code);
   if(!room&&roomStore.findRoom){
    let loading=loadingRooms.get(code);
@@ -190,6 +188,12 @@ async function joinSavedRoom(ws,m){
    }
    room=await loading;
   }
+  return room;
+}
+async function joinSavedRoom(ws,m){
+ const code=String(m.code||'').trim().toUpperCase();
+ try{
+  const room=await loadRoom(code);
   if(ws.room||ws.readyState!==WebSocket.OPEN)return;
   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
@@ -263,7 +267,7 @@ function deletion(ws,m,now){
 
 // The private list never contains principal keys, only revocable block IDs.
 function safetyState(ws,message='',ok=true){
- send(ws,{type:'safety_state',blocked:safety?.list(ws.guestKey)||[],message,ok});
+ send(ws,{type:'safety_state',blocked:safety?.list(ws.guestKey)||[],decisions:safety?.cases(ws.guestKey)||[],message,ok});
 }
 function changeSafety(ws,m,now){
  if(!safety||!ws.guestKey||removing||ws.safetyBusy||now-(ws.lastSafety||0)<350)
@@ -410,7 +414,7 @@ wss.on('connection',ws=>{
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
   if(m.type==='safety_list')return safetyState(ws);
-  if(['safety_report','safety_block','safety_unblock'].includes(m.type))return changeSafety(ws,m,now);
+  if(['safety_report','safety_block','safety_unblock','safety_appeal'].includes(m.type))return changeSafety(ws,m,now);
   if(['adv_gift','adv_pvp_attack','teleport_to','plot_grant'].includes(m.type)){
    const id=m.type==='plot_grant'?m.playerId:m.id;
    const peer=[...ws.room.members].find(p=>p.pid===id);
@@ -606,12 +610,26 @@ const storageInterval=setInterval(()=>{if(roomStore.enabled)for(const room of RO
 storageInterval.unref?.();
 const interval=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 wss.on('close',()=>{clearInterval(interval);clearInterval(adventureInterval);clearInterval(storageInterval)});
+async function handleRemovals(){
+ for(const job of await safety.jobs()){
+  if(stopping||roomStore.delayed)return;
+  const room=await loadRoom(job.room);
+  if(!room||stopping||room.reviewWrites?.has(job.id))continue;
+  const result=require('./build-review').apply(room,job);
+  (room.reviewWrites??=new Map()).set(job.id,{id:job.id,previous:job.status,
+   status:result.status,marker:result.marker||null});
+  roomStore.schedule(room);
+  for(const change of result.changes)broadcast(room,change);
+ }
+}
 let refreshing=false;
 const moderationTimer=safety&&setInterval(async()=>{
- if(refreshing||stopping)return;
+ if(refreshing||stopping||removing)return;
  refreshing=true;
  try{
-  await safety.refresh();
+  await track(handleRemovals());
+  if(removing||stopping)return;
+  await track(safety.refresh());
   for(const room of ROOMS.values()){
    let changed=false;
    for(const p of room.members)if(safety.restricted(p.guestKey)&&p.nick!=='Odkrywca'){
@@ -624,7 +642,7 @@ const moderationTimer=safety&&setInterval(async()=>{
   }
  }catch{console.warn('[moderation] refresh delayed')}
  finally{refreshing=false}
-},30000);
+},5000);
 const expiryTimer=safety&&setInterval(()=>safety.prune().catch(()=>console.warn('[moderation] expiry delayed')),3600000);
 let stopping=false;
 async function stop(signal){

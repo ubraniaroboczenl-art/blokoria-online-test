@@ -1,33 +1,63 @@
 // Private operator CLI. Never expose this connection, queue or ID to the game.
 import pg from 'pg';
-const [action,id]=process.argv.slice(2);
+import {randomUUID} from 'node:crypto';
+import review from './build-review.js';
+const [action,id,confirmation,selection]=process.argv.slice(2);
 const url=process.env.BLOKORIA_DATABASE_URL;
-if(!url||!['list','dismiss','restrict','lift'].includes(action)||
-   (action!=='list'&&!/^[a-f0-9-]{36}$/.test(id||''))){
- console.error('Ustaw BLOKORIA_DATABASE_URL. Użycie: node moderate.mjs list | dismiss ID | restrict ID | lift ID');
+const actions=['list','show','dismiss','restrict','lift','uphold','preview','remove','restore'];
+if(!url||!actions.includes(action)||(action!=='list'&&!/^[a-f0-9-]{36}$/.test(id||''))){
+ console.error('Ustaw BLOKORIA_DATABASE_URL. Użycie: node moderate.mjs list | show ID | dismiss ID | restrict ID | lift ID | uphold ID | preview ID | remove ID KOD NUMERY | restore ID POTWIERDZ');
  process.exit(2);
 }
 const db=new pg.Client({connectionString:url,connectionTimeoutMillis:4000,statement_timeout:5000});
 try{
  await db.connect();
- const now=Date.now();
- if(action==='list'){
-  const {rows}=await db.query(`SELECT id,room,category,evidence,created,status,until_ms,
-    target IS NOT NULL AS known FROM blokoria_reports
-    WHERE (status='open' AND created>$1) OR until_ms>$2 ORDER BY created`,[now-30*86400000,now]);
-  for(const row of rows)console.log(JSON.stringify({...row,created:new Date(+row.created).toISOString(),
-    until_ms:+row.until_ms?new Date(+row.until_ms).toISOString():null}));
+ const now=Date.now(),cutoff=now-30*86400000;
+ await db.query('BEGIN');
+ const guard=await db.query('SELECT released FROM blokoria_restore_guard WHERE singleton');
+ if(!guard.rows[0]?.released)throw Error();
+ const list=action==='list';
+ const {rows}=await db.query(`SELECT * FROM blokoria_reports
+   WHERE (created>$1 OR until_ms>$2) AND ${list?
+    "(status IN ('open','queued','restoring','conflict') OR until_ms>$2 OR (appeal IS NOT NULL AND outcome IS NULL))":
+    'id=$3'} ORDER BY created ${list?'':'FOR UPDATE'}`,list?[cutoff,now]:[cutoff,now,id]);
+ if(!list&&!rows.length)throw Error();
+ if(list||action==='show'){
+  for(const r of rows){
+   const {id,room,category,evidence,status,appeal,outcome,picks}=r;
+   console.log(JSON.stringify({id,room,category,evidence,status,appeal,outcome,picks,
+    known:!!r.target,created:new Date(+r.created).toISOString(),until:+r.until_ms?new Date(+r.until_ms).toISOString():null}));
+  }
   console.log('Liczba spraw:',rows.length);
  }else{
-  const result=await db.query(`UPDATE blokoria_reports SET status=$2,until_ms=$3 WHERE id=$1
-    AND status=$4 AND ($2<>'restricted' OR (target IS NOT NULL AND category<>'build'))
-    AND (created>$5 OR until_ms>$6)`,
-    [id,action==='restrict'?'restricted':action==='lift'?'lifted':'dismissed',
-     action==='restrict'?now+86400000:0,action==='lift'?'restricted':'open',now-30*86400000,now]);
-  if(!result.rowCount)throw Error();
-  console.log('Zapisano decyzję.');
+  const r=rows[0],open=r.status==='open',active=r.status==='restricted';
+  const building=r.category==='build',pending=r.appeal&&!r.outcome;
+  if(action==='preview'&&open&&building&&r.target&&r.area?.length){
+   const token=randomUUID();
+   await db.query('UPDATE blokoria_reports SET preview=$1,preview_until=$2 WHERE id=$3',[token,now+600000,id]);
+   console.log(JSON.stringify({token,room:r.room,cells:r.area.map(({x,y,z,block},i)=>({i,x,y,z,block}))}));
+  }else if(action==='remove'&&open&&building&&confirmation===r.preview&&now<Number(r.preview_until)&&
+           /^\d{1,3}(,\d{1,3}){0,24}$/.test(selection||'')){
+   const picks=selection.split(',').map(Number);
+   if(!review.selected({...r,picks}))throw Error();
+   await db.query("UPDATE blokoria_reports SET status='queued',picks=$1,preview=NULL,preview_until=NULL WHERE id=$2",[JSON.stringify(picks),id]);
+  }else if(action==='restore'&&r.status==='removed'&&confirmation==='POTWIERDZ'){
+   await db.query("UPDATE blokoria_reports SET status='restoring' WHERE id=$1",[id]);
+  }else if(action==='restrict'&&open&&!building&&r.target){
+   await db.query("UPDATE blokoria_reports SET status='restricted',until_ms=$1,ticket=$2 WHERE id=$3",[now+86400000,randomUUID(),id]);
+  }else if(action==='lift'&&active){
+   await db.query("UPDATE blokoria_reports SET status='lifted',until_ms=0,outcome='accepted' WHERE id=$1",[id]);
+  }else if(action==='uphold'&&pending&&(active||r.status==='removed')){
+   await db.query("UPDATE blokoria_reports SET outcome='denied' WHERE id=$1",[id]);
+  }else if(action==='dismiss'&&open){
+   await db.query("UPDATE blokoria_reports SET status='dismissed' WHERE id=$1",[id]);
+  }else throw Error();
  }
+ await db.query('COMMIT');
+ if(!list&&!['show','preview'].includes(action))console.log(['remove','restore'].includes(action)?
+  'Przekazano do weryfikacji serwera. Sprawdź wynik poleceniem show.':'Zapisano decyzję.');
 }catch{
- console.error('Nie potwierdzono operacji. Sprawdź dostęp i stan sprawy. Zgłoszenie miejsca nie wystarcza do ograniczenia postaci.');
+ await db.query('ROLLBACK').catch(()=>{});
+ console.error('Nie potwierdzono operacji. Sprawdź dostęp, stan sprawy, podgląd i wybór bloków.');
  process.exitCode=1;
 }finally{await db.end()}

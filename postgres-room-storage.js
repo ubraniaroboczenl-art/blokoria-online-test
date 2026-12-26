@@ -176,11 +176,21 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    keys=[...changedKeys];
    pending.clear();changedKeys.clear();
    const records=rooms.map(serialize);
+   // Save the new map and the disposition together. Keep the work item
+   // through retries, including a lost COMMIT reply. Never replay a removal.
+   const reviews=rooms.flatMap(room=>[...(room.reviewWrites?.values()||[])].map(item=>({room,item})));
    const changes=players.snapshot(keys);
    await players.write(db,changes);
    for(const values of records)await db.query(INSERT,values);
+   for(const {item} of reviews){
+    await db.query(`UPDATE blokoria_reports SET status=$1,marker=$2,
+     ticket=CASE WHEN $1='removed' THEN gen_random_uuid() ELSE ticket END,
+     outcome=CASE WHEN $1='restored' THEN 'accepted' WHEN $1='conflict' THEN 'conflict' ELSE outcome END
+     WHERE id=$3 AND status=$4`,[item.status,item.marker,item.id,item.previous]);
+   }
    unconfirmed=changes;
    await db.query('COMMIT');
+   for(const {room,item} of reviews)room.reviewWrites.delete(item.id);
    players.committed(changes);
    unconfirmed=null;
   }catch(err){

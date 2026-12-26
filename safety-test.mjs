@@ -119,8 +119,79 @@ try{
  const placed=(await db.query("SELECT * FROM blokoria_reports WHERE category='build' AND status='open'")).rows[0];
  assert.equal(placed.target,other);
  cli(['restrict',placed.id],false);
+ // A review is tied to actual placements, including a rebuild with the same material.
+ cli(['preview',location.id],false);
+ const change=async(x,z,id,author=second,witness=first)=>{
+  author.send({type:'block',x,y:4,z,id});
+  await witness.read('block',m=>m.x===x&&m.z===z&&m.id===id);
+ };
+ const view=id=>JSON.parse(cli(['preview',id]));
+ const result=async(id,status)=>{
+  for(let i=0;i<145;i++){
+   const r=(await db.query('SELECT * FROM blokoria_reports WHERE id=$1',[id])).rows[0];
+   if(r.status===status)return r;
+   await wait(100);
+  }
+  throw Error('Missing outcome '+status);
+ };
+ const decision=async(p,id)=>{
+  for(let i=0;i<90;i++){
+   p.send({type:'safety_list'});
+   const info=await p.read('safety_state',m=>!m.message);
+   const item=info.decisions.find(d=>d.ticket===id);
+   if(item)return item;
+   await wait(100);
+  }
+  throw Error('Missing decision');
+ };
+ const old=view(placed.id);
+ cli(['remove',placed.id,'bad','0'],false);
+ cli(['remove',placed.id,old.token,'0,1'],false);
+ await change(21,20,0);await change(21,20,4);
+ cli(['remove',placed.id,old.token,'0']);
+ await result(placed.id,'stale');
+ assert.equal((await db.query('SELECT world FROM blokoria_room_saves WHERE code=$1',[code])).rows[0].world[terrain.index(21,4,20)],4);
+ await change(22,20,4);
+ await change(22,21,4);
+ await change(22,19,4,first,second);
+ await act(first,{...build,x:22,y:4,block:4});
+ const fresh=(await db.query("SELECT * FROM blokoria_reports WHERE category='build' AND status='open'")).rows[0];
+ const preview=view(fresh.id);
+ assert.equal(preview.cells.length,3);
+ assert(!preview.cells.some(c=>c.z===19));
+ const pick=preview.cells.find(c=>c.x===21).i;
+ cli(['remove',fresh.id,preview.token,'0,'+pick]);
+ cli(['remove',fresh.id,preview.token,'0'],false);
+ const deleted=await result(fresh.id,'removed');
+ for(const p of [first,second])for(const x of [21,22])await p.read('block',m=>m.x===x&&m.y===4&&m.z===20&&m.id===0);
+ const map=(await db.query('SELECT world,room_security FROM blokoria_room_saves WHERE code=$1',[code])).rows[0];
+ assert.equal(map.world[terrain.index(22,4,19)],4);
+ assert.equal(map.world[terrain.index(22,4,21)],4);
+ assert.equal(map.room_security.marks[terrain.index(22,4,20)],null);
+ const item=await decision(second,deleted.ticket);
+ assert(!JSON.stringify(item).includes(key)&&!JSON.stringify(item).includes(fresh.id));
+ const request={type:'safety_appeal',ticket:item.ticket,reason:'mistake'};
+ await act(first,request,false);
+ await act(second,{...request,reason:'custom text'},false);
+ await act(second,request);
+ await act(second,request,false);
+ cli(['restore',fresh.id,'bad'],false);
+ cli(['restore',fresh.id,'POTWIERDZ']);
+ assert.equal((await result(fresh.id,'restored')).outcome,'accepted');
+ for(const x of [21,22])await first.read('block',m=>m.x===x&&m.y===4&&m.z===20&&m.id===4);
+ console.log('PASS safe preview, changed placement, selective removal, private appeal and restore to both clients');
+ await act(first,{...build,x:22,y:4,z:21,block:4});
+ const last=(await db.query("SELECT * FROM blokoria_reports WHERE category='build' AND status='open'")).rows[0];
+ cli(['remove',last.id,view(last.id).token,'0']);
+ await result(last.id,'removed');
+ await change(22,21,2,first,second);
+ cli(['restore',last.id,'POTWIERDZ']);
+ await result(last.id,'conflict');
+ assert.equal((await db.query('SELECT world FROM blokoria_room_saves WHERE code=$1',[code])).rows[0].world[terrain.index(22,4,21)],2);
+ console.log('PASS newer build protected on appeal');
+
  await db.query('UPDATE blokoria_reports SET created=1 WHERE id=$1',[location.id]);
- await db.query("INSERT INTO blokoria_reports (id,actor,room,category,evidence,created) SELECT gen_random_uuid(),$1,$2,'build','{}',$3 FROM generate_series(1,8)",[key,code,Date.now()]);
+ await db.query("INSERT INTO blokoria_reports (id,actor,room,category,evidence,created) SELECT gen_random_uuid(),$1,$2,'build','{}',$3 FROM generate_series(1,6)",[key,code,Date.now()]);
  await act(first,{...report,category:'cheating'},false);
  console.log('PASS filtered names, linked device, fixed reasons, server evidence, duplicate prevention, location checks, private CLI');
  const blocked=await act(first,{type:'safety_block',id:v.id});
@@ -158,6 +229,12 @@ try{
  await act(player,{type:'safety_unblock',id:handle});
  assert.equal((await player.read('joined')).player.id,after.id);
  await friend.read('joined');
+ const restriction=(await db.query('SELECT ticket FROM blokoria_reports WHERE id=$1',[row.id])).rows[0];
+ const sanction=await decision(friend,restriction.ticket);
+ assert(sanction.until>Date.now());
+ await act(friend,{type:'safety_appeal',ticket:sanction.ticket,reason:'review'});
+ cli(['uphold',row.id]);cli(['uphold',row.id],false);
+ assert.equal((await result(row.id,'restricted')).outcome,'denied');
  cli(['lift',row.id]);
  await act(player,{type:'safety_block',id:after.id});
  player.send(await prepare(player));await player.read('profile_erased');

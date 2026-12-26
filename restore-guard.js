@@ -86,6 +86,9 @@ async function filter(current,archive){
    bindings.push({...b,principal_key:randomBytes(32).toString('hex')});
   }
  }
+ const safetyBackup=require('./safety-backup');
+ const latest=current?await safetyBackup.snapshot(current):guard.blocks;
+ archive.blocks=safetyBackup.reconcile(archive,latest,keep);
  archive.deviceBindings=bindings;
  return {guard,skipped:before-keep.size,profiles};
 }

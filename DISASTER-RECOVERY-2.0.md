@@ -8,7 +8,7 @@
 | Aktualny, niezależny rejestr PostgreSQL | Sprawdzenie tożsamości postaci i dostępu telefonów po eksporcie |
 | Klucz szyfrowania rejestru | Odczyt i uwierzytelnienie wpisu AES-256-GCM |
 
-Rejestr zawiera identyfikatory baz, licznik zmian, skróty identyfikatorów postaci i urządzeń, identyfikatory sesji postaci oraz powiązania telefonów z datami. To dane pseudonimowe. Rejestr nie przechowuje monet, świata, nazw, kluczy ratunkowych ani kodów parowania. Usunięcie postaci zastępuje bieżący wpis. Historyczne kopie, dzienniki i zapis fizyczny PostgreSQL wymagają osobnej polityki retencji.
+Rejestr zawiera identyfikatory baz, licznik zmian, skróty identyfikatorów postaci i urządzeń, identyfikatory sesji postaci oraz powiązania telefonów z datami. Od LAB 8 zawiera też identyfikatory blokad i obu stron każdej blokady. Założenie albo zdjęcie blokady zmienia generację. Przed poleganiem na tej ochronie wykonaj nowy eksport i próbę odtworzenia. To dane pseudonimowe. Rejestr nie przechowuje monet, świata, nazw, kluczy ratunkowych ani kodów parowania. Usunięcie postaci zastępuje bieżący wpis. Historyczne kopie, dzienniki i zapis fizyczny PostgreSQL wymagają osobnej polityki retencji.
 
 **Ograniczenia.** Nowe postacie i postępy po eksporcie nie wracają. Wcześniejsze salda, limity nagród i prawa do działek mogą być nieaktualne. Po odtworzeniu trzeba ponownie aktywować klucze ratunkowe. Awaria obu baz, brak sekretów lub niepotwierdzona zmiana w rejestrze uniemożliwiają automatyczne odzyskanie. Szyfrowanie nie wykrywa podstawienia starszej, poprawnej kopii całego rejestru. Administrator musi potwierdzić jego ciągłość. Nie używaj klonu ani PITR w roli aktualnego rejestru.
 

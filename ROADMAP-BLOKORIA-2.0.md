@@ -111,7 +111,8 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Plan testu zamkniętego i lista kontroli](PLAY-TEST-2.0.md). Wersja Android 6 wyświetla informacje o danych bez sieci. [Strona LAB](prywatnosc.html) i formularz usuwania mają wzajemne odnośniki.
 - [ ] Pełna polityka prywatności z kontaktem, retencją i zasadami obsługi wniosków, deklaracje w Play Console i bezpieczeństwo dzieci.
 - [x] [Ochrona graczy w LAB 7](SAFETY-2.0.md). Zasady przed wejściem, filtr nazw, zgłoszenia graczy i miejsc, blokady między postaciami i prywatna kolejka moderatora w PostgreSQL.
-- [ ] Wyznaczyć opiekuna kolejki, sprawdzić przyjmowanie zasad przez starszych klientów, przygotować odwołania, usuwanie szkodliwych budowli oraz odtwarzanie blokad po awarii.
+- [x] [LAB 8](SAFETY-2.0.md). Podgląd, selektywne usuwanie i przywracanie wskazanych bloków, ochrona nowszych budowli, odwołania od decyzji oraz odtwarzanie blokad postaci w testach v3 i v4.
+- [ ] Wyznaczyć opiekuna kolejki i kanał pomocy. Sprawdzić starszych klientów, los spraw po awarii i zachowanie przy braku możliwości przywrócenia budowli. Zweryfikować odwołania na fizycznych telefonach.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.
 

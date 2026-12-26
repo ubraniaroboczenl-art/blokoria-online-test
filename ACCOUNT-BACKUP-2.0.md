@@ -214,3 +214,9 @@ Mechanizm wymaga bazy PostgreSQL i jednego aktywnego serwera LAB. W pamięci i w
 Uruchom `node erase-profile-test.mjs` z `BLOKORIA_TEST_POSTGRES_URL` wskazującą lokalny klaster testowy. Test tworzy i usuwa tylko własną losową bazę. Obejmuje wycofanie zmian przy błędzie, utratę odpowiedzi COMMIT, restart, cofnięcie dostępu, odrzucone potwierdzenia, aktywne i niezaładowane pokoje, zachowanie mapy, pozostałych graczy i przyznanych nagród. Nie wywołuj prawdziwego usunięcia przy sprawdzaniu publicznego wdrożenia.
 
 **Kopie i logi.** Usunięcie postaci nie kasuje historycznych archiwów ani logów hostingu. [Import v3 lub v4](#kopie-zapasowe) sprawdza tożsamości przed dopuszczeniem odtworzonej bazy do gry. Nadal trzeba ustalić okresy przechowywania i zasady obsługi wniosków.
+
+## Blokady graczy od LAB 8
+
+Nowe archiwa v3 i v4 obejmują identyfikator blokady, identyfikatory postaci oraz etykietę z chwili blokowania. Odtwarzanie uzgadnia relacje z aktualną bazą w trybie v3 albo z osobnym zaszyfrowanym rejestrem w trybie v4. Rejestr pomija pseudonimy. Odtwarzane są wyłącznie powiązania między zachowanymi wcieleniami postaci. Nowa blokada bez etykiety w archiwum dostaje nazwę „Gracz”. Odblokowanie po eksporcie ma pierwszeństwo. Zmiana blokad w czasie przywracania wymaga ponowienia próby na osobnej bazie.
+
+Używaj aktualnych narzędzi eksportu i importu razem. Starszy program może pominąć nowe pole. Przed użyciem starszej kopii sprawdź, czy źródło zna aktualne blokady. Archiwa nie przechowują zgłoszeń, sankcji, odwołań i zleceń operatora. Starsza mapa może przywrócić usunięte treści. Po awarii wymagany jest przegląd. Zobacz [procedury moderatora](SAFETY-2.0.md). Testy na danych syntetycznych nie uruchamiają kopii bazy Render.

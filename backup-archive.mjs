@@ -2,6 +2,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypto';
 import {constants,openSync,closeSync,readFileSync,fstatSync} from 'node:fs';
+import safetyBackup from './safety-backup.js';
 import economy from './online-economy.js';
 export const MAX_FILE=120*1024*1024,MAX_ROOMS=25000;
 const KEY=/^[a-f0-9]{64}$/,CODE=/^[A-F0-9]{6}$/;
@@ -62,5 +63,6 @@ export function readArchive(path,password,{privateFile=false}={}){
    for(const room of Object.keys(item.legacy))if(!CODE.test(room))throw Error('Invalid legacy room');
    if(!isDeepStrictEqual(item.progress,economy.sanitizeProgress(item.progress)))throw Error('Invalid shared progress');
   }
+  if(obj.blocks!==undefined)safetyBackup.validate(obj.blocks,players,true);
   return obj;
 }

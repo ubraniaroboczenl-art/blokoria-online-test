@@ -1,6 +1,6 @@
 # BLOKORIA LAB • przygotowanie zamkniętego testu Androida
 
-Wersja 2.0-lab.7, pakiet `pl.blokoria.lab`. Materiał roboczy. Nie wysłano wydania do Google Play. Status konta w Play Console nie został ustalony.
+Wersja 2.0-lab.8, pakiet `pl.blokoria.lab`. Materiał roboczy. Nie wysłano wydania do Google Play. Status konta w Play Console nie został ustalony.
 
 ## Przed zaproszeniem testerów
 
@@ -9,7 +9,7 @@ Wersja 2.0-lab.7, pakiet `pl.blokoria.lab`. Materiał roboczy. Nie wysłano wyda
 | Informacje o danych | [Strona LAB](https://blokoria-2-0-lab.onrender.com/prywatnosc.html) i ten sam tekst w aplikacji bez internetu | Uzupełnić dane administratora i kanał kontaktu, podstawy i odbiorców przetwarzania, terminy i wyjątki. Zweryfikować pełną politykę i udostępnić ją w aplikacji oraz pod publicznym adresem HTTPS bez logowania, ograniczeń regionalnych i możliwości edycji. Nie podawać tymczasowego opisu jako gotowej polityki. |
 | Usuwanie | Menu pokoju i [formularz z kluczem](https://blokoria-2-0-lab.onrender.com/usun-postac.html). Formularz działa bez instalowania gry. | Sprawdzić przejście do przeglądarki na telefonie, obsługę utraty klucza i dostępu, wnioski do dostawców, logi oraz retencję kopii. Nie żądać sekretów przez e-mail. |
 | Bezpieczeństwo danych | Gra solo jest lokalna. Postać online ma trwały identyfikator, łączy urządzenia i przechowuje postępy. | Uwzględnić funkcje konta i usuwania mimo braku klasycznej rejestracji. Sprawdzić formularz dla wszystkich aktywnych wersji. Obejmuje on także test zamknięty. |
-| Treści graczy | Pseudonimy i budowle w pokojach dla maksymalnie czterech osób | Sprawdzić zasady, blokadę w obie strony i zgłoszenia z menu „Bezpieczeństwo i zgłoszenia”. Wyznaczyć opiekuna kolejki i tryb odwołań. Uwzględnić zgłoszenia, blokady i retencję w deklaracjach. Zweryfikować wymagania dla tego modelu rozgrywki. Brak czatu nie eliminuje tych ryzyk. |
+| Treści graczy | Pseudonimy i budowle w pokojach dla maksymalnie czterech osób | Sprawdzić zasady, blokadę w obie strony i zgłoszenia z menu „Bezpieczeństwo i zgłoszenia”. Wyznaczyć opiekuna kolejki. Na osobnej bazie sprawdzić odwołania, cofnięcie decyzji oraz ochronę nowych bloków przy próbie odtworzenia. Uwzględnić zgłoszenia, blokady i retencję w deklaracjach. Zweryfikować wymagania dla tego modelu rozgrywki. Brak czatu nie eliminuje tych ryzyk. |
 | Wiek, treść, dostęp | Wirtualna walka, własne budowle, brak reklam i płatności za pieniądze | Określić grupę docelową zgodnie z rzeczywistym projektem. Wypełnić ocenę treści, deklaracje reklam, odbiorców i dostępu dla recenzenta. Gdy grupa obejmuje dzieci, uwzględnić zasady Families i ochronę danych dzieci. |
 | Wydanie | APK do prób lokalnych, osobno podpisany AAB do Play Console | Potwierdzić identyfikator, uprawnienia konta, certyfikat przesyłania, kopię klucza i Play App Signing. Sprawdzić urządzenia fizyczne oraz przejście z instalacji LAB. Nie zakładać zgodności podpisu instalacji ze sklepu z APK. |
 | Ciągłość gry | Przetestowano automatyczne kopie na danych próbnych | Wybrać bezpieczny magazyn, monitorowanie i zasady retencji. Odtworzenie starszego świata cofa postępy. Rejestr v4 i harmonogramy nie działają na publicznych danych. |

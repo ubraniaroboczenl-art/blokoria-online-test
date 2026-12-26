@@ -59,7 +59,8 @@ function same(state,expected){
 async function snapshot(db,stamp){
  const people=await db.query('SELECT principal_key,session_epoch FROM blokoria_player_progress');
  const phones=await db.query('SELECT device_key,principal_key,created_at FROM blokoria_device_bindings ORDER BY device_key');
- return {...stamp,players:people.rows,bindings:phones.rows};
+ const blocks=await require('./safety-backup').snapshot(db);
+ return {...stamp,players:people.rows,bindings:phones.rows,blocks};
 }
 // Export also captures new players who have never linked a device.
 // The primary session holds the identity lock before taking its snapshot.

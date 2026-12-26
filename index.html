@@ -711,12 +711,44 @@ function dataGuide(){
  </details>`;
 }
 const fairPlay='Nie obrażaj, nie nękaj i nie oszukuj. Zakazane są groźby, treści seksualne, nawoływanie do nienawiści i obraźliwe budowle. Nie podawaj swoich ani cudzych danych. Kod pokoju udostępniaj tylko zaufanym osobom.';
+function decisionCard(d,i){
+ const build=d.category==='build',expired=!build&&d.until<=Date.now();
+ const title=build?'Usunięcie bloków':'Ograniczenie działań';
+ const detail=build?'Moderator wskazał fragment budowli.':({nick:'Pseudonim',harassment:'Nękanie lub groźby',cheating:'Oszukiwanie w grze'}[d.category]||'Zasady pokoju');
+ const outcome={accepted:build?'Bloki przywrócono.':'Ograniczenie cofnięto.',denied:'Decyzja utrzymana.',conflict:'Miejsce się zmieniło. Bloków nie przywrócono.'}[d.outcome];
+ const canAppeal=!d.appealed&&!outcome&&(build?d.status==='removed':!expired);
+ const status=outcome||(d.status==='restoring'?'Trwa sprawdzanie miejsca.':d.appealed?'Odwołanie czeka na sprawdzenie.':'');
+ const time=build||!d.until?'':expired?'Ograniczenie wygasło.':'Do '+new Date(d.until).toLocaleString('pl-PL');
+ return `<div class="safeCard"><strong>${title}</strong><p>${detail} · ${safeHTML(d.ticket.slice(0,6))}</p>
+  ${time?`<p>${time}</p>`:''}${status?`<p class="safetyMsg">${status}</p>`:''}
+  ${canAppeal?`<button class="secondary" data-appeal="${i}">Odwołaj się</button>`:''}</div>`;
+}
+function appealForm(d){
+ open(`<section class="safety" id="safeConfirm">
+  <div class="tag">OCHRONA GRACZY</div><h2>Odwołanie</h2>
+  <strong>${d.category==='build'?'Usunięcie bloków':'Ograniczenie działań'} · ${safeHTML(d.ticket.slice(0,6))}</strong>
+  <p>Możesz raz poprosić o ponowne sprawdzenie tej decyzji. Nie podawaj danych osobowych.</p>
+  <label for="appealReason">Dlaczego się odwołujesz?</label>
+  <select id="appealReason"><option value="">Wybierz powód</option><option value="mistake">To pomyłka</option><option value="context">Brakuje kontekstu</option><option value="review">Proszę o ponowną ocenę</option></select>
+  <p>Odwołanie nie wstrzymuje decyzji. Wynik sprawdzisz w sekcji „Moje decyzje” po ponownym otwarciu panelu.</p>
+  <button class="primary" id="safeSend" disabled>Wyślij odwołanie</button>
+  <button class="secondary" id="safeCancel">Anuluj</button></section>`);
+ const send=$('#safeSend'),reason=$('#appealReason');
+ reason.onchange=()=>send.disabled=!reason.value;
+ $('#safeCancel').onclick=()=>safetyMenu();
+ send.onclick=()=>{
+  if(!emitOnline({type:'safety_appeal',ticket:d.ticket,reason:reason.value}))return safetyMenu('Brak połączenia. Spróbuj ponownie.');
+  send.disabled=true;send.textContent='Zapisywanie…';
+  setTimeout(()=>{if(send.isConnected)safetyMenu('Brak potwierdzenia. Otwórz panel ponownie.')},9000);
+ };
+}
 function safetyMenu(message=''){
  const h=raycast(), peers=[...online.peers.values()];
  open(`<section class="safety" id="safetyPanel">
   <div class="tag">OCHRONA GRACZY</div>
   <h2>Bezpieczeństwo</h2>
   ${message?`<p class="safetyMsg" role="status">${safeHTML(message)}</p>`:''}
+  ${online.decisions?.length?`<h3>Moje decyzje</h3>${online.decisions.map(decisionCard).join('')}`:''}
   <p>Jeśli coś Cię niepokoi, opuść pokój i powiedz o tym zaufanej osobie dorosłej.</p>
   <h3>Gracze w pokoju · ${peers.length}</h3>
   ${peers.map((p,i)=>`<div class="safeCard"><strong>${safeHTML(p.nick)}</strong> · ${Math.round(peerDistance(p))} m
@@ -731,6 +763,7 @@ function safetyMenu(message=''){
   <button class="secondary" id="safeExit">Opuść pokój i wróć do solo</button>
  </section>`);
  $('#safeBack').onclick=onlineMenu;$('#safeExit').onclick=exitRoom;
+ panel.querySelectorAll('[data-appeal]').forEach(b=>b.onclick=()=>appealForm(online.decisions[b.dataset.appeal]));
  panel.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>safetyConfirm('report',peers[b.dataset.report]));
  panel.querySelectorAll('[data-block]').forEach(b=>b.onclick=()=>safetyConfirm('block',peers[b.dataset.block]));
  panel.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>safetyConfirm('unblock',online.blocked[b.dataset.undo]));
@@ -739,7 +772,7 @@ function safetyMenu(message=''){
 function safetyConfirm(kind,item){
  const build=kind==='build',report=kind==='report',undo=kind==='unblock';
  const title=build?'Zgłoś budowlę':report?'Zgłoś gracza':undo?'Odblokować gracza?':'Zablokować gracza?';
- const detail=build?'Serwer sprawdzi blok i zapisze jego pozycję. Zgłoszenie dotyczy miejsca.':report?'Zgłoszenie trafi do sprawdzenia. Gracz nie zobaczy, kto je wysłał.':undo?'Jeśli druga osoba też Cię zablokowała, jej blokada pozostanie aktywna.':'Ukryjecie swoje postacie i zablokujecie wzajemny kontakt we wszystkich pokojach. Budowle pozostaną widoczne. Ta czynność nie wysyła zgłoszenia.';
+ const detail=build?'Serwer zapisze położenie bloku i pobliskich bloków tej samej postaci. Moderator może usunąć sprawdzone fragmenty.':report?'Zgłoszenie trafi do sprawdzenia. Gracz nie zobaczy, kto je wysłał.':undo?'Jeśli druga osoba też Cię zablokowała, jej blokada pozostanie aktywna.':'Ukryjecie swoje postacie i zablokujecie wzajemny kontakt we wszystkich pokojach. Budowle pozostaną widoczne. Ta czynność nie wysyła zgłoszenia.';
  open(`<section class="safety" id="safeConfirm"><div class="tag">OCHRONA GRACZY</div>
  <h2>${title}</h2><strong>${build?'Blok · '+[item.x,item.y,item.z].join(' / '):safeHTML(item.label||item.nick)}</strong>
  <p>${detail}</p>
@@ -780,7 +813,7 @@ function onlineMenu(){
   <p>⚡ 100 energii dziennie na nagrody. Porażka z potworem, którego zaatakujesz, może kosztować 20% niewydanych monet z dzisiejszych polowań, do 20 monet. Szczegóły w sklepie.</p>
   ${dataGuide()}
   <p id="nickAdvice">Inni zobaczą Twój pseudonim. Nie wpisuj nazwiska, adresu ani telefonu. Niedozwolone nazwy zastąpimy nazwą „Odkrywca”.</p>
-  <details class="reward-rules"><summary>Zasady gry online</summary><p>${fairPlay}</p><p>Jeśli coś Cię zaniepokoi, wyjdź z pokoju i porozmawiaj z zaufaną osobą dorosłą. W menu pokoju możesz zgłosić gracza lub budowlę. Po sprawdzeniu zgłoszenia moderator może ograniczyć wybrane działania na 24 godziny.</p></details>
+  <details class="reward-rules"><summary>Zasady gry online</summary><p>${fairPlay}</p><p>Jeśli coś Cię zaniepokoi, wyjdź z pokoju i porozmawiaj z zaufaną osobą dorosłą. W menu pokoju możesz zgłosić gracza lub budowlę. Moderator może usunąć zgłoszone bloki lub ograniczyć działania na 24 godziny. Odwołanie znajdziesz w menu pokoju w sekcji „Bezpieczeństwo i zgłoszenia”.</p></details>
   <p>Tworząc pokój lub dołączając do niego, akceptujesz zasady gry online.</p>
   <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
@@ -1251,7 +1284,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(mode==='create'){openedChests=[];player.yaw=1.05;player.pitch=-.34}
    if(!resuming)setGuide('auto');
    reconnect.tag=m.resumeTag;
-   online.safety=m.safety===true;online.blocked=[];
+   online.safety=m.safety===true;online.blocked=[];online.decisions=[];
    const renamed=m.nick&&m.nick!==online.nick;
    if(m.nick)online.nick=m.nick;
    showSaveDelay(m.saveDelayed===true);
@@ -1293,7 +1326,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'adv_clock':if(Number.isFinite(m.worldClock))adventure.worldClock=m.worldClock;break;
   case 'moderation':online.nick=m.nick;toast('Moderator czasowo ograniczył działania postaci.');break;
   case 'safety_state':
-   online.blocked=m.blocked||[];
+   online.blocked=m.blocked||[];online.decisions=m.decisions||[];
    if($('#safetyPanel')||($('#safeConfirm')&&m.message))safetyMenu(m.message);
    else if(m.message)toast(m.message);
    break;
