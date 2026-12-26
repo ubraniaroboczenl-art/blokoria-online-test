@@ -91,6 +91,10 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-hit
       - name: Lose reward after balance update and lose acknowledgement on resume
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-reward
+      - name: Lose defeat balance and notice, then lose the first acknowledgement
+        run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-defeat
+      - name: Deliver defeat balance but lose notice and first acknowledgement
+        run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --drop-balance
 
   postgres:
     name: PostgreSQL restart recovery

@@ -581,8 +581,13 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  padding:10px 15px;border:1px solid #65dcc3;border-radius:14px;background:#082333f7;
  box-shadow:0 6px 22px #04132766;color:#ffe1a0;font-size:14px;line-height:1.35;font-weight:650
 }
+#battleResult[data-defeat=true]{border-color:#f5be7d;color:#fff4d8;top:39%;max-width:min(88vw,312px)}
+#battleResult[data-defeat=true] b{color:#ffcb98}
+#battleResult small{display:block;color:#a6e8df;margin-top:3px;font-size:12px}
+#battleResult small:empty{display:none}
 #battleResult b{display:block;color:#89f4dd;font-size:13px;margin-bottom:3px}
 @media(orientation:landscape) and (max-height:550px){
+ #battleResult[data-defeat=true]{top:34%;max-width:min(45vw,300px)}
  #battleResult{max-width:43vw;font-size:12px;padding:6px 9px;top:33%}
 }
 /* Keep the goblin's face clear while the hunting compass is visible. */
@@ -621,7 +626,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
   <span class="direction"><strong id="compassGoal"></strong><span id="compassHint"></span></span>
  </button>
  <button id="maneHud" hidden disabled aria-live="polite"><strong></strong><small></small></button>
- <div id="battleResult" role="status" hidden><b>✓ Połączono · Wynik walki</b><span></span></div>
+ <div id="battleResult" role="status" hidden><b>✓ Połączono · Wynik walki</b><span></span><small></small></div>
  <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
  <div class="hotbar" id="hotbar" aria-label="Ekwipunek"></div>
  <div class="controls"><div class="joystick" id="joystick"><div class="joydot" id="joydot"></div></div><span class="controlText">RUCH</span><div class="actions"><button class="actionButton jump" id="jump"><span>⬆</span>SKOK</button><button class="actionButton" id="mine"><span>⛏️</span>KOP</button><button class="actionButton gold" id="place"><span>🧱</span>BUDUJ</button></div></div>
@@ -1570,10 +1575,17 @@ function confirmBattle(m){
  emitOnline({type:'battle_ack',battleId:m.battleId});
  if(lastBattleId===m.battleId)return;
  lastBattleId=m.battleId;
- if(m.type!=='battle_return')return;
+ const loss=m.defeat;
+ if(m.type!=='battle_return'&&!loss)return;
  const result=$('#battleResult');
  $('#toast').classList.remove('visible');
- result.querySelector('span').textContent=m.message;
+ result.dataset.defeat=String(!!loss);
+ result.querySelector('b').textContent=loss?
+  (m.type==='battle_return'?'✓ Połączono · Powrót do obozu':'Powrót do obozu'):'✓ Połączono · Wynik walki';
+ result.querySelector('span').textContent=!loss?m.message:loss.loss?
+  'Strata po porażce  −'+loss.loss+' 🪙':'Bez straty monet';
+ result.querySelector('small').textContent=!loss?'':!loss.engaged?'Brak trafienia w ostatnich 20 s':
+  'Łup '+loss.loot+(loss.loss?' → '+(loss.loot-loss.loss):'')+' 🪙  ·  Saldo po walce '+loss.balance+' 🪙';
  result.hidden=false;
  clearTimeout(battleTimer);
  battleTimer=setTimeout(()=>{result.hidden=true},6500);
@@ -2021,7 +2033,7 @@ function startRoomSocket(mode,nick,code,resuming){
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    updateHeart();renderTrip();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
-  case 'notice':confirmBattle(m);toast(m.message||'Wiadomość serwera');break;
+  case 'notice':confirmBattle(m);if(!m.defeat)toast(m.message||'Wiadomość serwera');break;
   case 'left':if(online.peers.delete(m.id)){
    adventure.profiles.delete(m.id);
    for(const label of $('#peerLabels').children)if(label.dataset.pid===m.id)label.remove();
@@ -2819,7 +2831,17 @@ function journeyUpdate(j,m){
  const prev=j.before;
  j.before={coins:m.coins,xp:m.xp,day:e.day,left:e.left,packs:e.packs};
  if(!prev){j.first=m.coins;return}
- const delta=m.coins-prev.coins,gain=m.xp-prev.xp;
+ let delta=m.coins-prev.coins;
+ const gain=m.xp-prev.xp;
+ // Only reclassify the server-confirmed deduction. Another room can
+ // have changed the same wallet during the interruption.
+ if(m.lossId&&m.lossId!==j.lastLossId){
+  j.lastLossId=m.lossId;
+  if(Number.isSafeInteger(m.recoveredLoss)&&m.recoveredLoss>0){
+   j.lost+=m.recoveredLoss;
+   delta+=m.recoveredLoss;
+  }
+ }
  const rollover=e.day!==prev.day;
  if(rollover)j.days++;
  const added=(e.packs-(rollover?0:prev.packs))*e.rules.pack;

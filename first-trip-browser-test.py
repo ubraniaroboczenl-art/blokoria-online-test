@@ -12,10 +12,11 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 
-DROP = next((mode for mode in ('hit','reward') if '--drop-'+mode in sys.argv), None)
+DROP = next((mode for mode in ('hit','reward','defeat','balance') if '--drop-'+mode in sys.argv), None)
+DEFEAT = DROP in ('defeat','balance')
 DELAYED = DROP or '--lag' in sys.argv
 
-def fight(page, requests, profiles, received, shot, restart, origin):
+def approach(page, requests, shot):
     # Drive only the visible compass, touch joystick, camera and action button.
     cdp = page.context.new_cdp_session(page)
     def touch(kind, x=0, y=0):
@@ -62,6 +63,77 @@ def fight(page, requests, profiles, received, shot, restart, origin):
     assert guide['y']+guide['height']<=tag['y']
     assert tag['y']+tag['height']<page.viewport_size['height']/2
     shot('goblin')
+
+def defeat(page, requests, profiles, received, shot, restart, origin):
+    expect(page.locator('#missionOpen')).to_be_visible(timeout=30000)
+    saved=profiles[-1]
+    code=next(r['code'] for r in received if r['type']=='welcome')
+    assert (saved['coins'],saved['energy']['loot'],saved['energy']['risk'])==(37,12,2)
+    page.tap('#missionOpen')
+    page.tap('#compassToggle')
+    expect(page.locator('#huntCompass')).to_be_visible()
+    shot('guide')
+    approach(page,requests,shot)
+    page.tap('#mine')
+    expect(page.locator('#target')).to_contain_text('2/3',timeout=6500)
+    shot('strike')
+    expect(page.locator('#returnTitle')).to_contain_text('Połączenie przerwane',timeout=26000)
+    assert select.select([relay.stdout],[],[],3)[0]
+    assert relay.stdout.readline().strip()=='cut '+DROP+' 2 35'
+    assert profiles[-1]['coins']==(37 if DROP=='defeat' else 35)
+    shot('lost')
+    result=page.locator('#battleResult')
+    expect(result).to_be_visible(timeout=22000)
+    expect(result).to_contain_text('−2')
+    expect(result).to_contain_text('Łup 12 → 10')
+    expect(result).to_contain_text('Saldo po walce 35')
+    print('Restored',result.inner_text(),flush=True)
+    shot('restored')
+    page.wait_for_timeout(600)
+    page.context.set_offline(True)
+    expect(page.locator('#returnTitle')).to_contain_text('Brak internetu')
+    page.context.set_offline(False)
+    expect(page.locator('#overlay')).to_be_hidden(timeout=22000)
+    page.wait_for_timeout(800)
+    expect(result).to_be_hidden()
+    reports=[m['battleId'] for m in received if m['type']=='battle_return']
+    assert len(reports)==2 and len(set(reports))==1
+    assert [m['battleId'] for m in requests if m['type']=='battle_ack']==reports
+    assert len([m for m in requests if m['type']=='adv_mob_attack'])==1
+    shot('again')
+    page.tap('#openMenu')
+    page.tap('#openJourney')
+    for key,value in [('First','37'),('Lost','−2'),('Net','−2'),('Balance','35'),('Left','95')]:
+        expect(page.locator('#journey'+key)).to_contain_text(value)
+    expect(page.locator('#journeyOther')).to_have_count(0)
+    shot('summary')
+    page.goto('about:blank')
+    restart()
+    page.goto(origin)
+    page.tap('#goOnline')
+    page.fill('#onlineCode',code)
+    before=len(profiles)
+    page.tap('#onlineJoin')
+    expect(page.locator('#onlineIndicator')).to_be_visible(timeout=30000)
+    page.wait_for_timeout(1100)
+    assert len(profiles)>before
+    assert [r['code'] for r in received if r['type']=='welcome']==[code]*4
+    assert sum(a['coins']>b['coins'] for a,b in zip(profiles,profiles[1:]))==1
+    for p in profiles:
+        assert (p['coins'],p['energy']['loot']) in [(37,12),(35,10)]
+        assert p['energy']['left']==95 and p['xp']==9
+        assert all(p[k]==saved[k] for k in ('inv','stats'))
+        # Shop quotes include the new wallet balance. Equipped items stay put.
+        assert all(p['gear'][k]==saved['gear'][k] for k in ('blade','armor','charge','period'))
+        for slot,quote in p['gear']['next'].items():
+            assert quote==dict(saved['gear']['next'][slot],balance=p['coins'])
+    assert profiles[-1]['coins']==35
+    expect(result).to_be_hidden()
+    shot('return')
+    print('PASS defeat, duplicate delivery, single deduction, journey summary, restart',DROP,flush=True)
+
+def fight(page, requests, profiles, received, shot, restart, origin):
+    approach(page,requests,shot)
     def hits():
         return [r for r in received if r.get('type')=='adv_event' and r.get('kind')=='hit']
     for n in (1,2):
@@ -160,6 +232,8 @@ def play(page, origin, restart):
         ws.on('framereceived', receive)
     page.on('websocket',observe)
     page.goto(origin)
+    if DEFEAT:
+        page.evaluate("localStorage.setItem('blokoria_lab_guest_token_v1','ab'.repeat(32))")
     page.set_default_timeout(20000)
     def shot(name):
         if os.getenv('TRIP_SHOTS'):
@@ -172,6 +246,10 @@ def play(page, origin, restart):
         return sum(m['type']==event for m in requests)
     page.tap('#goOnline')
     page.tap('#onlineCreate')
+    if DEFEAT:
+        defeat(page,requests,profiles,received,shot,restart,origin)
+        assert not errors,errors
+        return
     badge=page.locator('#tripBadge')
     expect(badge).to_contain_text('0/8',timeout=45000)
     start=time.monotonic()
@@ -249,6 +327,16 @@ with tempfile.TemporaryDirectory() as directory:
     direct = base
     env = dict(os.environ, PORT=str(port), BLOKORIA_DATA_DIR=directory,
                BLOKORIA_DATABASE_URL='', BLOKORIA_REGISTRY_URL='')
+    if DEFEAT:
+        # Temporary local wallet only. Start with 25 protected coins and
+        # a previous 12-coin hunt. The new battle runs entirely through touch.
+        subprocess.run(['node','-e',"""
+          const store=require('./room-storage'), economy=require('./online-economy');
+          const player={};
+          economy.battleReward(player,12,9);
+          const wallet={[store.guestKey('ab'.repeat(32))]:player.progress};
+          require('fs').writeFileSync(process.env.BLOKORIA_DATA_DIR+'/player-progress.json',JSON.stringify(wallet));
+        """],env=env,check=True)
     server = relay = None
     def restart():
         global server

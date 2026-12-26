@@ -264,13 +264,17 @@ function tick(room,deltaMs,send){
       if(target.profile.hp===0){
         // A passive player or a bystander must not lose currency.
         const hit=e.hits.get(target.pid);
-        const loss=hit!==undefined&&now-hit<ASSIST_MS?energy.lose(economy.ensure(target.profile),now):0;
+        const engaged=hit!==undefined&&now-hit<ASSIST_MS;
+        const loot=energy.view(progress,now).loot;
+        const loss=engaged?energy.lose(progress,now):0;
+        const message=loss?'💔 Porażka. Z dzisiejszego łupu tracisz '+loss+' 🪙.':'💔 Wracasz do obozu. Monety są bezpieczne.';
+        const receipt=battleReceipt.record(target.battleTag,message,{engaged,loot,loss,balance:progress.coins});
         e.hits.delete(target.pid);
         target.profile.hp=target.profile.maxHp;target.profile.mobWounds=0;
         teleport(target,send,PORTALS.oboz);
         target.profile.shieldUntil=now+14000;
-        if(loss||progress.gear?.armor)send(target,economy.state(target.profile));
-        sendNotice(target,send,loss?'💔 Porażka. Z dzisiejszego łupu tracisz '+loss+' 🪙.':'💔 Wracasz do obozu. Monety są bezpieczne.');
+        if(loss||progress.gear?.armor)send(target,economy.state(target.profile),receipt.battleId);
+        send(target,{type:'notice',message,...receipt});
       }else if(progress.gear?.armor)send(target,economy.state(target.profile));
     }
   }

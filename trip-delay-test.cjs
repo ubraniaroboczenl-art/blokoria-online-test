@@ -37,7 +37,7 @@ net.createServer({allowHalfOpen:true}, client => {
 }).listen(0,'127.0.0.1',function(){const p=this.address().port; if(process.argv[4])interrupt(p,process.argv[4]);else console.log(p)});
 
 // In fault tests put a message-aware proxy in front of the delayed stream.
-// Close the real browser socket only after seeing the server's reward.
+// Close the real browser socket only after seeing the server's result.
 function interrupt(target, mode) {
   const http = require('node:http');
   const {WebSocket, WebSocketServer} = require('ws');
@@ -50,7 +50,8 @@ function interrupt(target, mode) {
     req.pipe(call);
   });
   const wss = new WebSocketServer({server, path:'/ws',perMessageDeflate:false});
-  let cut=false, loseAck=mode==='reward';
+  const defeat=mode==='defeat'||mode==='balance';
+  let cut=false, loseAck=mode==='reward'||defeat;
   wss.on('connection',client=>{
     const real=new WebSocket('ws://127.0.0.1:'+target+'/ws');
     let hits=0, withheld=false;
@@ -66,9 +67,10 @@ function interrupt(target, mode) {
     real.on('message',msg=>{
       const m=JSON.parse(msg);
       if(!cut && m.type==='adv_event' && m.kind==='hit' && ++hits===2 && mode==='hit')withheld=true;
-      if(!cut && m.type==='adv_reward' && hits===2){
+      if(!cut && mode==='defeat' && m.type==='adv_progress' && m.activity==='defeat')withheld=true;
+      if(!cut && (defeat?m.type==='notice' && m.defeat:m.type==='adv_reward' && hits===2)){
         cut=true;
-        console.log('cut',mode,m.coins,m.xp);
+        console.log('cut',mode,defeat?m.defeat.loss:m.coins,defeat?m.defeat.balance:m.xp);
         client.terminate();
         real.terminate();
         return;

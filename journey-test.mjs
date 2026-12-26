@@ -74,3 +74,25 @@ assert.equal(j.earned, 191);
 assert.equal(j.other, -8);
 assert.equal(newJourney().first, 0);
 console.log('PASS journey time, idle, repeat snapshots, battle, losses, quests, purchases, other sessions and midnight');
+
+// A server-confirmed loss may arrive first in a live update or on return.
+// Never classify a different room's simultaneous change as a local loss.
+for (const delivered of [true,false]) {
+  for (const elsewhere of [0,5,-4]) {
+    const trip = newJourney();
+    const start = {...first,coins:37};
+    update(trip,start);
+    const lossId='first-loss';
+    if(delivered)update(trip,{...start,coins:35,activity:'defeat',lossId});
+    const returned={...start,coins:35+elsewhere,lossId,recoveredLoss:2};
+    update(trip,returned);
+    update(trip,returned);
+    assert.equal(trip.lost,2);
+    assert.equal(trip.other,elsewhere);
+    assert.equal(trip.synced,elsewhere!==0);
+    assert.equal(trip.before.coins,trip.first-trip.lost+trip.other);
+    update(trip,{...returned,coins:33+elsewhere,lossId:'next-loss'});
+    assert.equal(trip.lost,4);
+  }
+}
+console.log('PASS missed and repeated losses with independent wallet changes');

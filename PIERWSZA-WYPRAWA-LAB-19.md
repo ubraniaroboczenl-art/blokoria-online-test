@@ -54,3 +54,20 @@ Oba testy używają Chromium, prawdziwego lokalnego serwera gry i opóźnionego 
 - `python3 first-trip-browser-test.py --drop-reward` przepuszcza nowe saldo i zatrzymuje sam komunikat o nagrodzie. Przy pierwszym powrocie gubi także potwierdzenie odbioru.
 
 W obu próbach następuje jeszcze jedno rozłączenie i automatyczny powrót. Ostatni krok obejmuje restart serwera, ręczne wejście z menu i kontrolę salda, ekwipunku, statystyk oraz energii. W pierwszej wyprawie po zakupie miecza oczekujemy przejścia z 23 monet, 52 XP i 92 energii do 35 monet, 61 XP i 87 energii. Jedno zwycięstwo i dwa wysłane ciosy.
+
+## LAB 22 · Rozliczenie po porażce
+
+Po powrocie do obozu zobaczysz, ile monet straciła postać i jakie było saldo po walce. W menu otwórz **Podsumowanie** i sprawdź wiersz **Straty po porażkach**. Gdy połączenie urwie się przy ostatnim ciosie potwora, zaczekaj na automatyczny powrót w tej samej sesji.
+
+- Potrącenie dotyczy niewydanego łupu z dzisiejszych polowań, gdy to właśnie potwór trafiony przez gracza w ostatnich 20 sekundach zadał decydujący cios. Serwer liczy 20%, zaokrągla w dół i pobiera najwyżej 20 monet.
+- Z 25 monet startowych i 12 z polowania postać zachowa 35. Łup zmaleje z 12 do 10. XP, energia i przedmioty pozostaną bez zmian.
+- Przesłanie rozliczenia drugi raz nie ponawia potrącenia. Zmiany salda z innego pokoju pozostają oddzielne. Informację o porażce obowiązują te same ograniczenia czasowe i sesyjne co komunikat o zwycięstwie w LAB 21.
+
+### Próby na tymczasowym serwerze
+
+W obu próbach przeglądarka używa postaci testowej z jedną wcześniejszą nagrodą za polowanie. Gracz dochodzi do goblina, trafia go raz i czeka na porażkę. Przekaźnik testowy przerywa połączenie po rozliczeniu walki przez serwer.
+
+- `python3 first-trip-browser-test.py --drop-defeat` zatrzymuje nowe saldo i wynik.
+- `python3 first-trip-browser-test.py --drop-balance` dostarcza saldo i zatrzymuje komunikat o porażce.
+
+Oba testy gubią też pierwsze potwierdzenie odbioru. Po drugim połączeniu sprawdzają podsumowanie, a po restarcie odczytują stan z dysku. Testy `node expedition-energy-test.mjs` i `node journey-test.mjs` obejmują m.in. ochronę biernego gracza, upływ 20 sekund, limit straty i zmiany w innym pokoju.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import receipt from './battle-receipt.js';
 import adventure from './adventure.js';
 import economy from './online-economy.js';
 import energy from './expedition-energy.js';
@@ -100,6 +101,7 @@ for (const mode of ['passive', 'expired', 'engaged']) {
   Object.assign(g, { x: 6.5, z: 5.5, homeX: 6.5, homeZ: 5.5 });
   room.adventure.monsters = [g];
   const player = {
+    battleTag: 'local-'+mode,
     pid: 'tester',
     nick: 'tester',
     room,
@@ -125,6 +127,18 @@ for (const mode of ['passive', 'expired', 'engaged']) {
   assert.ok(player.inbox.some((m) => m.type === 'teleported'));
   const expected = mode === 'engaged' ? 532 : 540;
   assert.equal(p.coins, expected);
+  const event=player.inbox.find(m=>m.type==='notice'&&m.battleId);
+  assert.deepEqual(event.defeat,{engaged:mode==='engaged',loot:40,loss:540-expected,balance:expected});
+  const snapshot=structuredClone(p);
+  assert.equal(energy.view(p).left,95);
+  for(let n=0;n<2;n++){
+    const returned=receipt.onEntry(player.battleTag,true);
+    assert.equal(returned.battleId,event.battleId);
+    assert.deepEqual(returned.defeat,event.defeat);
+    assert.deepEqual(p,snapshot);
+  }
+  receipt.acknowledge(player.battleTag,event.battleId);
+  assert.equal(receipt.onEntry(player.battleTag,true),undefined);
   assert.equal(p.xp, 28);
   assert.deepEqual(p.inv, inventory);
   assert.equal(g.hits.has(player.pid), false);

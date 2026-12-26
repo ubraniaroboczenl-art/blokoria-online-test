@@ -56,6 +56,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
 - [x] [LAB 19.2 · kontrola budowli w kwarantannie](MODERATION-RECOVERY-2.0.md). Prywatny podgląd zgłoszonych bloków po imporcie, rozpoznanie ponownej budowy i konfliktu działki. Testy na danych syntetycznych w obu wariantach odzyskiwania.
 - [x] [LAB 19.3 · blokada otwarcia odzyskanego świata](MODERATION-RECOVERY-2.0.md). Nierozstrzygnięte sprawy i brak zgłoszonego pokoju zatrzymują aktywację przed przełączeniem rejestru. Decyzja o zachowaniu mapy dotyczy konkretnej wersji i jednej sprawy.
+- [x] [LAB 22 · rozliczenie po porażce](PIERWSZA-WYPRAWA-LAB-19.md). Jedno potrącenie z zagrożonego łupu i prawidłowe podsumowanie także po utracie salda lub komunikatu w transmisji.
 - [x] [LAB 21 · powrót po walce](PIERWSZA-WYPRAWA-LAB-19.md). Odzyskanie pominiętego wyniku po zatwierdzeniu ciosu przez serwer. Dwie próby rozłączenia i sprawdzenie nagrody po restarcie.
 - [x] [LAB 20 · namierzanie z kompasu](PIERWSZA-WYPRAWA-LAB-19.md). Jednorazowe ustawienie kamery na potworze, leśny goblin i próba pierwszej walki w mobilnym Chromium z opóźnieniem połączenia, restartem i kontrolą nagrody.
 - [ ] Zweryfikować wykorzystanie całego dysku u dostawcy, miesięczne rozliczenia i dostarczanie prywatnych powiadomień. Ograniczyć nadużycia i wzrost zapisów.

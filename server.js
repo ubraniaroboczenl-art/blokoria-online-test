@@ -51,7 +51,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-21';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-22';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -98,10 +98,10 @@ function send(ws,data){
  }
  if(ws.readyState===WebSocket.OPEN)try{ws.send(data.type==='adv_state'?stream.adventurePacket(ws,data):JSON.stringify(data))}catch{}}
 // Only the same character's connected devices receive their private balances.
-function sendAction(ws,data,activity='play'){
+function sendAction(ws,data,activity='play',privateFields){
  // Only the acting connection gets attribution. A linked device gets the
  // same balance but cannot count this action as part of its own trip.
- send(ws,ws.journeyClient&&data.type==='adv_progress'?{...data,activity}:data);
+ send(ws,ws.journeyClient&&data.type==='adv_progress'?{...data,activity,...privateFields}:data);
  if(data.type!=='adv_progress'||!ws.guestKey)return;
  for(const other of wss.clients){
   if(other!==ws&&other.room&&other.guestKey===ws.guestKey)send(other,data);
@@ -180,7 +180,16 @@ async function enter(ws,room,nick,token,expectedTag){
  send(ws,{type:'welcome',...(ws.trialClient?{continued,trialClock:true,trialPause:!!roomStore.enabled}:{}),nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const paid=mission.grant(room,key,progress);
- adventure.onEnter(ws,room,paid?sendAction:send,progress);
+ // Pair the missed loss with the returning device's first balance only.
+ // Never copy this room's receipt into a linked device's journey.
+ const recovered=receipt?.defeat?.loss&&ws.journeyClient?
+  {lossId:receipt.battleId,recoveredLoss:receipt.defeat.loss}:null;
+ function initialState(peer,data){
+  if(peer!==ws||data.type!=='adv_progress')return send(peer,data);
+  if(paid)return sendAction(peer,data,'play',recovered);
+  send(peer,recovered?{...data,...recovered}:data);
+ }
+ adventure.onEnter(ws,room,initialState,progress);
  if(receipt)send(ws,receipt);
  if(ws.heartClient)send(ws,heart.state(room));
  mission.sync(room,send,{paid:paid?new Set([ws]):undefined});
@@ -674,9 +683,9 @@ wss.on('connection',ws=>{
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
-function sendTick(ws,data){
+function sendTick(ws,data,lossId){
  if(data.type==='adv_progress')roomStore.schedule(ws.room);
- sendAction(ws,data,'defeat');
+ sendAction(ws,data,'defeat',lossId?{lossId}:null);
 }
 let currentDay=energy.day(Date.now());
 let lastAdventureTick=Date.now();const adventureInterval=setInterval(()=>{const now=Date.now(),dt=now-lastAdventureTick;lastAdventureTick=now;
