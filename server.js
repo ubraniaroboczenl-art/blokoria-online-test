@@ -9,6 +9,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const adventure = require('./adventure.js');
 const economy=require('./online-economy.js');
 const protection=require('./block-protection.js');
+const plots=require('./plot-claims.js');
 const {createRoomStore,sanitizeProfile,guestKey,validToken} = require('./room-storage.js');
 const {createPostgresRoomStore} = require('./postgres-room-storage.js');
 
@@ -39,6 +40,7 @@ server.on('upgrade',(req,socket,head)=>{
 });
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
 function broadcast(room,data,skip){for(const member of room.members)if(member!==skip)send(member,data)}
+function broadcastPlots(room){for(const member of room.members)send(member,plots.state(room,member))}
 function fail(ws,message){send(ws,{type:'error',message})}
 function code(){let c;do{c=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(ROOMS.has(c)||roomStore.hasCode(c));return c}
 function cleanNick(s){return String(s||'Odkrywca').replace(/[<>\\\x00-\x1f]/g,'').trim().slice(0,16)||'Odkrywca'}
@@ -67,6 +69,7 @@ function enter(ws,room,nick,token){
  room.members.add(ws);
  send(ws,{type:'welcome',code:room.code,id:ws.pid,world:snapshot(room),players:prev});
  adventure.onEnter(ws,room,send);
+ send(ws,plots.state(room,ws));
  roomStore.schedule(room);
  broadcast(room,{type:'joined',player:ws.state},ws);
  return true;
@@ -156,6 +159,24 @@ wss.on('connection',ws=>{
   }
   if(!ws.room)return fail(ws,'Najpierw wybierz pokój');
   if(m.type==='adv_progress_request'){send(ws,economy.state(ws.profile));return}
+  if(m.type==='plot_state_request'){send(ws,plots.state(ws.room,ws));return}
+  if(['plot_claim','plot_grant','plot_revoke','plot_release'].includes(m.type)){
+   const room=ws.room;
+   let outcome;
+   if(m.type==='plot_claim')outcome=plots.claim(room,ws);
+   if(m.type==='plot_grant'){
+    const target=[...room.members].find(other=>other.pid===m.playerId);
+    outcome=plots.grant(room,ws,m.plot,target);
+   }
+   if(m.type==='plot_revoke')outcome=plots.revoke(room,ws,m.plot,m.grantId);
+   if(m.type==='plot_release')outcome=plots.release(room,ws,m.plot);
+   send(ws,{type:'notice',message:outcome.message});
+   if(outcome.ok){
+    roomStore.schedule(room);
+    broadcastPlots(room);
+   }else send(ws,plots.state(room,ws));
+   return;
+  }
   if(m.type==='player'){
    const p={id:ws.pid,nick:ws.nick,x:Number(m.x),y:Number(m.y),z:Number(m.z),yaw:Number(m.yaw)};
    if(!positionOkay(p))return;
@@ -181,10 +202,11 @@ wss.on('connection',ws=>{
    ws.lastTeleportAt=now;
    ws.state={...ws.state,x,y,z};ws.lastPlayerAt=now;
    send(ws,{type:'teleported',x,y,z,message:description});
+   send(ws,plots.state(ws.room,ws));
    broadcast(ws.room,{type:'player',player:ws.state},ws);
    return;
   }
-  if(adventure.handle(ws,m,send,broadcast)){roomStore.schedule(ws.room);return;}
+  if(adventure.handle(ws,m,send,broadcast)){if(m.type==='adv_portal')send(ws,plots.state(ws.room,ws));roomStore.schedule(ws.room);return;}
   if(m.type==='block'){
    const {x,y,z,id}=m;
    if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
@@ -192,12 +214,17 @@ wss.on('connection',ws=>{
    if(Math.hypot(x+.5-ws.state.x,z+.5-ws.state.z)>7 || Math.abs(y+.5-(ws.state.y-1))>7){send(ws,{type:'block_reject',x,y,z,id:old});return}
    if(old===id)return;
    // Newly built blocks are protected: only the builder or room owner can demolish.
-   if(id===0&&!protection.canBreak(ws.room,k,ws)){
+   if(id===0&&!protection.canBreak(ws.room,k,ws)&&!(plots.isClaimed(ws.room,x,z)&&plots.canEditAt(ws.room,x,z,ws))){
     send(ws,{type:'block_reject',x,y,z,id:old});
     send(ws,{type:'notice',message:'🛡️ Ten blok należy do innego gracza'});
     return;
    }
    // Online resources and rewards are server-owned, never client-supplied.
+   if(!plots.canEditAt(ws.room,x,z,ws)){
+    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'notice',message:'🔒 Ta działka należy do innego gracza'});
+    return;
+   }
    if(id!==0&&!economy.canPlace(ws.profile,id)){
     send(ws,{type:'block_reject',x,y,z,id:old});
     send(ws,{type:'notice',message:'Brakuje materiału do budowania'});
