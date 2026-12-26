@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypto';
 import {readFileSync,openSync,writeSync,closeSync} from 'node:fs';
-import {Client} from 'pg';
+import pg from 'pg';
+const {Client}=pg;
 const PASSWORD=process.env.BLOKORIA_BACKUP_PASSPHRASE;
 const URL=process.env.BLOKORIA_BACKUP_DATABASE_URL;
 const MODE=process.argv[2],DEST=process.argv[3];
