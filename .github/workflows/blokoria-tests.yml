@@ -123,6 +123,11 @@ jobs:
         env:
           BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
         run: node restore-after-erasure-test.mjs
+      - name: Restore after loss of the original database using an encrypted identity registry
+        timeout-minutes: 2
+        env:
+          BLOKORIA_TEST_POSTGRES_URL: postgres://blokoria_ci:local_ci_only_password@localhost:5432/blokoria_ci
+        run: node restore-after-erasure-test.mjs --registry
       - name: PostgreSQL outage and lost commit response
         timeout-minutes: 2
         env:

@@ -2,6 +2,7 @@
 // Requires BLOKORIA_BACKUP_DATABASE_URL and BLOKORIA_BACKUP_PASSPHRASE in environment.
 // This does not schedule exports or move production credentials to GitHub.
 import {isDeepStrictEqual} from 'node:util';
+import registry from './identity-registry.js';
 import guard from './restore-guard.js';
 import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -20,7 +21,11 @@ if(!['export','restore','verify','activate'].includes(MODE)||(!inspection&&!DEST
  throw Error('Usage: node encrypted-backup.mjs export|restore /secure/file.enc or verify|activate');
 if(!URL||(!inspection&&(!PASSWORD||PASSWORD.length<24)))
  throw Error('Set BLOKORIA_BACKUP_DATABASE_URL and long BLOKORIA_BACKUP_PASSPHRASE (24+ chars) securely');
-if(MODE!=='export'&&(!CURRENT||CURRENT===URL))
+const dedicated=Boolean(process.env.BLOKORIA_REGISTRY_URL);
+if(dedicated&&MODE==='activate'&&process.env.BLOKORIA_REGISTRY_CONFIRM!=='REPLACE_OFFLINE_PRIMARY')
+ throw Error('Registry cutover requires explicit REPLACE_OFFLINE_PRIMARY confirmation');
+if(dedicated&&CURRENT)throw Error('Select exactly one identity authority');
+if(MODE!=='export'&&!dedicated&&(!CURRENT||CURRENT===URL))
  throw Error('A separate current primary database is required to verify identities');
 const KEY=/^[a-f0-9]{64}$/,CODE=/^[A-F0-9]{6}$/;
 function encrypt(value){
@@ -39,7 +44,7 @@ function decrypt(file){
  const decipher=createDecipheriv('aes-256-gcm',scryptSync(PASSWORD,salt,32),iv);
  decipher.setAuthTag(tag);
  const obj=JSON.parse(Buffer.concat([decipher.update(Buffer.from(env.ciphertext,'base64')),decipher.final()]).toString('utf8'));
- if(obj.format!=='blokoria-pg-backup-v3')throw Error('Unsafe legacy backup: no verifiable profile generations');
+ if(obj.format!==(obj.guard?.registry?'blokoria-pg-backup-v4':'blokoria-pg-backup-v3'))throw Error('Unsafe legacy backup: no verifiable profile generations');
  if(!Array.isArray(obj.rooms)||!Array.isArray(obj.players))throw Error('Invalid backup content');
  if(obj.rooms.length>MAX_ROOMS)throw Error('Too many rooms to restore');
  return obj;
@@ -47,17 +52,28 @@ function decrypt(file){
 async function run(){
  const db=new Client({connectionString:URL,connectionTimeoutMillis:10000});
  await db.connect();
- const current=MODE==='export'?null:new Client({connectionString:CURRENT,connectionTimeoutMillis:10000});
+ const current=MODE==='export'||dedicated?null:new Client({connectionString:CURRENT,connectionTimeoutMillis:10000});
+ async function beginCheck(){
+  if(!current)return;
+  await current.connect();
+  current.on('error',()=>{});
+  await current.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
+ }
  try{
+  await registry.requireGameDatabase(db);
   if(MODE==='export'){
+   if(dedicated)await db.query('SELECT pg_advisory_lock(28640,2)');
    await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
    try{
     const rooms=await db.query('SELECT code,encode(world,\'base64\') AS world,guest_profiles,room_security,created_at,updated_at FROM blokoria_room_saves ORDER BY code');
     const identity=await guard.stamp(db);
     const players=await db.query('SELECT principal_key,session_epoch,progress,revision,legacy FROM blokoria_player_progress ORDER BY principal_key');
+    if(Boolean(identity.registry)!==dedicated)throw Error('Wrong registry configuration for export');
+    await registry.refresh(db,identity);
     await db.query('COMMIT');
+    if(dedicated)await db.query('SELECT pg_advisory_unlock(28640,2)');
     if(rooms.rows.length>MAX_ROOMS)throw Error('Too many rooms');
-    const buffer=encrypt({format:'blokoria-pg-backup-v3',exportedAt:new Date().toISOString(),
+    const buffer=encrypt({format:dedicated?'blokoria-pg-backup-v4':'blokoria-pg-backup-v3',exportedAt:new Date().toISOString(),
      guard:identity,rooms:rooms.rows,players:players.rows});
     if(buffer.length>MAX_FILE)throw Error('Backup exceeds safe size limit');
     // Exclusive create: never overwrite prior backups by accident.
@@ -70,8 +86,7 @@ async function run(){
    return;
   }
   if(inspection){
-   await current.connect();
-   await current.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
+   await beginCheck();
    await guard.verifyTarget(db,current,MODE==='activate');
    console.log(MODE==='activate'?'PASS identity generation checked, target activated':'PASS identity generation unchanged since restore');
    return;
@@ -102,9 +117,7 @@ async function run(){
    for(const room of Object.keys(item.legacy))if(!CODE.test(room))throw Error('Invalid legacy room');
    if(!isDeepStrictEqual(item.progress,economy.sanitizeProgress(item.progress)))throw Error('Invalid shared progress');
   }
-  await current.connect();
-  current.on('error',()=>{}); // final recheck must succeed on this exact connection
-  await current.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
+  await beginCheck();
   const filtered=await guard.filter(current,obj);
   await db.query('BEGIN');
   try{

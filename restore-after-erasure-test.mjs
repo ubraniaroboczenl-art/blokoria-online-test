@@ -18,25 +18,32 @@ import guard from './restore-guard.js';
 const adminURL=new URL(process.env.BLOKORIA_TEST_POSTGRES_URL);
 assert(['postgres:','postgresql:'].includes(adminURL.protocol));
 assert(['localhost','127.0.0.1'].includes(adminURL.hostname)&&!adminURL.search);
+const independent=process.argv.includes('--registry');
+for(const name of ['BLOKORIA_REGISTRY_KEY','BLOKORIA_REGISTRY_URL','BLOKORIA_CURRENT_DATABASE_URL'])delete process.env[name];
 const admin=new pg.Client({connectionString:adminURL.href});
+const registryURL=new URL(process.env.BLOKORIA_TEST_REGISTRY_URL||adminURL);
+assert(['postgres:','postgresql:'].includes(registryURL.protocol));
+assert(['localhost','127.0.0.1'].includes(registryURL.hostname)&&!registryURL.search);
+const other=new pg.Client({connectionString:registryURL.href});
 const dir=await mkdtemp(join(tmpdir(),'lab-restore-'));
 const created=[],key=()=>randomBytes(32).toString('hex');
 const passphrase=key(),file=join(dir,'before.enc');
 const gone=key(),reborn=key(),survivor=key(),oldPhone=key(),newPhone=key(),racing=key(),paired=key();
 const world=Buffer.from(terrain.createWorld());world[47]=4;world[48]=2;
 let source,target,wrong,live,restored;
-async function fresh(){
+async function fresh(server=admin){
  const name='lab_guard_'+randomBytes(9).toString('hex');
- await admin.query('CREATE DATABASE '+name);
- const url=new URL(adminURL);url.pathname='/'+name;
+ await server.query('CREATE DATABASE '+name);
+ const url=new URL(server===admin?adminURL:registryURL);url.pathname='/'+name;
  const pool=new pg.Pool({connectionString:url.href});
- const createdDB={name,pool,url:url.href};
+ const createdDB={name,pool,url:url.href,server};
  created.push(createdDB);return createdDB;
 }
-async function cli(mode,current=source.url){
+async function cli(mode,current=independent?'':source.url,confirm=true){
  const url=mode==='export'?source.url:target.url;
  const env={...process.env,BLOKORIA_BACKUP_DATABASE_URL:url,BLOKORIA_CURRENT_DATABASE_URL:current,
   BLOKORIA_BACKUP_PASSPHRASE:passphrase,BLOKORIA_RESTORE_CONFIRM:'RESTORE_TO_EMPTY_DATABASE'};
+ if(independent)env.BLOKORIA_REGISTRY_CONFIRM=confirm?'REPLACE_OFFLINE_PRIMARY':'';
  const {stdout}=await promisify(execFile)(process.execPath,['encrypted-backup.mjs',mode,file],{
   cwd:new URL('./',import.meta.url),timeout:20000,env});
  return stdout;
@@ -117,11 +124,119 @@ async function checkRestored(){
  for(const id of [survivor,oldPhone])assert.notEqual(await recovery.resolve(db,id),survivor);
  console.log('PASS old archive kept map bytes, neighbor balance and land, removed obsolete profiles and excluded retired phones');
 }
+async function configure(mode){
+ const env={...process.env,BLOKORIA_DATABASE_URL:source.url,BLOKORIA_REGISTRY_CONFIRM:'OFFLINE_ORIGINAL_PRIMARY'};
+ return promisify(execFile)(process.execPath,['identity-registry.mjs',mode],{timeout:15000,env});
+}
+async function destroy(db){
+ await db.pool.end();
+ await db.server.query('DROP DATABASE '+db.name);
+ created.splice(created.indexOf(db),1);
+}
+async function testDisaster(){
+ await other.connect();
+ const registry=await fresh(other);
+ process.env.BLOKORIA_REGISTRY_KEY=key();
+ process.env.BLOKORIA_REGISTRY_URL=source.url;
+ await assert.rejects(configure('init'),/dedicated writable registry/);
+ process.env.BLOKORIA_REGISTRY_URL=registry.url;
+ await configure('init');
+ await assert.rejects(configure('init'),/Already registered/);
+ await guard.initialize(source.pool);
+ await seed();
+ await cli('export');
+ const {rows}=await registry.pool.query('SELECT payload FROM blokoria_identity_registry');
+ for(const id of [gone,reborn,survivor,oldPhone,paired])assert(!rows[0].payload.includes(id));
+ assert.equal((await registry.pool.query("SELECT to_regclass('blokoria_room_saves') AS t")).rows[0].t,null);
+ const empty=target;
+ target=registry;
+ await assert.rejects(cli('restore'),/Never use the registry/);
+ target=empty;
+ const secret=process.env.BLOKORIA_REGISTRY_KEY;
+ process.env.BLOKORIA_REGISTRY_KEY=key();
+ await assert.rejects(cli('restore'),/authenticate data/);
+ process.env.BLOKORIA_REGISTRY_KEY=secret;
+ delete process.env.BLOKORIA_REGISTRY_URL;
+ await assert.rejects(guard.initialize(source.pool),/Dedicated registry required/);
+ await assert.rejects(cli('restore',source.url),/Wrong identity authority/);
+ await assert.rejects(live.activateRecovery(gone,gone,key(),'AAA001'),/Dedicated registry required/);
+ assert.equal((await source.pool.query('SELECT 1 FROM blokoria_recovery_keys')).rowCount,0);
+ process.env.BLOKORIA_REGISTRY_URL=registry.url;
+ console.log('PASS isolated encrypted registry, missing registry, incorrect key and primary fallback refused');
+ // A process stops on either side of COMMIT. Never guess its outcome.
+ for(const end of ['ROLLBACK','COMMIT']){
+  const tx=await source.pool.connect();
+  try{
+   await tx.query('BEGIN');
+   await tx.query('SELECT pg_advisory_xact_lock(28640,2)');
+   await guard.advance(tx);
+   await tx.query(end);
+  }finally{tx.release(true)}
+  await assert.rejects(cli('restore'),/Pending registry change/);
+  await assert.rejects(guard.initialize(source.pool),/Pending registry change/);
+  await configure('repair');
+  await guard.initialize(source.pool);
+ }
+ console.log('PASS interrupted updates on both sides of COMMIT block recovery until reconciliation');
+ await cli('restore');
+ assert.equal((await target.pool.query('SELECT 1 FROM blokoria_player_progress')).rowCount,4);
+ await assert.rejects(cli('activate','',false),/explicit REPLACE_OFFLINE_PRIMARY/);
+ const stale=target;
+ await erase(gone);
+ await assert.rejects(cli('activate'),/Identity changes during or after restore/);
+ target=await fresh();
+ await erase(reborn);
+ assert.equal((await live.progressFor(reborn)).coins,25);
+ const rescue=recovery.prepare();
+ assert((await live.activateRecovery(survivor,survivor,rescue.hash,'AAA001')).ok);
+ assert((await live.recoverAvatar(rescue.code,newPhone)).ok);
+ await race();
+ await live.flush([]);live=null;
+ await destroy(source);
+ assert.equal((await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[source.name])).rowCount,0);
+ assert.match(await cli('restore'),/excluded 3 obsolete characters and 9 room profiles/);
+ await cli('verify');
+ await checkRestored();
+ await assert.rejects(guard.initialize(target.pool),/quarantined/);
+ const first=target;
+ target=await fresh();
+ await cli('restore');
+ const second=target;
+ target=first;
+ // Registry commits the new origin before activation. Retry is safe
+ // after losing the last acknowledgement from the target.
+ await first.pool.query("CREATE FUNCTION stop_release() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$");
+ await first.pool.query('CREATE TRIGGER stop_release BEFORE UPDATE ON blokoria_restore_guard FOR EACH ROW EXECUTE FUNCTION stop_release()');
+ await assert.rejects(cli('activate'),/injected/);
+ await first.pool.query('DROP TRIGGER stop_release ON blokoria_restore_guard');
+ for(const db of [second,stale]){
+  target=db;
+  await assert.rejects(cli('activate'),/superseded/);
+  await assert.rejects(guard.initialize(db.pool),/quarantined/);
+ }
+ target=first;
+ await cli('activate');
+ await assert.rejects(cli('activate'),/already activated/);
+ restored=storage.createPostgresRoomStore(target.url);await restored.load();
+ assert.equal((await restored.progressFor(await restored.resolveDeviceKey(newPhone))).coins,420);
+ for(const id of [reborn,gone,oldPhone,survivor])assert.equal((await restored.progressFor(await restored.resolveDeviceKey(id))).coins,25);
+ assert.equal((await restored.findRoom('AAA001')).guestProfiles.size,1);
+ source=target;
+ await removal.erase(target.pool,{device:newPhone,key:survivor},()=>{}).then(ok=>assert(ok));
+ await guard.initialize(target.pool);
+ const nextEnv={...process.env,BLOKORIA_BACKUP_DATABASE_URL:target.url,BLOKORIA_BACKUP_PASSPHRASE:passphrase};
+ await promisify(execFile)(process.execPath,['encrypted-backup.mjs','export',join(dir,'after.enc')],{env:nextEnv});
+ target=await fresh();
+ await assert.rejects(cli('restore'),/Wrong source database/);
+ console.log('PASS full primary loss, restored maps and balances, revoked phones denied, only one replacement primary');
+}
 try{
  await admin.connect();
  source=await fresh();target=await fresh();wrong=await fresh();
  await guard.initialize(wrong.pool);
  live=storage.createPostgresRoomStore(source.url);await live.load();
+ if(independent)await testDisaster();
+ else{
  await seed();await cli('export');
  await assert.rejects(cli('restore',''),/separate current primary/);
  await assert.rejects(cli('restore',target.url),/separate current primary/);
@@ -162,13 +277,12 @@ try{
  await assert.rejects(cli('activate'),/Identity changes during or after restore/);
  await assert.rejects(guard.initialize(target.pool),/quarantined/);
  console.log('PASS a later deletion invalidates the previously restored target at cutover verification');
+ }
 }finally{
  if(restored)await restored.flush([]);
  if(live)await live.flush([]);
- for(const db of created){
-  await db.pool.end();
-  await admin.query('DROP DATABASE '+db.name);
- }
+ for(const db of [...created])await destroy(db);
+ if(independent)await other.end();
  await admin.end();
  await rm(dir,{recursive:true,force:true});
 }

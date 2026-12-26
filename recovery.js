@@ -34,8 +34,11 @@ async function transaction(pool, work, { changesIdentity = true } = {}) {
     const result = await work(db);
     // Update the restore fence in the SAME transaction as any identity
     // change. The read-only lost-reply probe does not alter identity.
-    if (result.ok && changesIdentity) await guard.advance(db);
+    const finish = result.ok && changesIdentity && await guard.advance(db);
     await db.query(result.ok ? 'COMMIT' : 'ROLLBACK');
+    // A confirmed primary commit must be reported to the game even if the
+    // registry goes offline. Its pending record blocks further changes.
+    if (finish) await finish().catch(() => console.error('[registry] check pending change before recovery'));
     return result;
   } catch (error) {
     // On a timeout the session may still have an open transaction.

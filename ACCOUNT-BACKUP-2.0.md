@@ -166,6 +166,8 @@ To **pierwszy etap tożsamości gracza**, bez gromadzenia adresu e-mail i haseł
 
 ## Kopie zapasowe
 
+Wybierz procedurę zgodną z trybem bazy. Przy aktywnym rejestrze użyj [odtwarzania v4 po utracie bazy głównej](DISASTER-RECOVERY-2.0.md). Poniższe kroki dotyczą v3 bez rejestru.
+
 ### Zakres ochrony w wersji 3
 
 Eksport pobiera spójny stan map, działek, profili, sald i starszych zapisów pokojowych. Archiwum jest szyfrowane za pomocą AES-256-GCM z kluczem wyprowadzanym przez scrypt. Zawiera identyfikator bazy i wersję każdej postaci. Narzędzie odrzuca archiwa v1 i v2, które nie pozwalają potwierdzić tych informacji.
@@ -184,7 +186,7 @@ Przy imporcie liczą się tylko postacie, które nadal istnieją w aktualnej baz
 
 ### Ograniczenia i testy
 
-Przy całkowitej utracie bieżącej bazy narzędzie odmawia importu. Potrzebny będzie niezależny aktualny rejestr zmian dostępu. Zabezpieczenie dotyczy narzędzia v3. Surowe kopie PostgreSQL i PITR wymagają [osobnej procedury](SECURITY-BACKUP-2.0.md#odtwarzanie-w-razie-awarii-procedura). Nie utworzono jeszcze niezależnej kopii rzeczywistej bazy poza Render ani harmonogramu eksportów i retencji.
+Przy całkowitej utracie bieżącej bazy import v3 jest zablokowany. Tryb v4 wymaga wcześniejszego uruchomienia rejestru i nowego eksportu. Zabezpieczenie dotyczy narzędzia v3. Surowe kopie PostgreSQL i PITR wymagają [osobnej procedury](SECURITY-BACKUP-2.0.md#odtwarzanie-w-razie-awarii-procedura). Nie utworzono jeszcze niezależnej kopii rzeczywistej bazy poza Render ani harmonogramu eksportów i retencji.
 
 Na tymczasowym klastrze PostgreSQL z lokalnym `BLOKORIA_TEST_POSTGRES_URL` uruchom kolejno `node postgres-persistence-test.mjs`, `node backup-roundtrip-test.mjs` i `node restore-after-erasure-test.mjs`. Ostatni test sprawdza m.in. usunięcie podczas importu oraz między kontrolą a aktywacją.
 
@@ -211,4 +213,4 @@ Mechanizm wymaga bazy PostgreSQL i jednego aktywnego serwera LAB. W pamięci i w
 
 Uruchom `node erase-profile-test.mjs` z `BLOKORIA_TEST_POSTGRES_URL` wskazującą lokalny klaster testowy. Test tworzy i usuwa tylko własną losową bazę. Obejmuje wycofanie zmian przy błędzie, utratę odpowiedzi COMMIT, restart, cofnięcie dostępu, odrzucone potwierdzenia, aktywne i niezaładowane pokoje, zachowanie mapy, pozostałych graczy i przyznanych nagród. Nie wywołuj prawdziwego usunięcia przy sprawdzaniu publicznego wdrożenia.
 
-**Kopie i logi.** Usunięcie postaci nie kasuje historycznych archiwów ani logów hostingu. [Import v3](#kopie-zapasowe) sprawdza tożsamości przed dopuszczeniem odtworzonej bazy do gry. Nadal trzeba ustalić okresy przechowywania i zasady obsługi wniosków.
+**Kopie i logi.** Usunięcie postaci nie kasuje historycznych archiwów ani logów hostingu. [Import v3 lub v4](#kopie-zapasowe) sprawdza tożsamości przed dopuszczeniem odtworzonej bazy do gry. Nadal trzeba ustalić okresy przechowywania i zasady obsługi wniosków.

@@ -61,6 +61,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
  }
  async function load(){
   // Fail startup rather than pretend persistence works if configured DB is down.
+  await require('./identity-registry').requireGameDatabase(pool);
   await pool.query(CREATE_TABLE);
   await pool.query("ALTER TABLE blokoria_room_saves ADD COLUMN IF NOT EXISTS room_security JSONB NOT NULL DEFAULT '{}'::jsonb");
   await pool.query('CREATE TABLE IF NOT EXISTS blokoria_device_bindings ('+
