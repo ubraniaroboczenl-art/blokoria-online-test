@@ -100,6 +100,11 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .data-guide h3{margin:0;color:#ffe5a7;font-size:15px}
 .data-guide p{margin:5px 0 0}
 .data-guide .protect{background:#ffcf6d0c}
+.data-guide .data-links{display:grid;gap:8px}
+.data-links a,.data-links summary{display:flex;align-items:center;min-height:46px;padding:10px 12px;border-radius:10px;background:#164357;color:#b9ffed;font-size:15px;font-weight:700;line-height:1.35;text-decoration:underline;text-underline-offset:3px}
+.data-links a:focus-visible{outline:3px solid #ffe5a7}
+.data-guide .data-links section{padding:14px 2px}
+.data-links small{color:#c3dce6;font-size:13px;line-height:1.45}
 .reward-rules{border-block:1px solid #78cfaf40;text-align:left}
 .reward-rules summary{cursor:pointer;padding:12px;color:#a6f2d9;font-size:15px;font-weight:650}
 .reward-rules p{padding:0 12px;font-size:14px;line-height:1.45}
@@ -688,6 +693,11 @@ function dataGuide(){
  <section class="protect"><h3>Zanim wyczyścisz dane</h3>
  <p>W pokoju zapisz klucz ratunkowy i kod pokoju. Klucz zachowaj dla siebie. Po wyczyszczeniu danych możesz stracić dostęp do postaci.</p>
  <p>Wyczyszczenie urządzenia nie usuwa profilu z serwera. Aby usunąć profil, wejdź do swojego pokoju i wybierz w jego menu „Usuń postać online”.</p></section>
+ <section class="data-links">
+ <a id="privacyPage" href="/prywatnosc.html" target="_blank" rel="noopener noreferrer">Jak korzystamy z danych?</a>
+ <a id="erasePage" href="/usun-postac.html" target="_blank" rel="noopener noreferrer">Formularz usuwania postaci ↗</a>
+ <small>Formularz otwiera się w przeglądarce. Potrzebujesz aktywnego klucza ratunkowego. Samo otwarcie strony niczego nie usuwa.</small>
+ </section>
  </details>`;
 }
 function onlineMenu(){
@@ -759,7 +769,7 @@ function eraseForm(){
  <div class="erase-info"><b>Utracisz na stałe</b>
  <p>Postęp, monety, ekwipunek, działki i uprawnienia. Wylogujemy wszystkie urządzenia. Kody i klucz ratunkowy przestaną działać.</p></div>
  <p>Twoje bloki zostaną bez przypisania do Ciebie. Twoje działki wrócą do wspólnego użytku. Zapis solo i pliki na telefonie zostaną bez zmian.</p>
- <p class="note">Usunięcie dotyczy aktywnej bazy. Starsze kopie zapasowe mogą jeszcze zawierać dane. Tej decyzji nie możesz cofnąć.</p>
+ <p class="note">Usunięcie dotyczy aktywnej bazy. Kopie i logi hostingu mogą jeszcze zawierać dane. Terminy ich usuwania wymagają potwierdzenia. Tej decyzji nie możesz cofnąć.</p>
  <label for="eraseWord">Aby potwierdzić, wpisz <b>USUN</b></label>
  <input id="eraseWord" class="rescue-key" autocomplete="off" autocapitalize="characters" maxlength="4" spellcheck="false" disabled>
  <p id="eraseStatus" role="status">Sprawdzam połączenie…</p>

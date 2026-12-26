@@ -61,7 +61,18 @@ public final class GameActivity extends Activity {
 
     private final class LocalGame extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
-            return !HOME.equals(r.getUrl().toString());
+            String url = r.getUrl().toString();
+            if (r.isForMainFrame() && r.hasGesture() && "GET".equals(r.getMethod())
+                    && HOME.equals(w.getUrl()) && (HOME + "usun-postac.html").equals(url)) {
+                // User-initiated external form, never forward a token or key.
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                    Toast.makeText(GameActivity.this, "Brak przeglądarki. Użyj menu w pokoju.", Toast.LENGTH_LONG).show();
+                }
+            }
+            return !HOME.equals(url);
         }
 
         @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) {

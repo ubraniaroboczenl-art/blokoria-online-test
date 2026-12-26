@@ -70,6 +70,10 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           python -m pip install playwright==1.56.0
+      - name: Privacy notice, offline Android content and deletion links
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          python -u privacy-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

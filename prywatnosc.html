@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Prywatność i dane gracza · BLOKORIA LAB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1c2a;color:#d4e5e9;font:17px/1.6 system-ui,sans-serif}
+main{width:min(100%,760px);margin:auto;padding:30px clamp(18px,5vw,44px) 48px}
+header{display:flex;align-items:center;gap:12px;font-size:15px;letter-spacing:1.6px;color:#ffdf92;font-weight:850}
+header a{margin-left:auto;font-size:14px;font-weight:600;letter-spacing:0}
+svg{width:34px;flex-shrink:0}
+h1{font-size:clamp(29px,6vw,44px);line-height:1.1;letter-spacing:-.03em;color:#f5fcfc;margin:32px 0 16px}
+h2{font-size:21px;color:#a6f4dd;margin:0 0 6px;line-height:1.35}
+section{padding:21px 0;border-top:1px solid #335262}
+p{margin:0 0 10px}p:last-child{margin:0}
+strong{color:#fff0c4}
+a{color:#9eefd9;text-underline-offset:4px}
+a:focus-visible{outline:3px solid #ffdc7f;outline-offset:4px}
+nav{display:flex;gap:12px 22px;align-items:center;flex-wrap:wrap;margin:20px 0 26px}
+.action{display:inline-block;background:#8ef0c8;font-size:16px;line-height:1.35;color:#0b3535;text-decoration:none;font-weight:750;border-radius:12px;padding:13px 18px}
+.action:hover{background:#c1ffe4}
+footer{padding-top:18px;border-top:1px solid #335262;color:#b1c8d7;font-size:15px}
+@media(max-width:390px){header{font-size:13px;letter-spacing:.5px;gap:8px}header a{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><svg viewBox="0 0 34 40" aria-hidden="true"><path fill="#f3cb73" d="M17 0 34 10 17 20 0 10Z"/><path fill="#27958e" d="M0 10 17 20V39L0 29Z"/><path fill="#197083" d="M34 10 17 20V39L34 29Z"/><path fill="#93fae1" d="M17 13 23 20 17 29 11 20Z"/></svg>BLOKORIA LAB<a href="/">Wróć do gry</a></header>
+<h1>Prywatność i dane gracza</h1>
+<p>Możesz grać solo bez zakładania postaci online. Tutaj sprawdzisz, co zapisuje gra i jak usunąć postać ze wszystkich pokojów.</p>
+<nav aria-label="Twoje dane"><a class="action" href="/usun-postac.html">Przejdź do usuwania postaci</a><a href="#usuwanie">Co zostanie po usunięciu?</a></nav>
+<!-- offline-start -->
+<section><h2>Na Twoim urządzeniu</h2>
+<p>Gra zapisuje lokalnie świat solo, ekwipunek, ustawienia rozgrywki i odbiór nagrody dziennej. Aplikacja i przeglądarka mają osobne zapisy. Pliki z „Pobierz zapis” przechowujesz i usuwasz samodzielnie.</p>
+<p>Przy zmianie pokoju gra tymczasowo zapamiętuje jego kod i pseudonim. Przeglądarka może przechowywać pliki gry, żeby szybciej otwierać menu. Aplikacja na Androidzie ma te pliki w pakiecie.</p></section>
+<section><h2>Gdy wybierasz grę online</h2>
+<p>Przy wejściu do pokoju, ponownym łączeniu, przenoszeniu lub odzyskiwaniu postaci gra wysyła losowy identyfikator. Serwer zapisuje jego skrót i powiązania z postacią. Pozwala to rozpoznawać Cię na połączonych urządzeniach. Nie potrzebujesz imienia, telefonu ani e-maila.</p>
+<p>Serwer otrzymuje pseudonim, ruch i działania. Zapisuje świat, uprawnienia, wyposażenie, monety, wyniki, energię i postępy. Sprawdza działania, żeby ograniczyć nadużycia. Pozycja postaci dotyczy mapy gry. Gra nie prosi o GPS.</p></section>
+<section><h2>Co widzą inni gracze?</h2>
+<p>Osoby w pokoju widzą m.in. Twój pseudonim, postać, pozycję, wyniki i budowle. Pseudonim może zostać przy działce lub na liście uprawnień po wyjściu. Wybierz nazwę bez danych osobowych. Kod pokoju przekazuj tylko zaufanym osobom.</p></section>
+<section><h2>Połączenie i bezpieczeństwo</h2>
+<p>Render obsługuje serwer i bazę LAB. Przy otwieraniu strony lub połączeniu online dostawca otrzymuje adres IP i może rejestrować informacje techniczne o połączeniu. Publiczna gra korzysta z szyfrowanych połączeń HTTPS i WSS. W LAB nie ma reklam ani zakupów za prawdziwe pieniądze.</p>
+<p>Kod przeniesienia działa jeden raz przez maksymalnie 10 minut. Klucz ratunkowy umożliwia odzyskanie lub usunięcie postaci. Serwer sprawdza ich skróty. Nie wysyłaj klucza nikomu, nawet w zgłoszeniu błędu.</p></section>
+<section id="usuwanie"><h2>Jak usunąć postać?</h2>
+<p>W pokoju otwórz menu, wybierz przycisk z kodem pokoju i „Usuń postać online”. Bez aplikacji możesz użyć formularza w przeglądarce z aktywnym kluczem ratunkowym. Potwierdź decyzję słowem <strong>USUN</strong> w ciągu 2 minut. Zanim potwierdzisz, możesz anulować.</p>
+<p>Usunięcie obejmuje całą postać we wszystkich pokojach. Z aktywnej bazy znikną jej postępy, uprawnienia, powiązania urządzeń, klucze i kody. Sesje zostaną zamknięte. Bloki i wkład w misję pozostaną bez przypisania do postaci. Jej działki staną się wspólne.</p>
+<p>Zapis solo i pobrane pliki pozostaną na urządzeniu. Na urządzeniach bez połączenia może pozostać lokalny identyfikator. Nie odzyskasz nim usuniętej postaci.</p></section>
+<section><h2>Jak długo pozostają dane?</h2>
+<p>Zapis solo pozostaje do zastąpienia lub wyczyszczenia danych. Odinstalowanie aplikacji i wyjście z pokoju nie kasują profilu online. LAB nie usuwa automatycznie nieaktywnych postaci. Kopie zapasowe i dzienniki hostingu mogą nadal zawierać dane po usunięciu postaci. Terminy ich usuwania wymagają potwierdzenia.</p>
+<p>Jeśli chcesz zachować dostęp, zapisz klucz ratunkowy i kod pokoju przed zmianą urządzenia. Bez klucza i dostępu do postaci gra nie może potwierdzić jej własności.</p></section>
+<!-- offline-end -->
+<footer><p>Informacja dla graczy testowej wersji LAB. Pełna polityka prywatności do wydania sklepowego jest w przygotowaniu.</p>
+<nav><a href="/usun-postac.html">Formularz usuwania postaci</a><a href="/">Wróć do gry</a></nav></footer>
+</main></body></html>

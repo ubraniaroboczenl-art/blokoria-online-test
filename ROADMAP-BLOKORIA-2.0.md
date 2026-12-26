@@ -108,7 +108,9 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [Opcjonalny szyfrowany rejestr i archiwa v4](DISASTER-RECOVERY-2.0.md). Próba na syntetycznych danych obejmuje utratę oryginalnej bazy, przerwane transakcje, stare telefony i aktywację jednej bazy zastępczej.
 - [x] [Automatyczny eksport, alarmy i próby odtworzenia](AUTOMATIC-BACKUP-2.0.md) dla syntetycznych danych v3 i v4.
 - [ ] Wybrać odrębny magazyn i niezależną bazę rejestru przed włączeniem ochrony v4 w Render. Ustalić retencję kopii i logów oraz kontakt po utracie urządzenia i klucza.
-- [ ] Polityka prywatności, bezpieczeństwo dzieci, zasady treści i zgodności z platformami.
+- [x] [Plan testu zamkniętego i lista kontroli](PLAY-TEST-2.0.md). Wersja Android 6 wyświetla informacje o danych bez sieci. [Strona LAB](prywatnosc.html) i formularz usuwania mają wzajemne odnośniki.
+- [ ] Pełna polityka prywatności z kontaktem, retencją i zasadami obsługi wniosków, deklaracje w Play Console i bezpieczeństwo dzieci.
+- [ ] Zasady dla treści graczy, akceptacja przed udostępnieniem, zgłaszanie, blokowanie i obsługa moderacji.
 - [ ] Google Play: nowe osobiste konta deweloperskie założone po 13.11.2023 co do zasady wymagają minimum 12 uczestników zamkniętego testu przez kolejnych 14 dni.
 - [ ] Grafiki, opis, zgody, harmonogram wdrożenia.
 

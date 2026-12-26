@@ -49,6 +49,14 @@ window.blokoriaBack=()=>{
  return true;
 };
 let hadSave=recover();""")
+# Use the same reviewed text offline without loading a remote document.
+notice = (root / 'prywatnosc.html').read_text(encoding='utf-8')
+body = notice.split('<!-- offline-start -->')[1].split('<!-- offline-end -->')[0]
+assert body.count('<h2>') == 6 and not any(x in body for x in ('`', '$'+'{', '<script', '<a ', '<img', 'src='))
+body = body.replace('<h2>', '<h3>').replace('</h2>', '</h3>')
+replace_section('<a id="privacyPage"', '<small>Formularz otwiera',
+                '<details id="offlinePrivacy"><summary id="privacyPage">Jak korzystamy z danych?</summary>'
+                + body + '</details><a id="erasePage" href="/usun-postac.html" rel="noreferrer">Formularz usuwania postaci ↗</a>')
 assert 'navigator.serviceWorker.register' not in html
 assert 'blokoria:save' in html and 'window.blokoriaBack' in html
 (assets / 'index.html').write_text(html, encoding='utf-8')

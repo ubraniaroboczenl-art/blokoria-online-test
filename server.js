@@ -38,10 +38,14 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/','/index.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname === '/health') { res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}); return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test'})); }
+ if(pathname==='/prywatnosc.html'){
+  res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  res.setHeader('Referrer-Policy','no-referrer');
+ }
  if(pathname==='/usun-postac.html'){
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' wss://blokoria-2-0-lab.onrender.com ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   res.setHeader('Referrer-Policy','no-referrer');
@@ -49,7 +53,7 @@ const server = http.createServer((req,res)=>{
  if(!allowed.has(pathname)) {res.writeHead(404);return res.end('Not Found');}
  const filename = path.resolve(staticRoot, pathname==='/' ? 'index.html' : '.'+pathname);
  if(!filename.startsWith(staticRoot+path.sep)) {res.writeHead(403);return res.end();}
- res.writeHead(200,{'Content-Type':MIME[path.extname(filename)]||'application/octet-stream','Cache-Control':pathname==='/service-worker.js'?'no-cache':'public, max-age=60','X-Content-Type-Options':'nosniff'});
+ res.writeHead(200,{'Content-Type':MIME[path.extname(filename)]||'application/octet-stream','Cache-Control':pathname.startsWith('/usun-postac.')?'no-store':['/service-worker.js','/prywatnosc.html'].includes(pathname)?'no-cache':'public, max-age=60','X-Content-Type-Options':'nosniff'});
  fs.createReadStream(filename).on('error',()=>{try{res.destroy()}catch{}}).pipe(res);
 });
 const wss = new WebSocketServer({noServer:true, maxPayload:60000, perMessageDeflate:false, clientTracking:true});
@@ -155,7 +159,7 @@ async function createSavedRoom(ws,m){
   }
   fail(ws,'Nie udało się utworzyć unikalnego pokoju');
  }catch(err){
-  console.error('[postgres-room-storage] create failed: '+err.message);
+  console.error('[postgres-room-storage] create failed');
   fail(ws,'Nie można zapisać pokoju w bazie danych');
  }
 }
@@ -184,7 +188,7 @@ async function joinSavedRoom(ws,m){
   if(activeRoomCount()>=40&&room.members.size===0)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
   await enter(ws,room,m.nick,m.guestToken,m.resumeTag);
  }catch(err){
-  console.error('[postgres-room-storage] join failed: '+err.message);
+  console.error('[postgres-room-storage] join failed');
   fail(ws,'Nie można odczytać pokoju z bazy danych');
  }
 }

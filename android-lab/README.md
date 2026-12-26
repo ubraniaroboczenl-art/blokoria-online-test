@@ -13,6 +13,8 @@ Pierwszy pakiet testowy ma identyfikator `pl.blokoria.lab`. Działa od Androida 
 
 Od wersji 3 w menu głównym i przed wejściem online znajdziesz „Prywatność i zapisy”. Panel działa bez sieci, nie odczytuje ani nie tworzy identyfikatora. Opisuje różnice między światem solo a postacią online. Wyczyść dane aplikacji tylko po zabezpieczeniu zapisu solo, klucza ratunkowego i kodu pokoju. Usunięcie danych z telefonu pozostawia profil na serwerze. Od wersji 5 menu pokoju zawiera opcję [usuwania postaci online](../ACCOUNT-BACKUP-2.0.md#usuwanie-postaci-online-w-lab). Dostępna jest również [osobna strona](https://blokoria-2-0-lab.onrender.com/usun-postac.html) dla graczy z aktywnym kluczem ratunkowym. Pełna polityka prywatności i retencja kopii pozostają do ustalenia.
 
+W wersji 6 rozwiń „Jak korzystamy z danych?” w panelu prywatności. Tekst z [informacji LAB](../prywatnosc.html) jest dostępny bez internetu. „Formularz usuwania postaci” otwiera w przeglądarce wyłącznie stały adres HTTPS bez klucza i danych postaci. Sprawdź tę czynność na telefonie z domyślną przeglądarką. To informacja dla testerów. Do wypełnienia Play Console potrzebna będzie jeszcze pełna polityka z administratorem, kontaktem i zasadami retencji.
+
 ## Budowanie wersji testowej
 
 Na Linuksie potrzebujesz JDK 21, Pythona 3, narzędzia zip oraz Android SDK z platformą 36 i Build Tools 36.0.0. Ustaw ANDROID_HOME na katalog SDK. W katalogu głównym repozytorium wykonaj `bash android-lab/build.sh`. Wynik znajduje się w `android-lab/out/BLOKORIA-2.0-LAB.apk`. Skrypt weryfikuje podpis i wyrównanie pakietu.
@@ -23,7 +25,7 @@ Automatyzacja w [GitHub Actions](../.github/workflows/android-lab.yml) uruchamia
 
 ## Pakiet AAB
 
-Wersja `2.0-lab.5` ma numer 5 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
+Wersja `2.0-lab.6` ma numer 6 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
 
 1. Ustaw `BLOKORIA_UPLOAD_KEYS` na bezwzględną ścieżkę prywatnego katalogu poza repozytorium. Tylko przy pierwszej konfiguracji utwórz nowy katalog poleceniem `bash android-lab/init-upload.sh`. Nie zastępuj istniejącego klucza. Zachowaj niezależną zabezpieczoną kopię klucza i osobno hasła. Do udostępnienia służy wyłącznie publiczny certyfikat `upload.pem`.
 2. Uruchom `bash android-lab/bundle.sh` z głównego katalogu repozytorium. Oprócz narzędzi do APK potrzebne są curl, unzip i sha256sum. Skrypt pobiera narzędzie bundletool 1.18.3 z wydania Google, weryfikuje sumę SHA-256 i podpisuje AAB kluczem przesyłania. Opcjonalnie `BUNDLETOOL_JAR` wskazuje lokalną kopię tego samego narzędzia.

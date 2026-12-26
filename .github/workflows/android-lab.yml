@@ -2,7 +2,7 @@ name: BLOKORIA Android LAB
 on:
   push:
     branches: [feature/blokoria-2.0-lab]
-    paths: ['android-lab/**', 'index.html', 'combat-geometry.js', 'icons/**', '.github/workflows/android-lab.yml']
+    paths: ['android-lab/**', 'index.html', 'prywatnosc.html', 'combat-geometry.js', 'icons/**', '.github/workflows/android-lab.yml']
 permissions:
   contents: read
 jobs:

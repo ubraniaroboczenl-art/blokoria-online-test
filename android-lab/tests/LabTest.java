@@ -68,6 +68,8 @@ public final class LabTest extends Instrumentation {
             if ("solo".equals(mode)) {
                 click("dataSummary");
                 check("offline data guide", "document.getElementById('dataGuide').open && !localStorage.getItem('blokoria_lab_guest_token_v1')", 5);
+                click("privacyPage");
+                check("offline privacy text", "document.getElementById('offlinePrivacy').open && document.getElementById('offlinePrivacy').innerText.includes('Jak usunąć postać?') && document.getElementById('erasePage').href===location.origin+'/usun-postac.html' && !localStorage.getItem('blokoria_lab_guest_token_v1')", 5);
                 click("dataSummary");
                 click("startGame");
                 check("solo", "document.getElementById('overlay').hidden", 5);
