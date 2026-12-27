@@ -112,6 +112,7 @@ with sync_playwright() as pw:
     assert 'Nie zapisano' in page.inner_text('#soloStatus')
     assert page.locator('#campReturn').get_attribute('data-warning') is not None
     assert not data('blokoria_lab_guest_token_v1')
+    page.reload()  # clear only the synthetic quota exception
     change(copy,future)
     page.reload();save()
     assert data(copy)==future and 'chroniona' in page.inner_text('#soloStatus')
@@ -135,10 +136,10 @@ with sync_playwright() as pw:
     click('goOnline')
     assert not page.query_selector('#onlineNick')
     click('familyOptions')
-    page.fill('#adultAnswer','0');click('familyApply')
+    page.eval_on_selector('#adultAnswer',"e=>e.value='0'");click('familyApply')
     assert 'opiekunem' in page.inner_text('#familyNote')
     a,b=map(int,page.inner_text('#adultTask').split('×'))
-    page.fill('#adultAnswer',str(a*b));click('familyApply')
+    page.eval_on_selector('#adultAnswer','(e,v)=>e.value=v',str(a*b));click('familyApply')
     assert page.is_visible('#goOnline') and not data('blokoria_lab_guest_token_v1')
     print('PASS persistent family mode, online guard and adult unlock')
     page.reload()
