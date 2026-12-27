@@ -56,6 +56,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
 - [x] [LAB 19.2 · kontrola budowli w kwarantannie](MODERATION-RECOVERY-2.0.md). Prywatny podgląd zgłoszonych bloków po imporcie, rozpoznanie ponownej budowy i konfliktu działki. Testy na danych syntetycznych w obu wariantach odzyskiwania.
 - [x] [LAB 19.3 · blokada otwarcia odzyskanego świata](MODERATION-RECOVERY-2.0.md). Nierozstrzygnięte sprawy i brak zgłoszonego pokoju zatrzymują aktywację przed przełączeniem rejestru. Decyzja o zachowaniu mapy dotyczy konkretnej wersji i jednej sprawy.
+- [x] [LAB 35 · walka wśród liści](LAS-LAB-35.md). Widoczność w walce, zachowanie zasłony z drewna i kamienia oraz test wydobycia liści w obu trybach grafiki.
 - [x] [LAB 34 · od Wyspy Iskry do obozu](START-LAB-34.md). Wybór wyprawy po treningu, skrót do namierzania bloku, podświetlenie KOP i powrót po pierwszym zwycięstwie.
 - [x] [LAB 33 · bilans po porażkach](BILANS-LAB-33.md). Symulacja utraty łupu przy doładowaniu, porównanie wyniku z serwerem i 12 scenariuszy ekonomii na 14 dni.
 - [x] [LAB 32 · efekty bloków](EFEKTY-LAB-32.md). Odłamki materiału, błysk przy zdobyciu surowca i animacja budowania. Mniej cząsteczek w trybie Płynność i obsługa ograniczenia ruchu.

@@ -4068,11 +4068,11 @@ function inspectMesh(ray,v,start,type,obj){
   if(t>=.075&&t<ray.t){ray.t=t;ray.hit={type,obj,t}}
  }
 }
-function inspectWorld(draw){
+function inspectWorld(scene){
  const block=raycast(18),ray=sightRay(block?.t??18);
- const light=draw?[]:null;
+ const light=scene?[]:null;
  const dat=dynamicGeometry(ray,light);
- if(draw){drawEntities(dat);blockFx.glow(light)}
+ if(scene){scene.dat=dat;scene.light=light}
  const model=ray.hit;
  const h=block&&block.t<=6?block:null;
  const person=model?.type==='peer'?{peer:model.obj,t:model.t}:model?null:raycastPeer(h);
@@ -4141,12 +4141,85 @@ function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('�
 function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
-const pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,`attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uMatrix;uniform vec3 uCamera;varying vec3 vColor;varying float vDistance;void main(){gl_Position=uMatrix*vec4(aPos,1.0);vColor=aColor;vDistance=distance(aPos,uCamera);}`));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vColor;varying float vDistance;uniform vec3 uFog;void main(){float fog=clamp((vDistance-11.0)/52.0,0.0,0.91);gl_FragColor=vec4(mix(vColor,uFog,fog),1.0);}`));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+const pr=gl.createProgram();
+gl.attachShader(pr,shader(gl.VERTEX_SHADER,`
+ attribute vec3 aPos,aColor;
+ uniform mat4 uMatrix;
+ uniform vec3 uCamera;
+ varying mediump vec3 vColor,vOffset;
+ varying mediump float vDistance;
+ void main(){
+  gl_Position=uMatrix*vec4(aPos,1.0);
+  vColor=aColor;
+  vOffset=aPos-uCamera;
+  vDistance=length(vOffset);
+ }`));
+gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`
+ precision mediump float;
+ varying vec3 vColor,vOffset;
+ varying float vDistance;
+ uniform vec3 uFog;
+ uniform vec2 uCutaway;
+ void main(){
+  // Nonzero only during the separate foliage draw. Fixed screen-space
+  // stippling preserves depth and never requires sorting transparent cubes.
+  if(uCutaway.x>0.0){
+   float d=length(vOffset);
+   float cover=mix(uCutaway.y,1.0,smoothstep(uCutaway.x,uCutaway.x+0.8,d));
+   float pattern=fract(dot(mod(floor(gl_FragCoord.xy),16.0),vec2(0.375,0.5625)));
+   if(pattern>=cover)discard;
+  }
+  float fog=clamp((vDistance-11.0)/52.0,0.0,0.91);
+  gl_FragColor=vec4(mix(vColor,uFog,fog),1.0);
+ }`));
+gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
+gl.useProgram(pr);
+const uCutaway=gl.getUniformLocation(pr,'uCutaway'),leafBuffer=gl.createBuffer();
+let leafCount=0;
 const aPos=gl.getAttribLocation(pr,'aPos'),aColor=gl.getAttribLocation(pr,'aColor'),uMatrix=gl.getUniformLocation(pr,'uMatrix'),uCamera=gl.getUniformLocation(pr,'uCamera'),uFog=gl.getUniformLocation(pr,'uFog');
 const buffer=gl.createBuffer(),lineBuffer=gl.createBuffer(),entityBuffer=gl.createBuffer();let vertexCount=0;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
 // Boki sześcianu: współrzędne w obrębie jednej komórki.
 const FACES=[{d:[0,1,0],c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],shade:1.22},{d:[0,0,1],c:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],shade:.77},{d:[0,0,-1],c:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],shade:.91},{d:[1,0,0],c:[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],shade:.88},{d:[-1,0,0],c:[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],shade:.68},{d:[0,-1,0],c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],shade:.53}];
-function rebuild(){let arr=[];for(let x=0;x<N;x++)for(let y=0;y<Y;y++)for(let z=0;z<N;z++){let id=at(x,y,z);if(!id)continue;let base=COLORS[id],variation=.94+rnd(x*17+y,z*13)*.11;for(let face of FACES){const [dx,dy,dz]=face.d;if(at(x+dx,y+dy,z+dz))continue;if(dy===-1&&y===0)continue;let bright=face.shade*variation;let col=(id===1&&dy===1)?(z<9?[.72,.69,.36]:x<13?[.22,.68,.33]:[.39,.76,.40]):id===1&&dy===0?[.39,.48,.26]:base;for(let k of [0,1,2,0,2,3]){let v=face.c[k];arr.push(x+v[0],y+v[1],z+v[2],Math.min(1,col[0]*bright),Math.min(1,col[1]*bright),Math.min(1,col[2]*bright))}}}let verts=new Float32Array(arr);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);vertexCount=verts.length/6;dirty=false}
+function uploadTerrain(target,vertices){
+ gl.bindBuffer(gl.ARRAY_BUFFER,target);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+ return vertices.length/6;
+}
+function rebuild(){
+ const solids=[],leaves=[];
+ for(let x=0;x<N;x++)for(let y=0;y<Y;y++)for(let z=0;z<N;z++){
+  const id=at(x,y,z);
+  if(!id)continue;
+  const arr=id===5?leaves:solids,base=COLORS[id],variation=.94+rnd(x*17+y,z*13)*.11;
+  for(const face of FACES){
+   const [dx,dy,dz]=face.d,adjacent=at(x+dx,y+dy,z+dz);
+   // Keep the solid face under a leaf. It becomes visible during a fight.
+   if(adjacent && !(adjacent===5 && id!==5))continue;
+   if(dy===-1&&y===0)continue;
+   const bright=face.shade*variation;
+   const col=(id===1&&dy===1)?(z<9?[.72,.69,.36]:x<13?[.22,.68,.33]:[.39,.76,.40]):id===1&&dy===0?[.39,.48,.26]:base;
+   for(const k of [0,1,2,0,2,3]){
+    const v=face.c[k];
+    arr.push(x+v[0],y+v[1],z+v[2],Math.min(1,col[0]*bright),Math.min(1,col[1]*bright),Math.min(1,col[2]*bright));
+   }
+  }
+ }
+ vertexCount=uploadTerrain(buffer,solids);
+ leafCount=uploadTerrain(leafBuffer,leaves);
+ dirty=false;
+}
+function drawFoliage(aim){
+ if(!leafCount)return;
+ // Use the same target as the action button, without a second combat query.
+ const fighting=online.active && (aim.enemy||aim.mode==='aim');
+ const insideLeaves=at(Math.floor(player.x),Math.floor(player.y),Math.floor(player.z))===5;
+ if(fighting)gl.uniform2f(uCutaway,3.8,0);
+ else if(insideLeaves)gl.uniform2f(uCutaway,1.75,0.125);
+ attach(leafBuffer);
+ gl.drawArrays(gl.TRIANGLES,0,leafCount);
+ if(fighting||insideLeaves)gl.uniform2f(uCutaway,0,0);
+}
 function perspective(fov,aspect,near,far){let f=1/Math.tan(fov/2),nf=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0])}
 function matmul(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o}
 function view(){let y=player.yaw,p=player.pitch,cp=Math.cos(p),sp=Math.sin(p),sy=Math.sin(y),cy=Math.cos(y);let f=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],eye=[player.x,player.y,player.z],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];return new Float32Array([right[0],up[0],-f[0],0,right[1],up[1],-f[1],0,right[2],up[2],-f[2],0,-dot(right,eye),-dot(up,eye),dot(f,eye),1])}
@@ -4342,7 +4415,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.34';
+const labVersion='2.0-lab.35';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -4652,7 +4725,14 @@ function updatePeerLabels(vp){
   el.hidden=!found;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}showAim(inspectWorld(true));updatePeerLabels(vp);
+function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}
+ const scene={};
+ const aim=inspectWorld(scene);
+ drawFoliage(aim);
+ drawEntities(scene.dat);
+ blockFx.glow(scene.light);
+ showAim(aim);
+ updatePeerLabels(vp);
 }
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
  function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}

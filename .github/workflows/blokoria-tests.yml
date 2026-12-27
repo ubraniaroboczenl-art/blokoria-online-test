@@ -90,6 +90,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u tech-report-browser-test.py
       - name: Check graphics modes, WebGL dimensions and touch layout
         run: CHROMIUM="$(command -v google-chrome)" python -u graphics-browser-test.py
+      - name: Check forest visibility, solid cover and leaf mining in WebGL
+        run: CHROMIUM="$(command -v google-chrome)" python -u forest-browser-test.py
       - name: Test offline game audio, volume, mute and backgrounding
         run: CHROMIUM="$(command -v google-chrome)" python -u sound-browser-test.py
       - name: Check block effects, aim and reduced motion in WebGL
