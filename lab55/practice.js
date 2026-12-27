@@ -4,20 +4,35 @@ function campPractice(host,lang,finish){
  const t=s=>s.split('|')[i];
  const labels=[
  'Ruch|Move|Bewegen','Kamera|Look around|Kijken','Skok|Jump|Springen','Kop|Dig|Graven','Drewno|Wood|Hout','Buduj|Build|Bouwen','Obóz|Camp|Kamp','Gotowe!|Ready!|Klaar!'].map(t);
- const tips=[
- 'Przesuń lewy drążek do przodu. Na komputerze przytrzymaj W.|Push the left stick up. On a keyboard, hold W.|Duw de linker joystick omhoog. Houd op een toetsenbord W ingedrukt.',
- 'Przesuń palcem w prawo po prawej stronie widoku. Możesz też przeciągnąć myszą.|Swipe right on the right half of the view or drag with the mouse.|Veeg op de rechterhelft naar rechts of sleep met de muis.',
- 'Dotknij SKOK lub naciśnij spację, żeby przeskoczyć przeszkodę.|Tap JUMP or press Space to clear the obstacle.|Tik op SPRING of druk op de spatiebalk om over het blok te springen.',
- 'Celownik jest na pniu. Użyj KOP lub F, żeby zebrać drewno.|The crosshair is on the trunk. Tap DIG or press F to collect wood.|Het vizier staat op de stam. Tik op GRAAF of druk op F om hout te verzamelen.',
- 'Dotknij drewna na pasku materiałów lub naciśnij 1.|Select the wood in the inventory bar or press 1.|Kies het hout op de balk of druk op 1.',
- 'Dotknij BUDUJ lub naciśnij E, żeby postawić blok przed sobą.|Tap BUILD or press E to place a block in front of you.|Tik op BOUW of druk op E om een blok voor je neer te zetten.',
- 'Wróć do bezpiecznego obozu. Dotknij namiotu u góry lub naciśnij R.|Tap the tent at the top or press R to return to the safe camp.|Tik bovenaan op de tent of druk op R om terug te gaan naar het veilige kamp.',
- 'Już umiesz sterować! W grze wybierz Wyspę Iskry, żeby nauczyć się budować dom.|You’re ready! Choose Spark Island in the game to learn how to build a house.|Je bent er klaar voor! Kies in het spel het eiland van Iskra om een huis te leren bouwen.'
- ].map(t);
+ const complete=t('W menu gry wybierz „Dom i krainy”, by zbudować swój dom w trybie solo.|Choose Home and realms from the game menu to build your solo home.|Kies Huis en werelden in het hoofdmenu om je eigen huis te bouwen.');
+ const mobile=[
+ 'Przesuń lewy drążek do przodu i przytrzymaj.|Push the left stick up and hold it.|Duw de linker joystick omhoog en houd vast.',
+ 'Przesuń palcem w prawo po prawej stronie widoku.|Swipe right on the right half of the view.|Veeg op de rechterhelft naar rechts.',
+ 'Dotknij SKOK, żeby przeskoczyć przeszkodę.|Tap JUMP to clear the obstacle.|Tik op SPRING om over het blok te springen.',
+ 'Celownik jest na pniu. Dotknij KOP, żeby zebrać drewno.|The crosshair is on the trunk. Tap DIG to collect wood.|Het vizier staat op de stam. Tik op GRAAF om hout te verzamelen.',
+ 'Dotknij drewna na pasku materiałów.|Select wood on the materials bar.|Kies hout op de werkbalk.',
+ 'Dotknij BUDUJ, aby postawić blok przed sobą.|Tap BUILD to place a block in front of you.|Tik op BOUW om een blok voor je neer te zetten.',
+ 'Dotknij namiotu u góry, aby wrócić do obozu.|Tap the tent at the top to return to camp.|Tik bovenaan op de tent om terug te gaan naar het kamp.'
+ ].map(t).concat(complete);
+ const desktop=[
+ 'Naciśnij W, żeby ruszyć do przodu. W grze poruszasz się klawiszami W A S D.|Press W to move forward. Use W A S D to move in the game.|Druk op W om vooruit te lopen. In het spel beweeg je met W A S D.',
+ 'Przytrzymaj lewy przycisk myszy i przeciągnij widok w prawo.|Hold the left mouse button and drag the view to the right.|Houd de linkermuisknop ingedrukt en sleep naar rechts.',
+ 'Naciśnij spację, żeby przeskoczyć przeszkodę.|Press Space to jump over the obstacle.|Druk op de spatiebalk om over het blok te springen.',
+ 'Celownik jest na pniu. Kliknij lewym przyciskiem myszy lub naciśnij F.|The crosshair is on the trunk. Left-click or press F.|Het vizier staat op de stam. Klik met links of druk op F.',
+ 'Naciśnij 1, aby wybrać drewno. W grze masz do wyboru klawisze 1–7.|Press 1 for wood. In the game, select materials with keys 1–7.|Druk op 1 voor hout. In het spel kies je materialen met 1–7.',
+ 'Kliknij prawym przyciskiem myszy lub naciśnij E, aby postawić blok.|Right-click or press E to place a block.|Klik met rechts of druk op E om een blok te plaatsen.',
+ 'Naciśnij R, by wrócić do obozu.|Press R to return to camp.|Druk op R om terug te gaan naar het kamp.'
+ ].map(t).concat(complete);
+ let pc=!matchMedia('(pointer:coarse)').matches;
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
  :host{display:block;width:100%;margin:auto;max-width:740px;container-type:inline-size;font:700 16px/1.35 system-ui;color:#f4feff;text-align:left}
  *{box-sizing:border-box}
+ .device{display:flex;padding:4px;gap:4px;border-radius:16px;background:#102840}
+ .device button{flex:1;background:none;border:0;font-size:15px}
+ .device button[aria-pressed=true]{color:#102840;background:#82f3d9}
+ details{font-size:15px;line-height:1.55;padding:10px 12px;border-radius:12px;background:#102840}
+ summary{cursor:pointer;color:#ffdd77}details p{margin:8px 0}
  .sky{position:relative;overflow:hidden;border:2px solid #649cb4;background:#72caec;border-radius:20px;isolation:isolate}
  canvas{width:100%;height:clamp(236px,38vh,358px);display:block;touch-action:none;cursor:grab}
  button{color:inherit;font:inherit;background:#15334c;border:1px solid #9dbdd4;min-height:44px;padding:8px 11px;cursor:pointer;border-radius:13px;touch-action:manipulation}
@@ -45,6 +60,7 @@ function campPractice(host,lang,finish){
  @container(max-width:250px){[data-n="4"]{left:10px;bottom:86px}}
  @media(max-height:500px) and (orientation:landscape){canvas{height:180px}.info{margin:2px 0}.hint{min-height:0;margin:3px 0 7px}.foot{margin:7px 0}}
  </style>
+ <div class="device" role="group" aria-label="${t('Sterowanie|Controls|Besturing')}"><button data-device="phone">${t('Telefon|Phone|Telefoon')}</button><button data-device="pc">${t('Komputer|Computer|Computer')}</button></div>
  <div aria-live="polite"><div class="info"><span></span><progress max="7" value="0" aria-label="${t('Postęp|Progress|Voortgang')}"></progress></div><div class="hint"></div></div>
  <div class="sky"><canvas width="720" height="420" tabindex="0" aria-label="${labels[1]}"></canvas>
  <button data-n="0" aria-label="${labels[0]}"><span class="knob"></span></button>
@@ -54,7 +70,12 @@ function campPractice(host,lang,finish){
  <button data-n="4" aria-label="${labels[4]}"><b>🪵</b> × <span>0</span></button>
  <button data-n="5"><b>🧱</b>${t('BUDUJ|BUILD|BOUW')}</button>
  <button data-n="6"><b>⛺</b>${labels[6]}</button></div>
- <div class="foot"><button class="again">${t('Od początku|Restart|Opnieuw')}</button><button class="next"></button></div>`;
+ <div class="foot"><button class="again">${t('Od początku|Restart|Opnieuw')}</button><button class="next"></button></div>
+ <details><summary>${t('Ściąga ze sterowania|Controls at a glance|Alle knoppen')}</summary>
+ <p>${t('Telefon · lewy drążek do ruchu, prawy kciuk do rozglądania. KOP zmienia się w przycisk akcji przy drzwiach i skrzyniach.|Phone · move with the left stick and look with your right thumb. DIG becomes an action button at doors and chests.|Telefoon · beweeg met de linker joystick en kijk met je rechterduim. Bij deuren en kisten verandert GRAAF in een actieknop.')}</p>
+ <p>${t('WASD · ruch, lewy Shift · bieg, spacja · skok. Przeciągnij lewym przyciskiem myszy, by się rozejrzeć.|WASD · move, left Shift · run, Space · jump. Hold the left mouse button and drag to look around.|WASD · lopen, linker Shift · rennen, spatie · springen. Sleep met de linkermuisknop om rond te kijken.')}</p>
+ <p>${t('F lub lewy klik · kop, atakuj, otwieraj. E lub prawy klik · buduj. 1–7 · wybór materiału.|F or left-click · dig, attack, open. E or right-click · build. 1–7 · materials.|F of linkermuisknop · graaf, val aan, open. E of rechtermuisknop · bouw. 1–7 · materialen.')}</p>
+ <p>${t('R · obóz, M · mapa, H · dom i krainy (solo), P · przygody, Esc · menu.|R · camp, M · map, H · home and realms (solo), P · adventures, Esc · menu.|R · kamp, M · kaart, H · huis en werelden (solo), P · avonturen, Esc · menu.')}</p></details>`;
  const $=s=>root.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d');
  let step=0,x=0,z=0,yaw=-.48,lift=0,frame=0,stick=null,look=null,dx=0,dz=0;
  function draw(){
@@ -94,7 +115,7 @@ function campPractice(host,lang,finish){
  }
  function show(n){
   step=n;$('.info span').textContent=(n<7?(n+1)+' / 7  ·  ':'✓ ')+labels[n];
-  $('progress').value=n;$('.hint').textContent=tips[n];
+  $('progress').value=n;$('.hint').textContent=(pc?desktop:mobile)[n];
   $('.next').textContent=n===7?finish.label:t('Pomiń krok|Skip step|Sla stap over');
   root.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('active',Number(b.dataset.n)===n));
   $('[data-n="4"] span').textContent=n===4||n===5?'1':'0';
@@ -124,6 +145,15 @@ function campPractice(host,lang,finish){
  joy.onpointerdown=e=>{if(step||stick!==null)return;stick=e.pointerId;joy.setPointerCapture(stick);steer(e);move()};
  joy.onpointermove=e=>{if(e.pointerId===stick)steer(e)};
  joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{if(e.pointerId===stick)still()};
+ function device(computer){
+  pc=computer;
+  root.querySelectorAll('[data-device]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.device==='pc')===pc)));
+  $('.hint').textContent=(pc?desktop:mobile)[step];
+ }
+ root.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{device(b.dataset.device==='pc');cv.focus({preventScroll:true})});
+ device(pc);
+ cv.onclick=e=>{if(step===3&&e.button===0)act(3)};
+ cv.oncontextmenu=e=>{e.preventDefault();if(step===5)act(5)};
  cv.onpointerdown=e=>{if(step!==1||look!==null)return;look=e.pointerId;cv.setPointerCapture(look);dx=e.clientX};
  cv.onpointermove=e=>{if(step!==1||look!==e.pointerId)return;yaw=Math.max(-.82,yaw+(e.clientX-dx)*.008);dx=e.clientX;draw();if(yaw>=-.035)act(1)};
  cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>look=null;

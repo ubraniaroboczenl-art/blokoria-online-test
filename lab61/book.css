@@ -1,0 +1,44 @@
+#open61{display:grid;grid-template-columns:52px 1fr auto;align-items:center;width:100%;margin:12px auto 8px;gap:3px 11px;background:linear-gradient(112deg,#244869,#16324e);color:white;border:1px solid #6f9bc1;border-radius:15px;padding:10px;text-align:left}
+#open61 strong{font:800 17px system-ui}
+#open61 small{font:500 14px system-ui;color:#c5e0f9}
+#open61>b{grid-column:3;grid-row:1/3;background:#132b44;border:1px solid #6493b2;border-radius:7px;padding:6px 9px}
+.cabin61{grid-row:span 2;width:40px;height:40px;background:linear-gradient(#8ed6ea 68%,#73bd70 68%);border-radius:11px;margin:auto;position:relative;overflow:hidden}
+.cabin61:before{content:"";position:absolute;background:linear-gradient(90deg,#ffcb81 38%,#245775 38% 63%,#ffcb81 63%);inset:20px 8px 6px}
+.cabin61:after{content:"";position:absolute;background:#cf5634;inset:5px 3px 18px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#panel:has(#book61){background:linear-gradient(#163d5f,#0a2038);padding:16px;max-height:94dvh;scrollbar-width:thin}
+#book61{color:#fbfcff;text-align:left;overflow-wrap:anywhere;font:600 16px/1.35 system-ui}
+#book61 h2{color:#ffe49e;font:850 23px/1.2 system-ui;margin:6px 0 12px}
+#book61 header,#book61 nav,.xp61{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#book61 header b{font-size:13px;letter-spacing:.13em;color:#a6e7dc}
+#book61 button,#hud61{border:1px solid #7db8d966;background:#173d59;border-radius:11px;padding:9px;color:white;font:750 15px/1.2 system-ui;min-height:44px}
+#book61 nav{background:#0b2138;border-radius:15px;padding:4px;margin:12px 0}
+#book61 nav button{flex:1;background:none;border:none;padding:6px 3px;min-width:0;font-size:14px}
+#book61 button[aria-pressed=true]{background:#73ebd2;color:#0a2335}
+#book61 .primary{background:#ffd264;color:#14263c;width:100%;margin:8px 0;box-shadow:0 3px #bf803e}
+#book61 button:disabled{background:#324861;color:#c5d6e5;box-shadow:none;cursor:default}
+#book61 .secondary{width:100%;margin:12px 0 0}
+#book61 p{font-size:15px;line-height:1.45;color:#d4e5f7;margin:8px 0}
+#book61 .lack61{color:#ffbd94}
+#book61 article,.detail61{padding:14px;border:1px solid #6298bf66;background:#0c263f;border-radius:16px;margin:10px 0}
+#book61 article[data-land]{background:linear-gradient(122deg,#254f53,#13314d)}
+#book61 article[data-land="1"]{background:linear-gradient(122deg,#584728,#173349)}
+#book61 article[data-land="2"]{background:linear-gradient(122deg,#2c4f81,#2d2850)}
+#book61 article strong{font-size:18px}
+#book61 .detail61 button{width:100%;margin-top:7px}
+#book61 ol{display:grid;gap:4px;padding:0;list-style:none;margin:5px 0 12px;font-size:14px;color:#c4ddee}
+#book61 li{padding:3px 7px}
+#book61 li[data-current=true]{color:#8bf4d9;background:#123d47;border-radius:7px}
+.xp61{color:#c7e9f9;font-size:14px}.xp61 progress{flex:1;min-width:20px;height:13px;accent-color:#ffc85b}
+.drawing61{height:105px;border-radius:13px;overflow:hidden;position:relative;margin:0 0 12px;background:radial-gradient(circle at 75% 30%,#ffef9c 0 15px,transparent 16px),linear-gradient(#67b4e1,#ffe1a4 78%,#75b868 79%)}
+.drawing61:before,.drawing61:after{content:"";position:absolute;bottom:15px;left:8%;width:48px;height:75px;background:#1a675d;clip-path:polygon(50% 0,90% 49%,73% 49%,100% 86%,56% 86%,56% 100%,44% 100%,44% 86%,0 86%,26% 49%,10% 49%)}
+.drawing61:after{left:auto;right:9%;height:55px}
+.drawing61 span,.drawing61 i,.drawing61 b{position:absolute;left:50%;transform:translateX(-50%)}
+.drawing61 span{bottom:11px;height:8px;width:114px;background:#495569}
+.drawing61 i{bottom:19px;width:104px;height:42px;background:#efb978;border-inline:7px solid #8e5039}
+.drawing61 b{bottom:60px;width:134px;height:39px;background:#c95337;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.drawing61[data-stage="4"] i{background:linear-gradient(#308092 0 0) center bottom /18px 30px no-repeat,linear-gradient(#fff7aa 0 0) 10% 50% /17px 17px no-repeat,linear-gradient(#fff7aa 0 0) 90% 50% /17px 17px no-repeat,#efb978}
+.drawing61[data-stage="0"] span,.drawing61:is([data-stage="0"],[data-stage="1"]) i,.drawing61:is([data-stage="0"],[data-stage="1"],[data-stage="2"]) b{opacity:.26}
+.hud #quest:has(#hud61){padding:0;border:0;max-width:min(240px,calc(100vw - 151px))}
+#hud61{background:#102b41f5;color:#ffdf80;font-size:14px;max-width:100%;text-align:left}
+@media(max-height:460px){#book61 .drawing61{display:none}.hud #quest:has(#hud61){max-width:34vw}#hud61{font-size:12px;padding:6px}}
+@media(max-width:365px){#open61>b{display:none}#open61{grid-template-columns:42px 1fr}}

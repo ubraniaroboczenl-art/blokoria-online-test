@@ -7,6 +7,9 @@ html=page.read_text()
 css=(folder/'design.css').read_text().replace('HERO_DATA','data:image/webp;base64,'+base64.b64encode((folder/'kraina.webp').read_bytes()).decode())
 labels=json.dumps(json.loads((folder/'labels.json').read_text()),ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
 script='\n'.join((folder/(p+'.js')).read_text() for p in ['practice','features','family','localize']).replace('LABEL_DATA',labels)
+modules=folder.parent/'lab61'
+css+='\n'+(modules/'book.css').read_text()
+script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['worlds','house','movement','guide'])
 assert '</script' not in script
 for name,body in [('style',css),('modules',script)]:
  pattern=f'/\\* lab55 {name} \\*/.*?/\\* end lab55 {name} \\*/'
