@@ -125,10 +125,12 @@ public final class LabTest extends Instrumentation {
                 click("dataSummary");
                 click("onlineJoin");
                 check("LAB room", "!document.getElementById('onlineIndicator').hidden && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 120);
-                js("window.beforeDrop=localStorage.blokoria_save_v1; window.roomSocket.close()");
-                check("reconnection after socket loss", "window.joins>=2 && document.getElementById('overlay').hidden && !document.getElementById('onlineIndicator').hidden && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 35);
-                check("no cross-save or identity change", "window.beforeDrop===localStorage.blokoria_save_v1 && localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
+                check("mission ready", "!document.getElementById('missionOpen').hidden", 15);
                 click("missionOpen");
+                check("open mission before disconnect", "document.getElementById('missionBack')", 10);
+                js("window.beforeDrop=localStorage.blokoria_save_v1; window.roomSocket.close()");
+                check("reconnection after socket loss", "window.joins>=2 && !document.getElementById('overlay').hidden && document.getElementById('missionReturn') && !document.getElementById('onlineIndicator').hidden && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 35);
+                check("no cross-save or identity change", "window.beforeDrop===localStorage.blokoria_save_v1 && localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
                 runOnMainSync(() -> app.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
                 check("landscape mission", "innerWidth>innerHeight && document.getElementById('missionCard') && document.getElementById('missionBack').getBoundingClientRect().bottom<=innerHeight", 15);
                 js("window.checked=false");

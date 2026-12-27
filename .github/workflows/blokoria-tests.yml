@@ -78,6 +78,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u solo-save-browser-test.py
       - name: Rotate phone while moving and resume during a mission
         run: CHROMIUM="$(command -v google-chrome)" python -u rotation-browser-test.py
+      - name: Resume a mission after teammates finish while offline
+        run: CHROMIUM="$(command -v google-chrome)" python -u mission-return-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

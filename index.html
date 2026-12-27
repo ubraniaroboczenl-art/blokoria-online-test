@@ -150,6 +150,9 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .mission-bonus{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:12px;background:#efb43f13;border:1px solid #efba5245;border-radius:12px;color:#ffda87;font-size:14px}
 .mission-bonus span{font-size:12px;color:#ffeac0}
 #missionCard small{display:block;font-size:12px;line-height:1.4;color:#9bbdc9;margin:8px 0 13px}
+#missionReturn{margin:8px 14px 0;padding:9px 12px;border:1px solid #6be4bf66;border-radius:12px;background:#103e40;color:#ecfffa;font-size:14px;line-height:1.35;text-align:center}
+#missionReturn strong{display:block;color:#9cf4db}
+#missionReturn b{display:block;color:#ffdd85}
 .mission-buttons{display:flex;gap:8px;padding:0 19px}
 .mission-buttons button{flex:1;margin:0;padding:12px 5px;font-size:14px}
 @media(max-width:355px){.mission-head{padding-bottom:54px}.mission-goal label{font-size:12px}#missionCard{padding:0 13px}.mission-goal{gap:7px}}
@@ -990,6 +993,27 @@ function missionBanner(){
   <path fill="#fff1a2" d="M91 48v-4h2v-3h2v3h2v4zM91 33h1v2h-1zm6-4h1v2h-1z"/>
  </svg></header>`;
 }
+function restoreMission(before){
+ const m=online.mission;
+ if(huntOpen())setGuide(before.guide);
+ missionMenu();
+ const note=document.createElement('div'),title=document.createElement('strong');
+ note.id='missionReturn';
+ note.setAttribute('role','status');
+ title.textContent='✓ Powrót do pokoju '+online.code;
+ const changes=[];
+ for(const [key,label] of [['mined','Surowce'],['placed','Bloki'],['defeated','Potwory'],['helpers','Uczestnicy']]){
+  if(before[key]!==m[key])changes.push(label+' '+before[key]+' → '+m[key]);
+ }
+ note.append(title,m.complete&&!before.complete?'Drużyna ukończyła misję!':changes.join(' · ')||'Postęp misji bez zmian');
+ const bonus=journey.guardian;
+ if(!before.paid&&online.guardiansClaimed&&bonus){
+  const line=document.createElement('b');
+  line.textContent='Premia za udział · +'+bonus.coins+' monet · +'+bonus.xp+' XP';
+  note.append(line);
+ }
+ $('#missionBody').before(note);
+}
 function missionMenu(){
  if(!online.active)return;
  open(missionBanner()+'<div id="missionBody"><section id="missionCard" aria-live="polite"></section><div id="compassControl" hidden><div><strong>🧭 Kompas wyprawy</strong><small id="compassInfo"></small></div><button id="compassToggle"></button></div></div><div class="mission-buttons"><button class="primary" id="missionBack">Wróć do gry</button><button class="secondary" id="missionForest">🌲 Portal do lasu</button></div>');
@@ -1504,7 +1528,7 @@ function profileErased(){
    localStorage.removeItem('blokoria_lab_guest_token_v1');
   sessionStorage.removeItem(roomSwitchKey);
  }catch{}
- detachSocket();reconnect.locked=true;reconnect.tag=null;reconnect.token=null;
+ detachSocket();reconnect.locked=true;reconnect.tag=null;reconnect.token=null;reconnect.mission=null;
  resetControls();online.peers.clear();adventure.profiles.clear();plotState=null;
  returnPanel('Postać online usunięta','Profil i klucze usunięto z aktywnej bazy we wszystkich pokojach. Budowle pozostały na mapie. Zapis solo jest bez zmian.',false);
 }
@@ -1645,7 +1669,7 @@ function redeemDeviceLink(recovering){
 
 // Rejoin only an established session. No action queue: the server supplies
 // the authoritative world and progress even if a purchase reply was lost.
-const reconnect={locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
+const reconnect={mission:null,locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
 let lastBattleId=null,battleTimer;
 function groupHunt(m){return m.hunt?.role==='assist'||m.hunt?.role==='finish'}
 function displayResult(result){
@@ -1658,6 +1682,7 @@ function confirmGuardian(m){
  emitOnline({type:'guardian_ack',guardianId:m.guardianId});
  if(journey.guardian.shown)return;
  journey.guardian.shown=true;
+ if(reconnect.mission)return; // The restored panel shows the verified payout.
  const result=$('#battleResult'),banner=$('#guardianResult');
  if(result.hidden){
   result.dataset.defeat='false';
@@ -1716,13 +1741,16 @@ function detachSocket(){
  if(ws)ws.close();
 }
 function exitRoom(){
+ reconnect.mission=null;
  reconnect.locked=false;
  detachSocket();
  location.reload();
 }
 function returnPanel(title,detail,canRetry){
+ if(!canRetry)reconnect.mission=null;
  open(`<div class="tag">BLOKORIA ONLINE · POKÓJ ${safeHTML(online.code)}</div>
   <h2 id="returnTitle">${safeHTML(title)}</h2>
+  ${canRetry&&reconnect.mission?'<p class="note">Po połączeniu otworzymy misję i pokażemy aktualny postęp drużyny.</p>':''}
   ${canRetry&&reconnect.trial&&online.trialPause?'<p class="note">Gdy pokój zostaje pusty, masz do 90 sekund na automatyczny powrót do próby. Jeśli inni nadal grają, wyprawa trwa dalej.</p>':''}
   <p id="returnStatus" role="status">${safeHTML(detail)}</p>
   ${canRetry?'<p class="note">Po powrocie do obozu sprawdź saldo i wyposażenie. Gra nie powtórzy zakupów.</p><button class="primary" id="retryRoom">Połącz teraz</button>':''}
@@ -1760,6 +1788,14 @@ function connectionLost(code,reason){
  if(code===4003)return profileErased();
  if(eraseSent)return eraseDisconnected();
  clearTimeout(eraseTimer);
+ // Preserve the original view across retries, even after a partial welcome.
+ if(online.active&&!reconnect.locked){
+  const m=online.mission;
+  reconnect.mission=!overlay.hidden&&$('#missionCard')&&m?{
+   mined:m.mined,placed:m.placed,defeated:m.defeated,helpers:m.helpers,complete:m.complete,
+   paid:online.guardiansClaimed,guide:guide.mode
+  }:null;
+ }
  if(online.active&&!reconnect.locked&&online.trialClock){
   reconnect.trial=!overlay.hidden&&$('#heartCard')?'heart':overlay.hidden&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-33.25)<5?'lion':null;
  }
@@ -1952,6 +1988,16 @@ function startRoomSocket(mode,nick,code,resuming){
  let showHeart=!resuming&&entry?.fromIsland;
  online.pending=true;
  let ws,reason='';
+ function finishReturn(){
+  // Only a welcome matching both the requested room and resumeTag activates this socket.
+  if(!resuming||!reconnect.locked||!online.active||!online.progressReady)return;
+  const before=reconnect.mission;
+  if(before&&!online.mission)return; // Keep the join timeout until both snapshots arrive.
+  clearTimeout(online.joinTimeout);
+  reconnect.locked=false;reconnect.tries=0;online.pending=false;reconnect.mission=null;
+  if(before){restoreMission(before);return}
+  close('resume');toast('Połączono · Pokój '+online.code+' · '+coins+' monet');
+ }
  function failed(closeCode){
   if(ws&&online.socket!==ws)return;
   if(resuming||online.active)return connectionLost(closeCode,reason);
@@ -1996,7 +2042,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(resuming&&(m.code!==code||m.resumeTag!==reconnect.tag)){failed(4001);return}
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.107;player.pitch=.195}
-   if(!resuming){lastBattleId=null;journey=newJourney();setGuide('auto')}
+   if(!resuming){reconnect.mission=null;lastBattleId=null;journey=newJourney();setGuide('auto')}
    reconnect.tag=m.resumeTag;
    online.safety=m.safety===true;online.liveSafety=m.liveSafety===true;online.limited=false;online.blocked=[];online.decisions=[];
    const renamed=m.nick&&m.nick!==online.nick;
@@ -2060,7 +2106,7 @@ function startRoomSocket(mode,nick,code,resuming){
    break;
   case 'mission_state':{
    if(!online.active)break;
-   online.mission=m;updateMission();
+   online.mission=m;updateMission();finishReturn();
    if(m.paidNow&&journey.guardian)break;
    if(m.paidNow)toast('🏆 Strażnicy obozu! +'+m.bonus.coins+' monet i +'+m.bonus.xp+' XP');
    else if(m.finished)toast('🛡️ Drużyna obroniła obóz!');
@@ -2113,11 +2159,7 @@ function startRoomSocket(mode,nick,code,resuming){
    online.guardiansClaimed=!!m.guardiansClaimed;
    const initial=!online.progressReady;
    online.progressReady=true;updateUI();renderTrip();if(initial&&!resuming)trackJourney(true);updateOnlineProfile();updateMission();
-   if(resuming&&reconnect.locked){
-    clearTimeout(online.joinTimeout);
-    reconnect.locked=false;reconnect.tries=0;online.pending=false;
-    close('resume');toast('Połączono · Pokój '+online.code+' · '+coins+' monet');
-   }
+   finishReturn();
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
