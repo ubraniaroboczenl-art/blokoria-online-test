@@ -10,7 +10,7 @@ W menu głównym wybierz **Wyspa Iskry**. Trening jest opcjonalny. Możesz go pr
 4. **Zbuduj dach.** Wybierz liście z zapasu Iskry i ułóż dziewięć bloków. Na gotowym schronieniu pojawi się kryształ.
 5. **Obroń kryształ.** Dopasuj trzy runy do znaków na wyspie. Nie ma limitu czasu ani kary za pomyłkę.
 
-Po ukończeniu możesz wrócić do gry solo, powtórzyć ćwiczenia lub przejść do wyboru pokoju. Dopiero po utworzeniu pokoju albo dołączeniu do niego gra otworzy panel [Serca BLOKORII](SERCE-BLOKORII.md). Rozpoczęcie obrony wymaga osobnego dotknięcia.
+Po ukończeniu możesz zagrać solo, powtórzyć ćwiczenia lub wybrać jedną z dwóch dróg online. **Pierwsza wyprawa online** otwiera przewodnik po wejściu do pokoju. **Obrona Serca online** prowadzi do panelu [Serca BLOKORII](SERCE-BLOKORII.md). Rozpoczęcie obrony wymaga osobnego dotknięcia.
 
 ## Wróć, kiedy chcesz
 

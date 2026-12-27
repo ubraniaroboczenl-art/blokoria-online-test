@@ -834,6 +834,57 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 @media (orientation:portrait) and (max-width:570px){
  .hud:not(.tools-closed) #battleResult:has(#guardianResult:not(:empty)){max-width:none}
 }
+/* The hint shares the quest row, keeping the crosshair and joystick free. */
+.hud #quest:has(#nextBlock),.hud #quest:has(#tripHome){width:min(234px,calc(100vw - 146px));padding:0;overflow:hidden;background:#0e263bed;border-color:#76dfca99}
+.trip-row{display:flex;align-items:stretch}
+.trip-row #tripBadge{min-width:0;flex:1;padding:7px 8px;line-height:1.2}
+#nextBlock,#tripHome,#tripDismiss{background:#164a4c;border:none;color:#b1ffed;font-size:13px;font-weight:750;min-width:44px;min-height:44px;line-height:1.2}
+#nextBlock{border-left:1px solid #6be4bf65;padding:4px 8px}
+#nextBlock svg{width:20px;display:block;margin:auto auto 2px;color:#ffdf91}
+#nextBlock[aria-busy=true]{opacity:.6}
+#tripHome{flex:1;text-align:left;padding:7px 9px}
+#tripHome b{display:block;color:#ffdf91;margin-bottom:3px}
+#tripDismiss{background:#0e263b;font-size:20px}
+.hud #mine.trip-ready,.hud #target.trip-ready{border-color:#ffe8a6;box-shadow:0 0 0 2px #ffc659,0 0 14px #ffa72b80;background:#473518f5;color:#fff4cd}
+.hud #target.trip-ready::after{content:' · KOP';color:#ffdc81;font-weight:800}
+#sparkChoices{display:flex;gap:8px;margin-top:8px}
+#sparkChoices button{flex:1;border:1px solid #558896;border-radius:12px;padding:7px 4px;line-height:1.25}
+#sparkCard[data-step="22"] #sparkHint{min-height:0}
+@media(max-width:385px),(orientation:landscape) and (max-height:550px){
+ .trip-row #tripBadge{font-size:12px}
+ #nextBlock{font-size:12px;padding:4px 6px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .hud #quest:has(#nextBlock),.hud #quest:has(#tripHome){width:min(220px,36vw)}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #sparkCard[data-step="22"] .sparkBars{display:none}
+ #sparkCard[data-step="22"] .sparkAction{padding:7px;min-height:44px}
+ #sparkCard[data-step="22"] #sparkHint{margin-bottom:5px}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #sparkCard[data-step="22"] .sparkView{height:27dvh}
+ #sparkCard[data-step="22"] #sparkArt{height:100%}
+ #sparkCard[data-step="22"] .sparkBars{padding:7px 0}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:520px){
+ #panel:has(#firstTrip){width:min(780px,100%);max-width:780px;padding:12px}
+ #firstTrip{display:grid;grid-template-columns:43% 1fr;column-gap:15px;align-items:start}
+ #firstTrip header{grid-area:1/1}
+ #firstTrip ol{grid-area:2/1;margin:8px 0}
+ #firstTrip li{padding:5px 0}
+ #firstTrip li b{display:block;margin:auto auto 3px}
+ #firstTrip .trip-actions{grid-area:3/1}
+ #firstTrip .trip-detail{grid-area:1/2/4/3;align-self:start}
+ #firstTrip h2{font-size:19px;margin:0 0 7px}
+ #firstTrip p,#firstTrip small{font-size:13px;margin:6px 0;line-height:1.32}
+ #firstTrip .trip-bars{margin:5px 0}
+ #firstTrip .trip-item svg{width:36px;height:36px;flex:none}
+ #firstTrip .trip-item{padding:4px 8px;gap:6px;font-size:12px}
+ #firstTrip .trip-item b{font-size:14px}
+ #firstTrip .trip-cost{padding:3px 0;font-size:13px}
+ #firstTrip button{min-height:44px;font-size:14px;padding:8px;margin:5px 0 0}
+}
 </style>
 </head>
 <body>
@@ -1995,6 +2046,7 @@ function showSaveDelay(delayed){
  warning.hidden=!delayed;refreshTech();
 }
 function detachSocket(){
+ firstHome=false;clearBlockGuide();
  blockFx?.clear();
  $('#battleResult').hidden=true;
  clearTimeout(battleTimer);
@@ -2112,6 +2164,10 @@ function verifyRoom(){
  if(!emitOnline({type:'session_check',id}))connectionLost();
 }
 function pausePage(){
+ clearBlockGuide();
+ const waiting=$('#tripNext[data-seq]');
+ if(waiting){clearTimeout(hintTimer);delete waiting.dataset.seq;waiting.disabled=false;$('#tripNote').textContent=''}
+
  blockFx?.clear();
  effects.pause();
  trackJourney(false,true);journeyPaused=true;
@@ -2278,7 +2334,7 @@ function connectOnline(mode,pin=null,mission=false){if(online.pending||online.ac
  }else reconnect.token=getGuestToken();
  if(!reconnect.token){toast('Nie można zapisać identyfikatora postaci. Sprawdź pamięć urządzenia.');return}
  online.pending=true;online.nick=nick;
- entry={mode,nick,code,pin,mission,fromIsland:$('#onlineCreate')?.dataset.fromIsland==='yes',start:Date.now(),attempts:0,sent:false};
+ entry={mode,nick,code,pin,mission,fromIsland:$('#onlineCreate')?.dataset.fromIsland,start:Date.now(),attempts:0,sent:false};
  entryPanel(entry);
  entry.clock=setInterval(updateEntry,1000);
  probeServer(entry);
@@ -2286,7 +2342,8 @@ function connectOnline(mode,pin=null,mission=false){if(online.pending||online.ac
 function startRoomSocket(mode,nick,code,resuming){
  const pin=!resuming&&entry?.pin;
  const openTask=pin&&entry.mission;
- let showHeart=!resuming&&entry?.fromIsland;
+ let showHeart=!resuming&&entry?.fromIsland==='yes';
+ const showTrip=!resuming&&!pin&&entry?.fromIsland==='journey';
  online.pending=true;
  let ws,reason='';
  function finishReturn(){
@@ -2461,6 +2518,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'camp_hint':finishHint(m.seq,m.cells);break;
   case 'adv_progress':{
    if(!online.active)break;
+   if(firstTripState()?.stage===2&&m.stats?.defeated>0&&!inSafeCamp())firstHome=true;
    journeyUpdate(journey,m);
    confirmGuardian(m);
    renderJourney();
@@ -2477,6 +2535,8 @@ function startRoomSocket(mode,nick,code,resuming){
    const initial=!online.progressReady;
    online.progressReady=true;updateUI();renderTrip();if(initial&&!resuming)trackJourney(true);updateOnlineProfile();updateMission();
    finishReturn();
+   if(initial&&showTrip&&overlay.hidden&&firstTripState())tripPanel();
+   if(firstHome&&firstTripState()?.stage===3)setGuide('auto');
    if($('#matCount'))$('#matCount').textContent=`Drewno: ${inv[4]||0} · Kryształy: ${inv[6]||0} · Deski: ${inv[8]||0}`;
    break;
   }
@@ -3093,7 +3153,7 @@ function copyMenu(){
   if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
  };
 }
-function open(html){blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
+function open(html){clearBlockGuide();blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
 function close(mode){$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
@@ -3241,13 +3301,13 @@ function sparkPlay(){
   n===9?'Podpory gotowe! Wybierz liście z zapasu Iskry na zielony dach.':
   n<19?'Ułóż dach z liści. Dotykaj pól pod strzałką lub użyj przycisku BUDUJ.':
   match?'Dotknij runy pasującej do znaku. Tu ćwiczysz bez limitu czasu.':
-  'W pokoju online znajdziesz wyprawę w Przygodach. Wybierz Serce BLOKORII i odbij dziewięć ataków.';
+  'Wybierz wyprawę z przewodnikiem, obronę Serca lub grę solo.';
  const action=n<2?'KOP':n===2?'Warsztat':n===3?'Wytwórz 4 deski':'BUDUJ';
  const count=n<2?n+' / 2':n<4?'2 → 4':n<9?Math.max(0,n-5)+' / 4':n<19?Math.max(0,n-10)+' / 9':(n-19)+' / 3';
  const material=n<9?'Deski':'Liście';
  const stash=n<2?'🪵 Drewno  ·  '+n:n<4?'🪵 2 drewna   →   🟧 4 deski':building?(n<9?'🟧 Deski  ·  '+(9-n):'🍃 Liście  ·  '+(19-n)):'';
  let buttons='';
- if(done)buttons='<button class="sparkAction" id="sparkTrip">Przejdź do gry online ›</button><button class="sparkQuiet" id="sparkSolo">Zagraj solo</button>';
+ if(done)buttons='<button class="sparkAction" id="sparkJourney">Pierwsza wyprawa online ›</button><div id="sparkChoices"><button class="sparkQuiet" id="sparkTrip">Obrona Serca online</button><button class="sparkQuiet" id="sparkSolo">Zagraj solo</button></div>';
  else if(match)buttons='<div id="sparkRunes">'+runeNames.map((name,i)=>'<button data-practice="'+i+'">'+runeIcon(i)+name+'</button>').join('')+'</div>';
  else if(picked)buttons='<div id="sparkSlots"><button data-pick="Deski">🟧 Deski · '+(n===4?4:0)+'</button><button data-pick="Liście">🍃 Liście · 9</button></div>';
  else buttons='<div class="sparkTools"><span>'+stash+'</span><button class="sparkAction" id="sparkNext">'+action+'</button></div>';
@@ -3273,7 +3333,7 @@ function sparkPlay(){
   sparkStep=next;
   try{localStorage.setItem(SPARK_KEY,String(next));sparkSaved=true}catch{sparkSaved=false}
   sparkPlay();
-  if(keyboard)panel.querySelector('#sparkNext,[data-pick],[data-practice],#sparkTrip')?.focus({preventScroll:true});
+  if(keyboard)panel.querySelector('#sparkNext,[data-pick],[data-practice],#sparkJourney')?.focus({preventScroll:true});
  }
  let keyboard=false;
  $('#sparkCard').onkeydown=()=>{keyboard=true};
@@ -3281,6 +3341,11 @@ function sparkPlay(){
  $('#sparkSkip').onclick=()=>done?advance(0):close();
  if(done){
   $('#sparkSolo').onclick=close;
+  $('#sparkJourney').onclick=()=>{
+   onlineMenu();
+   $('#onlineHint').textContent='Utwórz pokój lub dołącz do znajomych. Pokażę Ci następny krok pierwszej wyprawy.';
+   $('#onlineCreate').dataset.fromIsland='journey';
+  };
   $('#sparkTrip').onclick=()=>{
    onlineMenu();
    $('#onlineHint').textContent='Po wejściu do pokoju otworzę dla Ciebie Serce BLOKORII. Ty zdecydujesz, kiedy rozpocząć obronę.';
@@ -3789,6 +3854,44 @@ function checkQuest(){if(online.active)return;let prev=questStep;while(questStep
 const hotKeys=[4,2,3,5,7,8,9];
 // First trip is a view of the existing character. No separate rewards or save.
 let hintSeq=0,hintTimer=0;
+// Shortcuts request a hint only. Mining stays on the normal action button.
+let pendingBlock=null,markedBlock=null,firstHome=false;
+function clearBlockGuide(){
+ if(pendingBlock)clearTimeout(pendingBlock.timer);
+ pendingBlock=null;markedBlock=null;
+ $('#mine').classList.remove('trip-ready');
+ $('#target').classList.remove('trip-ready');
+ const btn=$('#nextBlock');
+ if(btn){btn.disabled=false;btn.removeAttribute('aria-busy')}
+}
+function pointToBlock(){
+ if(!running||pendingBlock||checking||reconnect.locked||document.hidden||firstTripState()?.stage!==0)return;
+ if(!inSafeCamp()){tripPanel();return}
+ clearBlockGuide();
+ const seq=++hintSeq;
+ const button=$('#nextBlock');
+ button.disabled=true;button.setAttribute('aria-busy','true');
+ pendingBlock={seq,button,yaw:player.yaw,pitch:player.pitch,timer:setTimeout(()=>quickReply(seq,[]),4500)};
+ if(!emitOnline({type:'camp_hint',seq}))quickReply(seq,[]);
+}
+function quickReply(seq,cells){
+ const request=pendingBlock;
+ if(!request||request.seq!==seq)return;
+ clearBlockGuide();
+ if(!running||checking||document.hidden||reconnect.locked||!inSafeCamp()||
+    firstTripState()?.stage!==0||request.button!==$('#nextBlock')||
+    player.yaw!==request.yaw||player.pitch!==request.pitch||lookPointer)return;
+ if(!Array.isArray(cells)||!aimAtSurface(cells))toast('Zrób kilka kroków i spróbuj ponownie.');
+}
+function drawBlockGuide(a){
+ if(!markedBlock)return;
+ const h=a.h,b=markedBlock;
+ if(a.mode!=='mine'||!h||h.x!==b.x||h.y!==b.y||h.z!==b.z||h.id!==b.id||!inSafeCamp()){
+  clearBlockGuide();return;
+ }
+ $('#mine').classList.add('trip-ready');
+ $('#target').classList.add('trip-ready');
+}
 function firstTripState(){
  if(!online.active||!online.progressReady||!online.gear)return null;
  const mined=Math.min(8,stats.mined||0);
@@ -3800,13 +3903,25 @@ function firstTripState(){
 }
 function tripBadge(){
  const t=firstTripState();
- if(!t||t.stage===3)return;
+ if(!t)return;
  const q=$('#quest');
- const heading=['Zbierz surowce · '+t.mined+'/8','Pierwsze ulepszenie','Pierwsza walka'][t.stage];
+ if(t.stage===3){
+  if(firstHome&&!inSafeCamp()){
+   q.innerHTML='<div class="trip-row"><button id="tripHome"><b>✓ Pierwsza wygrana</b>Wróć do obozu ›</button><button id="tripDismiss" aria-label="Zostań w terenie">×</button></div>';
+   $('#tripHome').onclick=returnToCamp;
+   $('#tripDismiss').onclick=()=>{firstHome=false;updateUI()};
+  }
+  return;
+ }
+ const heading=['Surowce · '+t.mined+'/8','Pierwsze ulepszenie','Pierwsza walka'][t.stage];
  const current=TASKS[questStep];
  const goal=current?current.name+' · '+Math.min(stats[current.key]||0,current.goal)+'/'+current.goal:'';
  q.innerHTML=`<button id="tripBadge"><b>${heading}</b><span>${t.stage===0?(t.mined?'Jak zbierać?':'Jak zacząć?'):t.stage===1?'Sprawdź koszt':'Jak walczyć?'} <i>›</i></span></button>`+
  (t.stage&&goal?'<small>'+goal+'</small>':'');
+ if(t.stage===0){
+  q.innerHTML='<div class="trip-row">'+q.innerHTML+'<button id="nextBlock" aria-label="Wskaż kolejny blok bez kopania"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/><circle cx="12" cy="12" r="1"/></svg>Wskaż</button></div>';
+  $('#nextBlock').onclick=pointToBlock;
+ }
  $('#tripBadge').onclick=tripPanel;
 }
 function tripPanel(){
@@ -3828,9 +3943,9 @@ function renderTrip(){
   const camp=inSafeCamp();
   detail=`<div class="trip-count"><b>${mined} / 8</b><span>+30 monet i 20 XP</span></div>
    <div class="trip-bars">${Array.from({length:8},(_,i)=>'<i class="'+(i<mined?'filled':'')+'"></i>').join('')}</div>
-   <p>Wyceluj w trawę lub inny naturalny blok i naciśnij <b>KOP</b>. Wybieraj nowe miejsca. Rozbiórka budowli nie zwiększa licznika.</p>
-   <p>${camp?'Wybierz „Wskaż mi blok”, aby ustawić celownik. Potem naciśnij KOP.':'W obozie możesz bezpiecznie zbierać surowce i skorzystać z podpowiedzi.'}</p>`;
-  if(e)detail+=`<small>${e.left?'Nagroda za zwykły blok zużywa '+e.rules.action+' energii.':'Bez energii możesz nadal ukończyć zadanie.'} Masz ${e.left} ⚡.</small>`;
+   <p>Wyceluj w naturalny blok i naciśnij <b>KOP</b>. Wybieraj nowe miejsca. Rozbiórka budowli się nie liczy.</p>
+   <p>${camp?'Potem wybierz „Wskaż” obok licznika, żeby znaleźć kolejny blok.':'W obozie możesz bezpiecznie zbierać surowce i skorzystać z podpowiedzi.'}</p>`;
+  if(e)detail+=`<small>${e.left?'Nagroda za blok · '+e.rules.action+' energii.':'Bez energii możesz nadal ukończyć zadanie.'} Masz ${e.left}&nbsp;⚡.</small>`;
   action=camp?'hint':'camp';button=camp?'Wskaż mi blok':'Wróć do obozu';
  }else if(stage===1&&q){
   const rows=[['Monety',q.balance,q.price],...Object.entries(q.cost).map(([k,n])=>[NAME[k],q.stock[k],n])];
@@ -3841,7 +3956,7 @@ function renderTrip(){
    <small>${lack.length?lack.map(([n])=>n==='Drewno'?'Szukaj pni drzew.':n==='Kamień'?'Kamień znajdziesz pod ziemią.':'Wykonuj zadania, żeby zdobyć monety.').join(' '):'Koszt zostanie pobrany dopiero po potwierdzeniu.'}</small>`;
   action='forge';button='Otwórz warsztat';
  }else if(stage===2){
-  detail=`<p>Wyjdź z obozu i podejdź do potwora. Wyceluj samodzielnie lub dotknij <b>Namierz</b> na kompasie. Naciśnij <b>ATAK</b>. Gdy tracisz zdrowie, wróć do obozu.</p>`;
+  detail=`<p>Wyjdź z obozu i podejdź do potwora. Wyceluj samodzielnie lub dotknij <b>Namierz</b> na kompasie. Naciśnij <b>ATAK</b>. Aby wrócić, dotknij kodu pokoju i wybierz „Wróć do obozu”.</p>`;
   if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Masz za mało energii na nagrodę za walkę. Nadal możesz pokonać potwora.':'Nagroda za zwycięstwo zużywa '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
   if(huntOpen()&&!isArena()){action='hunt';button='Włącz kompas do potwora'}
   else{action='map';button='Zobacz mapę'}
@@ -3849,9 +3964,9 @@ function renderTrip(){
   detail='<p>Możesz teraz wykonać kolejne zadanie lub pomóc w obronie Serca BLOKORII.</p>';
  }
  const html=`<header><span>◆ PIERWSZA WYPRAWA</span><strong>🪙 ${coins}</strong></header>
-  <ol>${steps}</ol><h2>${title}</h2>${detail}
+  <ol>${steps}</ol><div class="trip-detail"><h2>${title}</h2>${detail}</div><div class="trip-actions">
   ${action?'<button id="tripNext" class="primary">'+button+'</button>':''}
-  <div id="tripNote" role="status"></div><button id="tripClose" class="secondary">Wróć do gry</button>`;
+  <div id="tripNote" role="status"></div><button id="tripClose" class="secondary">Wróć do gry</button></div>`;
  if(box.lastHtml===html)return;
  box.innerHTML=html;box.lastHtml=html;
  $('#tripClose').onclick=close;
@@ -3872,12 +3987,13 @@ function renderTrip(){
  };
 }
 function finishHint(seq,cells){
+ if(pendingBlock?.seq===seq){quickReply(seq,cells);return}
  const button=$('#tripNext');
  if(!button||button.dataset.seq!==String(seq)||overlay.hidden||!online.active||reconnect.locked)return;
  clearTimeout(hintTimer);
  button.disabled=false;delete button.dataset.seq;
  if(inSafeCamp()&&firstTripState()?.stage===0&&Array.isArray(cells)&&aimAtSurface(cells)){
-  close();toast('Naciśnij KOP · potem wybierz kolejny blok');return;
+  close();return;
  }
  $('#tripNote').textContent='Nie udało się wskazać bloku. Przesuń się o kilka kroków lub wyceluj samodzielnie.';
 }
@@ -3898,7 +4014,9 @@ function aimAtSurface(cells){
  for(const c of choices.sort((a,b)=>a.score-b.score)){
   player.yaw=c.angle;player.pitch=c.tilt;
   const b=raycast();
-  if(b&&b.x===c.x&&b.y===c.y&&b.z===c.z&&inspectWorld(false).mode==='mine')return true;
+  if(b&&b.x===c.x&&b.y===c.y&&b.z===c.z&&inspectWorld(false).mode==='mine'){
+   markedBlock=b;return true;
+  }
  }
  player.yaw=yaw;player.pitch=pitch;return false;
 }
@@ -3987,6 +4105,8 @@ function inspectWorld(draw){
  return {mode:'mine',label,h};
 }
 function showAim(a){
+ if(firstHome&&inSafeCamp()){firstHome=false;updateUI()}
+ drawBlockGuide(a);
  drawGuide(a.enemy,a.person);drawManeHud(a.enemy);
  const tag=$('#target');
  tag.classList.toggle('active-fight',online.active&&!!a.enemy);
@@ -4006,6 +4126,7 @@ function showAim(a){
 }
 function mine(){
  if(!running)return;
+ clearBlockGuide();
  const a=inspectWorld(false);
  if(a.mode==='heart')return heartMenu();
  if(a.foe){sendPlayerOnline(true);emitOnline({type:'adv_pvp_attack',id:a.foe.id});return}
@@ -4221,7 +4342,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.33';
+const labVersion='2.0-lab.34';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -4237,7 +4358,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 33</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 34</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -4381,7 +4502,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 33</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 34</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">

@@ -4,7 +4,7 @@ W pokoju online dotknij **Jak zacząć?** pod kodem pokoju albo wybierz **☰ �
 
 ## W obozie
 
-Naciśnij **Wskaż mi blok**. Gra obróci kamerę w stronę widocznego naturalnego bloku. Naciśnij **KOP**, by go wydobyć. Możesz wybrać następny samodzielnie lub ponownie otworzyć zadanie. Potrzebujesz ośmiu różnych miejsc. Rozbieranie budowli nie zwiększa licznika. Dzienny limit za dane miejsce obejmuje wszystkie pokoje.
+Naciśnij **Wskaż mi blok**. Gra obróci kamerę w stronę widocznego naturalnego bloku. Naciśnij **KOP**, by go wydobyć. Możesz wybrać następny samodzielnie lub ponownie otworzyć zadanie. Od LAB 34 w obozie działa też przycisk **Wskaż** obok licznika. Potrzebujesz ośmiu różnych miejsc. Rozbieranie budowli nie zwiększa licznika. Dzienny limit za dane miejsce obejmuje wszystkie pokoje.
 
 Podpowiedź omija punkt startu, okolice Serca, skrzynie, budowle, zajęte działki i miejsca pod widocznymi graczami. Pozycja może się zmienić, gdy ktoś inny kopie lub przechodzi przed Tobą. Jeśli nie ma bloku do wskazania, przejdź kilka kroków. Własny wybór celu działa również poza obozem.
 

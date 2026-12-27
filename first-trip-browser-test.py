@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright, expect
 DROP = next((mode for mode in ('hit','reward','defeat','balance') if '--drop-'+mode in sys.argv), None)
 DEFEAT = DROP in ('defeat','balance')
 DELAYED = DROP or '--lag' in sys.argv
+GUIDED = DELAYED and not DROP
 
 def approach(page, requests, shot):
     # Drive only the visible compass, touch joystick, camera and action button.
@@ -185,6 +186,15 @@ def fight(page, requests, profiles, received, shot, restart, origin):
     swings=[m['id'] for m in requests if m['type']=='adv_mob_attack']
     assert len(swings)==2 and len(set(swings))==1
     shot('reward')
+    if GUIDED:
+        expect(page.locator('#tripHome')).to_be_visible(timeout=10000)
+        assert not any(m['type']=='teleport_camp' for m in requests)
+        page.tap('#tripHome')
+        expect(page.locator('#tripHome')).to_have_count(0,timeout=10000)
+        assert sum(m['type']=='teleport_camp' for m in requests)==1
+        expect(page.locator('#shield')).to_contain_text('obóz')
+        shot('camp')
+        print('PASS island through 8 manual digs, first victory and explicit camp return',flush=True)
     code=next(r['code'] for r in received if r['type']=='welcome')
     saved=profiles[-1]
     assert sum(a['stats']['defeated'] < b['stats']['defeated']
@@ -218,7 +228,7 @@ def play(page, origin, restart):
     def observe(ws):
         def sent(data):
             message=json.loads(data)
-            if message['type'] in ('player','adv_mob_attack','block','gear_upgrade','battle_ack'):
+            if message['type'] in ('player','adv_mob_attack','block','gear_upgrade','battle_ack','camp_hint','teleport_camp'):
                 requests.append(message)
         ws.on('framesent',sent)
         def receive(data):
@@ -244,7 +254,21 @@ def play(page, origin, restart):
         page.locator('#'+name).evaluate('b=>b.click()')
     def count(event):
         return sum(m['type']==event for m in requests)
-    page.tap('#goOnline')
+    if GUIDED:
+        page.tap('#sparkStart')
+        for n in range(22):
+            expect(page.locator('#sparkCard')).to_have_attribute('data-step',str(n))
+            pick={4:'[data-pick="Deski"]',9:'[data-pick="Liście"]'}.get(n,'#sparkNext')
+            if n>=19:
+                pick='[data-practice="%s"]' % [1,2,0][n-19]
+            page.locator(pick).evaluate('b=>b.click()')
+        expect(page.locator('#sparkJourney')).to_be_visible()
+        shot('choice')
+        page.tap('#sparkJourney')
+        expect(page.locator('#onlineHint')).to_contain_text('pierwszej wyprawy')
+        assert not requests and not received
+    else:
+        page.tap('#goOnline')
     page.tap('#onlineCreate')
     if DEFEAT:
         defeat(page,requests,profiles,received,shot,restart,origin)
@@ -256,18 +280,43 @@ def play(page, origin, restart):
     page.wait_for_timeout(3100)
     shot('start')
     for index in range(8):
-        if not index:
-            page.tap('#tripBadge')
-            shot('welcome')
+        if index and GUIDED:
+            page.tap('#nextBlock')
         else:
-            action('tripBadge')
-        expect(page.locator('#tripNext')).to_have_text('Wskaż mi blok')
-        if index==4:
-            shot('half')
-        action('tripNext')
+            if not GUIDED:
+                action('tripBadge')
+            expect(page.locator('#tripNext')).to_have_text('Wskaż mi blok')
+            if not index:
+                shot('welcome')
+                if GUIDED:
+                    for w,h in [(320,568),(568,320),(748,285),(390,844)]:
+                        page.set_viewport_size(dict(width=w,height=h))
+                        page.wait_for_timeout(200)
+                        assert page.locator('#panel').evaluate('el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1'),(w,h)
+                        if w==748:
+                            shot('wide-task')
+            if index==4:
+                shot('half')
+            action('tripNext')
         expect(page.locator('#overlay')).to_be_hidden(timeout=12000)
         expect(page.locator('#mine')).to_contain_text('KOP',timeout=12000)
+        expect(page.locator('#mine.trip-ready')).to_be_visible(timeout=12000)
         assert count('block')==index
+        if GUIDED and index==1:
+            for w,h in [(320,568),(568,320),(748,285),(390,844)]:
+                page.set_viewport_size(dict(width=w,height=h))
+                page.wait_for_timeout(250)
+                valid=page.evaluate('''() => {
+                  const rect=s=>document.querySelector(s).getBoundingClientRect();
+                  const q=rect('#quest'),btn=rect('#nextBlock');
+                  return btn.width>=40 && btn.height>=40 && q.bottom<rect('#joystick').top &&
+                    q.top>=rect('#onlineIndicator').bottom && q.right<rect('#toolToggle').left &&
+                    rect('#target').bottom<rect('.hotbar').top &&
+                    document.elementFromPoint(btn.x+btn.width/2,btn.y+btn.height/2)?.closest('#nextBlock')!==null;
+                }''')
+                if not valid or w in (320,748):
+                    shot('collect-'+str(w))
+                assert valid,(w,h)
         if not index:
             page.wait_for_timeout(2650)
             shot('target')
@@ -277,7 +326,8 @@ def play(page, origin, restart):
         expect(badge).to_contain_text(str(index+1)+'/8' if index<7 else 'Pierwsze ulepszenie',timeout=12000)
         page.wait_for_timeout(380)
         print('Mined',index+1,profiles[-1]['coins'],profiles[-1]['xp'],profiles[-1]['energy']['left'],flush=True)
-    assert count('block')==8
+    assert count('block')==8 and count('camp_hint')==8
+    expect(page.locator('#nextBlock')).to_have_count(0)
     assert len({(m['x'],m['y'],m['z']) for m in requests if m['type']=='block'})==8
     current=profiles[-1]
     assert (current['coins'],current['xp'],current['energy']['left'])==(63,52,92)

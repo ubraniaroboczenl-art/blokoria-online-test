@@ -104,7 +104,7 @@ jobs:
         run: |
           export CHROMIUM="$(command -v google-chrome)"
           python -u reconnect-browser-test.py
-      - name: First trip with delayed touch controls, combat reward and restart
+      - name: Island tutorial, camp hints, combat, camp return and restart with delayed controls
         run: CHROMIUM="$(command -v google-chrome)" python -u first-trip-browser-test.py --lag
 
       - name: Drop the winning hit response before the updated balance
