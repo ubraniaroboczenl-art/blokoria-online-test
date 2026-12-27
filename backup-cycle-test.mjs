@@ -6,6 +6,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,readFile,readdir,writeFile,symlink,unlink,stat,chmod,utimes} from 'node:fs/promises';
 import {join} from 'node:path';
+import {rm} from 'node:fs/promises';
+import {publishReplica} from './backup-replica.mjs';
 import {readArchive,encrypt} from './backup-archive.mjs';
 
 export async function testCycle(dir,source,passphrase,independent){
@@ -17,7 +19,7 @@ export async function testCycle(dir,source,passphrase,independent){
   BLOKORIA_BACKUP_ORIGIN:origin,BLOKORIA_BACKUP_PASSPHRASE:passphrase,BLOKORIA_BACKUP_FORMAT:format};
  async function tick(action,overrides={},expected=''){
   const vars={...env,...overrides};
-  if(action==='check'){
+  if(action!=='run'){
    delete vars.BLOKORIA_BACKUP_DATABASE_URL;
    delete vars.BLOKORIA_REGISTRY_URL;
    delete vars.BLOKORIA_REGISTRY_KEY;
@@ -103,5 +105,67 @@ export async function testCycle(dir,source,passphrase,independent){
  await tick('check',overrides,'UNSAFE_DIRECTORY');
  await chmod(bad,0o700);
  console.log('PASS '+format+' alerts for missing, stale, future, corrupt, empty and wrong-source copies, successful retry kept prior file');
- return archive;
+ // Use the replica for all following restores, including after loss of the
+ // primary. The local fixture never writes outside its private directories.
+ const replica=await mkdtemp(join(dir,'replica-'));
+ const config={BLOKORIA_REPLICA_DIR:replica};
+ const copy=join(replica,name);
+ await tick('replicate',config,'STORAGE');
+ await mark(replica,randomUUID());
+ await tick('replicate',config,'WRONG_VOLUME');
+ await mark(replica,origin);
+ await tick('replicate',config,'SAME_FILESYSTEM');
+ assert.deepEqual(await readdir(replica),['.blokoria-origin']);
+ let shm;
+ try{
+  try{shm=await mkdtemp('/dev/shm/blokoria-ci-')}
+  catch(error){
+   if(process.env.GITHUB_ACTIONS==='true'||!['EACCES','EROFS','ENOENT'].includes(error.code))throw error;
+  }
+  if(shm){
+   await mark(shm,origin);
+   const sourceFile=join(shm,name);
+   const options={...config,BLOKORIA_BACKUP_DIR:shm};
+   await writeFile(sourceFile,original.subarray(0,10),{mode:0o600});
+   await tick('replicate',options,'UNREADABLE_ARCHIVE');
+   assert.deepEqual(await readdir(replica),['.blokoria-origin']);
+   await writeFile(sourceFile,original);
+   await chmod(replica,0o755);
+   await tick('replicate',options,'UNSAFE_DIRECTORY');
+   await chmod(replica,0o700);
+   await symlink(archive,copy);
+   await tick('replicate',options,'REPLICA_FAILED');
+   await unlink(copy);
+   await writeFile(copy,original.subarray(0,100),{mode:0o600});
+   await tick('replicate',options,'REPLICA_FAILED');
+   assert.equal((await stat(copy)).size,100);
+   await unlink(copy);
+   const runs=await Promise.all([tick('replicate',options),tick('replicate',options)]);
+   assert.deepEqual(runs.map(r=>r.result).sort(),['existing','replicated']);
+   assert.equal((await tick('replicate',options)).result,'existing');
+   console.log('PASS '+format+' cross-filesystem replica CLI, isolation, damaged input, collision and concurrent publish');
+  }else{
+   // Sandboxes without writable tmpfs can still exercise atomic publication.
+   // There is deliberately no same-device override in the production CLI.
+   const publish=()=>publishReplica(vault,replica,name,path=>{
+    assert.equal(readArchive(path,passphrase,{privateFile:true}).exportedAt,verified.snapshot);
+   });
+   await symlink(archive,copy);
+   await assert.rejects(publish());
+   await unlink(copy);
+   await writeFile(copy,original.subarray(0,100),{mode:0o600});
+   await assert.rejects(publish());
+   assert.equal((await stat(copy)).size,100);
+   await unlink(copy);
+   assert.deepEqual((await Promise.all([publish(),publish()])).sort(),['existing','replicated']);
+   assert.equal(await publish(),'existing');
+   console.log('PASS '+format+' replica publication and collisions locally; separate mount CLI requires writable tmpfs in CI');
+  }
+ }finally{if(shm)await rm(shm,{recursive:true,force:true})}
+ assert.deepEqual((await readdir(replica)).sort(),['.blokoria-origin',name]);
+ assert.equal((await stat(copy)).mode&0o777,0o600);
+ assert.deepEqual(await readFile(copy),original);
+ await unlink(archive);
+ assert.equal((await tick('check',{BLOKORIA_BACKUP_DIR:replica})).snapshot,verified.snapshot);
+ return copy;
 }

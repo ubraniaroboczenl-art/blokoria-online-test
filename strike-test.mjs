@@ -47,7 +47,7 @@ console.log('PASS private server decisions, old client, cooldown, obstacle, aim,
 
 // Replay delayed and lost replies against the actual inline HUD with a manual clock.
 const html=readFileSync('index.html','utf8');
-const code=html.slice(html.indexOf('let swingSerial='),html.indexOf('// Tap to frame'));
+const code=html.slice(html.indexOf('let swingSerial='),html.indexOf('const guide={mode:'));
 const online={strikeFeedback:true,id:'a',energy:{left:10}};
 const sent=[],timers=new Map(),notes=[];
 let now=0,connected=true;

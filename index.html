@@ -62,6 +62,8 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .adventure-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:7px 10px;background:#d7f0ff16;border:1px solid #d7f0ff24;border-radius:10px;font-size:12px}.adventure-row button{border:1px solid #ffdfa8a0;background:#bc8d4a36;border-radius:8px;padding:5px 8px;white-space:nowrap}.panel h3{margin:18px 0 7px;color:#ffe5a7;font-size:15px}.panel button:focus-visible{outline:2px solid #83f0d7;outline-offset:3px}@media(max-width:520px){#weather{display:none}.tool button{padding:7px 8px;font-size:11px}}
 .rescue-key{box-sizing:border-box;display:block;width:100%;margin:12px auto;padding:13px;border:1px solid #78acb3;background:#0a2335;border-radius:12px;color:#ffe1a3;font:700 18px/1.65 monospace;user-select:text;-webkit-user-select:text}
 #rescueSecret{max-width:27ch;white-space:normal;word-spacing:.2em}
+#shownDeviceCode{font-size:clamp(14px,4vw,18px);overflow-wrap:anywhere}
+#toggleSecret{margin-bottom:10px}
 #rescueStatus{color:#ffd39e}
 #recoverNow,#activateRescue{white-space:normal}
 #sharedProfile{padding:14px 15px;margin:12px auto;text-align:left;background:linear-gradient(125deg,#183f44,#142f3c);border:1px solid #78cfaf60;border-radius:16px;font-size:14px;font-variant-numeric:tabular-nums}
@@ -1142,7 +1144,7 @@ function combatTarget(m){
  const label=online.energy?.left<5?'Bez monet i XP':current?swingLabels.get(lastSwing.outcome):mine?'Twój udział ✓':'Użyj ATAK';
  return (creatureNames[m.kind]||'Potwór')+' · '+m.hp+'/'+m.maxHp+' ♥ · '+label+(fighters.length>1?' · 👥 '+fighters.length:'');
 }
-// Tap to frame once or hold to follow one monster. Combat requires a separate input.
+// A short lock bridges the gap from tapping the compass to tapping attack. Combat requires a separate input.
 const guide={mode:'auto',path:null,next:0};
 const compass=$('#huntCompass'),needle=$('#compassNeedle'),goal=$('#compassGoal'),hint=$('#compassHint');
 function setGuide(mode){
@@ -1163,14 +1165,15 @@ function guideMenu(){
  button.textContent=guide.mode==='on'?'Wyłącz':'Prowadź';
  button.setAttribute('aria-pressed',String(guide.mode==='on'));
  $('#compassInfo').textContent=guide.mode==='auto'?'W lesie włączy się sam.':
-  guide.mode==='on'?'Idź za złotą strzałką. Dotknij, żeby namierzyć. Przytrzymaj, żeby śledzić potwora. Drugim palcem wybierz ATAK.':'Wyłączony w tym pokoju.';
+  guide.mode==='on'?'Idź za złotą strzałką. Dotknij, żeby śledzić przez chwilę. Przytrzymaj, żeby śledzić dłużej. Drugim palcem wybierz ATAK.':'Wyłączony w tym pokoju.';
 }
 const walkingZone=p=>!isArena(p.x,p.z);
 const guideRules={canEnter:walkingZone,canFight:p=>walkingZone(p)&&!inSafeCamp(p.x,p.z)};
-let pressedMob=null,focusPress=null;
+let pressedMob=null,focusPress=null,tapLock=null;
+let shownMob=null,touchedMob=null;
 const holdDelay=280;
 function cancelFocus(){
- pressedMob=null;focusPress=null;
+ pressedMob=null;focusPress=null;tapLock=null;
  compass.classList.remove('tracking');
 }
 function focusMonster(id){
@@ -1186,7 +1189,16 @@ function focusMonster(id){
  player.pitch=clamp(Math.atan2(surface(mob.x,mob.z)+height-player.y,d),-1.34,1.34);
  return true;
 }
+function frameForStrike(id){
+ if(!focusMonster(id))return;
+ guide.next=0;
+ tapLock={id,until:performance.now()+1150,landscape:innerWidth>innerHeight};
+}
 function updateFocus(now){
+ if(tapLock){
+  if(now>=tapLock.until||tapLock.landscape!==(innerWidth>innerHeight)||!focusMonster(tapLock.id))cancelFocus();
+  return;
+ }
  if(!focusPress)return;
  // A frame with the new viewport can arrive before the media-query event.
  if(focusPress.landscape!==(innerWidth>innerHeight)){cancelFocus();return}
@@ -1199,7 +1211,7 @@ function updateFocus(now){
 }
 compass.onpointerdown=e=>{
  if(focusPress||e.button!==0||guide.aimId==null||lookPointer)return;
- pressedMob=guide.aimId;
+ tapLock=null;pressedMob=guide.aimId;
  focusPress={pointer:e.pointerId,start:performance.now(),tracking:false,landscape:innerWidth>innerHeight};
  compass.setPointerCapture(e.pointerId);
 };
@@ -1214,7 +1226,7 @@ compass.onpointerup=e=>{
  const tap=!focusPress.tracking&&focusPress.landscape===(innerWidth>innerHeight);
  const id=pressedMob;
  cancelFocus();
- if(tap&&focusMonster(id))guide.next=0;
+ if(tap)frameForStrike(id);
 };
 compass.onpointercancel=compass.onlostpointercapture=e=>{
  if(e.pointerId===focusPress?.pointer)cancelFocus();
@@ -1224,7 +1236,7 @@ compass.onclick=event=>{
  if(event.detail)return; // Only keyboard or assistive activation needs a click.
  const id=guide.aimId;
  cancelFocus();
- if(focusMonster(id))guide.next=0;
+ frameForStrike(id);
 };
 function drawGuide(enemy,blocked){
  if(guide.mode!=='on')return;
@@ -1247,7 +1259,7 @@ function drawGuide(enemy,blocked){
  const canAim=!!(mob&&!blocked&&!inSafeCamp()&&mob.hp>0&&
   (enemy||path?.ready&&visibleEnemy(mob)));
  guide.aimId=canAim?mob.id:null;
- if(focusPress&&guide.aimId!==pressedMob)cancelFocus();
+ if((focusPress&&guide.aimId!==pressedMob)||(tapLock&&guide.aimId!==tapLock.id))cancelFocus();
  if(compass.disabled===canAim){
   compass.disabled=!canAim;
   compass.setAttribute('aria-label',canAim?'Namierz potwora bez ataku. Przytrzymaj, żeby śledzić.':'Kompas wyprawy');
@@ -1265,7 +1277,7 @@ function drawGuide(enemy,blocked){
  needle.setAttribute('transform','rotate('+degrees+' 24 24)');
  putText(goal,(creatureNames[mob.kind]||'Potwór')+' · '+Math.max(1,Math.round(distance))+' m');
  const turn=Math.abs(degrees)>158?'Odwróć się':degrees>12?'Obróć w prawo':degrees< -12?'Obróć w lewo':'Idź prosto';
- putText(hint,focusPress?.tracking?'◎ Śledzenie':canAim?'🎯 Namierz':blocked?'Omiń gracza':distance<.15?'Cofnij się':turn);
+ putText(hint,focusPress?.tracking?'◎ Śledzenie':tapLock?'◎ Namierzono':canAim?'🎯 Namierz':blocked?'Omiń gracza':distance<.15?'Cofnij się':turn);
 }
 const missionSteps=[['mined','⛏️','Wydobądźcie surowce'],['placed','🧱','Postawcie bloki'],['defeated','⚔️','Pokonajcie potwora']];
 function missionBanner(){
@@ -1653,7 +1665,7 @@ function dataGuide(){
  <section><h3>Postać online</h3>
  <p>Losowy identyfikator pozwala wrócić do postaci. Serwer LAB na Render zapisuje postępy, budowle, działki i powiązania urządzeń. Podczas gry przesyłasz też ruchy i działania postaci.</p>
  <p>Opcjonalny skrót do pokoju zapisuje na tym urządzeniu kod, pseudonim i znacznik zgodności postaci. W menu startowym wybierz „Zapomnij”, aby usunąć skrót.</p>
- <p>Gracze w pokoju widzą m.in. Twój pseudonim, postać i budowle. Pseudonim może zostać przy działce po wyjściu. Kod pokoju dawaj tylko zaufanym osobom.</p></section>
+ <p>Gracze w pokoju widzą m.in. Twój pseudonim, postać i budowle. Pseudonim może zostać przy działce po wyjściu. Kod pokoju dawaj tylko zaufanym osobom. Kod przeniesienia i klucz ratunkowy zachowaj wyłącznie dla siebie.</p></section>
  <section class="protect"><h3>Zanim wyczyścisz dane</h3>
  <p>W pokoju zapisz klucz ratunkowy i kod pokoju. Klucz zachowaj dla siebie. Po wyczyszczeniu danych możesz stracić dostęp do postaci.</p>
  <p>Wyczyszczenie urządzenia nie usuwa profilu z serwera. Aby usunąć profil, wejdź do swojego pokoju i wybierz w jego menu „Usuń postać online”.</p></section>
@@ -1894,7 +1906,7 @@ function onlineMenu(){
   <p id="nickAdvice">Inni zobaczą Twój pseudonim. Nie wpisuj nazwiska, adresu ani telefonu. Niedozwolone nazwy zastąpimy nazwą „Odkrywca”.</p>
   <details class="reward-rules"><summary>Zasady gry online</summary><p>${fairPlay}</p><p>Jeśli coś Cię zaniepokoi, wyjdź z pokoju i porozmawiaj z zaufaną osobą dorosłą. W menu pokoju możesz zgłosić gracza lub budowlę. Moderator może usunąć zgłoszone bloki lub ograniczyć działania na 24 godziny. Odwołanie znajdziesz w menu pokoju w sekcji „Bezpieczeństwo i zgłoszenia”.</p></details>
   <p>Tworząc pokój lub dołączając do niego, akceptujesz zasady gry online.</p>
-  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><label for="onlineCode" style="display:block;margin:12px 0 5px">Lub wpisz albo wklej kod pokoju</label><input id="onlineCode" placeholder="NP. ABC123" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="codeWarning" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><div id="codeWarning" role="alert" hidden></div><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
+  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><label for="onlineCode" style="display:block;margin:12px 0 5px">Lub wpisz albo wklej kod pokoju</label><input id="onlineCode" placeholder="NP. ABC123" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="codeWarning" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><div id="codeWarning" role="alert" hidden></div><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" type="password" aria-label="Kod przeniesienia" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
   pinControls();
@@ -1988,20 +2000,77 @@ function eraseReady(m){
   eraseTimer=setTimeout(eraseDisconnected,30000);
  };
 }
+// A reveal is local, temporary and scoped to one menu.
+let concealSecret=null;
+function disposeSecret(){
+ if(!concealSecret)return;
+ concealSecret();concealSecret=null;
+ panel.replaceChildren();
+}
+function guardSecret(value,kind){
+ const key=kind==='klucz';
+ const field=$(key?'#rescueSecret':'#shownDeviceCode'),toggle=$('#toggleSecret');
+ const action=$(key?'#activateRescue':'#copyDeviceCode');
+ let timer,visible=false;
+ function hide(){
+  clearTimeout(timer);
+  visible=false;
+  field.textContent='••••  ••••  ••••';
+  toggle.textContent='Pokaż '+kind;
+  toggle.setAttribute('aria-expanded','false');
+  if(!key)action.disabled=true;
+ }
+ concealSecret=hide;
+ action.disabled=true;
+ hide();
+ toggle.onclick=()=>{
+  if(visible)return hide();
+  if(document.hidden||checking||reconnect.locked||!online.active)return;
+  visible=true;
+  field.textContent=value;
+  toggle.setAttribute('aria-expanded','true');
+  toggle.textContent='Ukryj '+kind;
+  if(!action.dataset.sent)action.disabled=false;
+  timer=setTimeout(hide,30000);
+ };
+}
+function showDeviceCode(code){
+ if(!online.active||typeof code!=='string'||!/^[A-F0-9]{4}(?:-[A-F0-9]{4}){4}$/.test(code))return;
+ open(`<div class="tag">PRZENOSZENIE POSTACI</div><h2>Twój jednorazowy kod</h2>
+  <p>Na drugim urządzeniu otwórz <b>Graj online</b> i wpisz kod przed wejściem do pokoju. Najpierw opuść pokój na tym urządzeniu.</p>
+  <div id="shownDeviceCode" class="rescue-key"></div>
+  <button class="secondary" id="toggleSecret" aria-controls="shownDeviceCode"></button>
+  <button class="secondary" id="copyDeviceCode" disabled>Kopiuj kod</button>
+  <p class="note">Kod znika z ekranu po 30 sekundach. Działa raz przez maksymalnie 10 minut. Osoba z kodem może przejąć postać. Po wklejeniu usuń kod z historii schowka.</p>
+  <button id="deviceLinkBack" class="primary">Wróć do pokoju</button>`);
+ guardSecret(code,'kod');
+ $('#deviceLinkBack').onclick=onlineMenu;
+ const copy=$('#copyDeviceCode');
+ copy.onclick=async()=>{
+  if(copy.disabled||document.hidden)return;
+  try{
+   await navigator.clipboard.writeText(code);
+   if(copy.isConnected){concealSecret?.();toast('Kod skopiowany do schowka')}
+  }catch{if(copy.isConnected)toast('Przepisz kod na drugim urządzeniu')}
+ };
+}
 function showRescueKey(code){
- if(!online.active||!/^([A-F0-9]{4}-){7}[A-F0-9]{4}$/.test(code))return;
+ if(!online.active||typeof code!=='string'||!/^([A-F0-9]{4}-){7}[A-F0-9]{4}$/.test(code))return;
  open(`<div class="tag">OCHRONA POSTACI · POKÓJ ${online.code}</div>
   <h2>🔑 Klucz ratunkowy</h2>
   <p>Zapisz klucz poza tym urządzeniem, np. na kartce lub w menedżerze haseł. Zapisz też kod pokoju <b>${online.code}</b>.</p>
   <div id="rescueSecret" class="rescue-key"></div>
+  <button class="secondary" id="toggleSecret" aria-controls="rescueSecret"></button>
+  <p class="note">Klucz znika z ekranu po 30 sekundach. Możesz go odsłonić ponownie.</p>
   <p>Nikomu go nie pokazuj. Kto go użyje, przejmie postać we wszystkich pokojach i wyloguje pozostałe urządzenia.</p>
   <p>Potwierdź w ciągu 5 minut. Dopiero wtedy nowy klucz zastąpi poprzedni.</p>
   <button class="primary" id="activateRescue">Klucz zapisany · aktywuj</button>
   <button class="secondary" id="cancelRescue">Anuluj</button>`);
- $('#rescueSecret').textContent=code.replaceAll('-',' ');
+ guardSecret(code.replaceAll('-',' '),'klucz');
  $('#cancelRescue').onclick=onlineMenu;
  $('#activateRescue').onclick=()=>{
   if(emitOnline({type:'recovery_activate',code})){
+   concealSecret?.();$('#activateRescue').dataset.sent='1';
    $('#activateRescue').disabled=true;
    $('#cancelRescue').disabled=true;
    $('#activateRescue').textContent='Aktywowanie…';
@@ -2236,7 +2305,7 @@ window.addEventListener('offline',()=>{
 // Require a fresh reply from this room and socket, not an old queued update.
 let checkId=0,checking=null;
 function resetControls(){
- cancelFocus();
+ cancelFocus();touchedMob=shownMob=null;
  pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
  $('#joydot').style.transform='translate(0,0)';
 }
@@ -2261,6 +2330,7 @@ function verifyRoom(){
  if(!emitOnline({type:'session_check',id}))connectionLost();
 }
 function pausePage(){
+ concealSecret?.();
  clearBlockGuide();
  const waiting=$('#tripNext[data-seq]');
  if(waiting){clearTimeout(hintTimer);delete waiting.dataset.seq;waiting.disabled=false;$('#tripNote').textContent=''}
@@ -2542,13 +2612,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'recovery_key':showRescueKey(m.code);break;
   case 'recovery_active':rescueMessage('Klucz aktywny','Po utracie telefonu wybierz „Graj online” i „Odzyskaj postać”. Klucz pozostaje ważny do użycia lub zastąpienia.');break;
   case 'recovery_failed':rescueMessage('Nie udało się aktywować klucza','Odczekaj kilka sekund i utwórz klucz ponownie.');break;
-  case 'link_code':{
-   if(typeof m.code!=='string'||!/^[A-F0-9]{4}(?:-[A-F0-9]{4}){4}$/.test(m.code))break;
-   open(`<div class="tag">BLOKORIA 2.0 LAB • PRZENOSZENIE POSTACI</div><h2>🔗 Twój jednorazowy kod</h2><p>Na nowym telefonie lub komputerze otwórz <b>Graj online</b>, wpisz ten kod w części <b>Połącz urządzenie</b> i dopiero potem dołącz do dotychczasowego pokoju.</p><input id="shownDeviceCode" readonly value="${m.code}" style="width:100%;font-size:21px;padding:12px;text-align:center;background:#10293b;color:#fff;border-radius:10px"/><button class="secondary" id="copyDeviceCode" style="margin-top:12px">📋 Kopiuj kod</button><p class="note">Kod działa tylko raz i wygasa po 10 minutach. Kto otrzyma ten kod, może uzyskać dostęp do Twoich zapisów — nie pokazuj go innym. Przed wejściem do tego samego pokoju na nowym urządzeniu opuść pokój na starym.</p><button id="deviceLinkBack" class="primary">WRÓĆ DO POKOJU</button>`);
-   $('#deviceLinkBack').onclick=onlineMenu;
-   $('#copyDeviceCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(m.code).then(()=>toast('📋 Kod skopiowany')).catch(()=>{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')});else{$('#shownDeviceCode').select();toast('Zaznacz kod i skopiuj ręcznie')}};
-   break;
-  }
+  case 'link_code':showDeviceCode(m.code);break;
   case 'trial_pong':receiveTrialClock(m);break;
   case 'heart_state':{
    if(!online.active)break;
@@ -2759,7 +2823,7 @@ function attack(e){
   if(e?.roar)return useTrialShield(e.roar);
   if(!e||now<(online.nextSwing||0))return;
   online.nextSwing=now+650;online.focusYaw=player.yaw;online.focusUntil=now+1900;
-  sendPlayerOnline(true);sendSwing(e.id);return;
+  tapLock=null;sendPlayerOnline(true);sendSwing(e.id);return;
  }
  if(gameTime-attackTime<.5)return;attackTime=gameTime;if(!e){toast('Podejdź do strażnika i celuj w niego');return}e.hp-=sword;toast('⚔️ Trafienie! '+(e.hp>0?'Jeszcze '+e.hp+' życia.':'Strażnik pokonany!'));if(e.hp<=0){e.dead=true;stats.defeated++;coins+=14;inv[6]=(inv[6]||0)+1;earn(12);persist();toast('🏆 Strażnik pokonany! +14 monet i kryształ 💎')}updateUI()}
 function animateCreatures(dt){
@@ -2786,7 +2850,8 @@ function animateCreatures(dt){
   }
 }
 function drawCube(arr,x,y,z,w,h,d,col){const base=[x-w/2,y,z-d/2],size=[w,h,d];for(const face of FACES){const sh=face.shade*.87;for(let k of [0,1,2,0,2,3]){const v=face.c[k];arr.push(base[0]+v[0]*size[0],base[1]+v[1]*size[1],base[2]+v[2]*size[2],Math.min(1,col[0]*sh),Math.min(1,col[1]*sh),Math.min(1,col[2]*sh))}}}
-function drawPet(v,x,y,z,pet,ray){
+function drawPet(v,x,y,z,pet,ray,visible){
+ if(!visible(x,y+.35,z,.8))return;
  const start=v.length;
  const col=pet==='dragon'?[.28,.86,.81]:pet==='wolf'?[.65,.69,.76]:[.96,.62,.27];
  drawCube(v,x,y+.05,z,.35,.29,.45,col);
@@ -2796,7 +2861,7 @@ function drawPet(v,x,y,z,pet,ray){
  inspectMesh(ray,v,start,'pet',pet);
 }
 // Faceted, decorative crystals float above the terrain and never replace blocks.
-function drawHeartWorld(v,ray){
+function drawHeartWorld(v,ray,visible){
  const h=online.heart;
  if(!online.active||!h)return;
  const t=gameTime;
@@ -2818,6 +2883,7 @@ function drawHeartWorld(v,ray){
  function beacon(x,z,r){
   const start=v.length;
   const y=surface(x,z)+2.25*r+.68+.13*Math.sin(t*2);
+  if(!visible(x,y,z,3))return;
   if(h.unlocked)for(let i=0;i<22;i++){
    const a=i*2.39+t*.32;
    const glow=(i*.57+t*.23)%1;
@@ -2846,7 +2912,9 @@ function drawHeartWorld(v,ray){
   const r=.12+.036*i;
   if(Math.hypot(x-player.x,z-player.z)<.86)continue;
   const start=v.length;
-  shard(x,surface(x,z)+r*2+.69+.21*Math.sin(t*1.5+i),z,r,i+t*.32,i===3);
+  const y=surface(x,z)+r*2+.69+.21*Math.sin(t*1.5+i);
+  if(!visible(x,y,z,.7))continue;
+  shard(x,y,z,r,i+t*.32,i===3);
   inspectMesh(ray,v,start,'decoration',i===3?'✨ Złoty kryształ':'💎 Kryształ Doliny');
  }
 }
@@ -3006,12 +3074,45 @@ function drawForestGoblin(v,e){
  solid(0,.741,.181,.076,.12,.052,gold);
  solid(0,.75,.22,.038,.071,.021,ice);
 }
-function dynamicGeometry(ray,light){const v=[];drawHeartWorld(v,ray);for(const e of (online.active?adventure.monsters:enemies)){const start=v.length;if(e.kind==='mane'){drawCrystalLion(v,e);inspectMesh(ray,v,start,'mob',e);continue}if(e.dead||e.hp<=0)continue;if(e.kind==='goblin'){drawForestGoblin(v,e);inspectMesh(ray,v,start,'mob',e);continue}let y=surface(e.x,e.z);let bob=Math.sin(gameTime*3+(e.phase||0))*.08;drawCube(v,e.x,y+bob,e.z,e.kind==='boss'?1.2:.65,e.kind==='boss'?1.4:.58,e.kind==='boss'?1.2:.65,e.kind==='boss'?[.79,.27,.54]:e.kind==='golem'?[.49,.53,.74]:[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);inspectMesh(ray,v,start,'mob',e)}
-for(const a of critters){const start=v.length;let x=a.x+Math.sin(gameTime*.19+a.phase)*1.3,z=a.z+Math.cos(gameTime*.19+a.phase)*1.3,y=surface(x,z);drawCube(v,x,y,z,.42,.3,.53,[.86,.82,.72]);drawCube(v,x-.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);drawCube(v,x+.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);inspectMesh(ray,v,start,'rabbit')}
+// Conservative bounding spheres include equipment and full animation range.
+// Keep all intersecting models, even if their centre is outside the frame.
+const sceneFov=Math.PI/2.65;
+function modelVisibility(ray,draw){
+ if(!draw)return (x,y,z,r)=>{
+  // Taps need only the finite centre ray. Its end moves closer after a hit.
+  const dx=x-player.x,dy=y-player.y,dz=z-player.z;
+  const t=clamp(dx*ray.x+dy*ray.y+dz*ray.z,0,ray.t);
+  return (dx-t*ray.x)**2+(dy-t*ray.y)**2+(dz-t*ray.z)**2<=r*r;
+ };
+ const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+ const sp=Math.sin(player.pitch),cp=Math.cos(player.pitch);
+ const slopeY=Math.tan(sceneFov/2),slopeX=slopeY*innerWidth/Math.max(1,innerHeight);
+ const marginX=Math.hypot(1,slopeX),marginY=Math.hypot(1,slopeY);
+ return (x,y,z,r)=>{
+  const dx=x-player.x,dy=y-player.y,dz=z-player.z;
+  const depth=dx*ray.x+dy*ray.y+dz*ray.z;
+  if(depth < -r)return false;
+  const side=dx*cy+dz*sy,up=dy*cp-(dx*sy-dz*cy)*sp;
+  return Math.abs(side)<=depth*slopeX+r*marginX && Math.abs(up)<=depth*slopeY+r*marginY;
+ };
+}
+function dynamicGeometry(ray,light){
+ const v=[],visible=modelVisibility(ray,!!light);
+ drawHeartWorld(v,ray,visible);
+ for(const e of (online.active?adventure.monsters:enemies)){
+  if(e.kind!=='mane'&&(e.dead||e.hp<=0))continue;
+  const y=surface(e.x,e.z),start=v.length;
+  if(!visible(e.x,y+1,e.z,e.kind==='mane'?2.2:1.6))continue;
+  if(e.kind==='mane'){drawCrystalLion(v,e);inspectMesh(ray,v,start,'mob',e);continue}
+  if(e.kind==='goblin'){drawForestGoblin(v,e);inspectMesh(ray,v,start,'mob',e);continue}
+  let bob=Math.sin(gameTime*3+(e.phase||0))*.08;drawCube(v,e.x,y+bob,e.z,e.kind==='boss'?1.2:.65,e.kind==='boss'?1.4:.58,e.kind==='boss'?1.2:.65,e.kind==='boss'?[.79,.27,.54]:e.kind==='golem'?[.49,.53,.74]:[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);inspectMesh(ray,v,start,'mob',e)}
+for(const a of critters){const start=v.length;let x=a.x+Math.sin(gameTime*.19+a.phase)*1.3,z=a.z+Math.cos(gameTime*.19+a.phase)*1.3,y=surface(x,z);if(!visible(x,y+.3,z,.6))continue;drawCube(v,x,y,z,.42,.3,.53,[.86,.82,.72]);drawCube(v,x-.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);drawCube(v,x+.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);inspectMesh(ray,v,start,'rabbit')}
 for(const peer of online.peers.values()){
  const p=visiblePeer(peer,online.renderAt);
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z))continue;
  const start=v.length,y=p.y-1.62;
+ // Include the pet standing to the side, even when the player is off screen.
+ if(!visible(p.x,y+.8,p.z,2.1))continue;
  drawCube(v,p.x,y+.28,p.z,.55,.72,.42,p.team==='red'?[.92,.31,.34]:p.team==='blue'?[.21,.52,.94]:[.66,.47,.86]);
  drawCube(v,p.x,y+.99,p.z,.47,.46,.45,[.98,.83,.57]);
  drawCube(v,p.x-.15,y+1.22,p.z-.235,.07,.07,.02,[.11,.16,.28]);
@@ -3057,12 +3158,12 @@ for(const peer of online.peers.values()){
   drawCube(v,x,y+1.39,z,.06,.10,.045,[.91,1,1]);
  }
  inspectMesh(ray,v,start,'peer',peer);
- if(p.pet&&p.pet!=='none')drawPet(v,p.x+.84,y,p.z+.35,p.pet,ray);
+ if(p.pet&&p.pet!=='none')drawPet(v,p.x+.84,y,p.z+.35,p.pet,ray,visible);
 }
-if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet,ray)}
+if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet,ray,visible)}
 // Visuals are appended only after model hit testing is complete.
 if(light)blockFx.draw(v,light,online.renderAt);
-return new Float32Array(v)}
+return light?new Float32Array(v):null}
 function drawEntities(dat){if(!dat.length)return;gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer);gl.bufferData(gl.ARRAY_BUFFER,dat,gl.DYNAMIC_DRAW);attach(entityBuffer);gl.drawArrays(gl.TRIANGLES,0,dat.length/6)}
 
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -3252,8 +3353,8 @@ function copyMenu(){
   if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
  };
 }
-function open(html){clearBlockGuide();blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
-function close(mode){$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
+function open(html){disposeSecret();clearBlockGuide();blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
+function close(mode){disposeSecret();$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
 // from one bounded local step. No access to the actual world's block array.
@@ -4055,7 +4156,7 @@ function renderTrip(){
    <small>${lack.length?lack.map(([n])=>n==='Drewno'?'Szukaj pni drzew.':n==='Kamień'?'Kamień znajdziesz pod ziemią.':'Wykonuj zadania, żeby zdobyć monety.').join(' '):'Koszt zostanie pobrany dopiero po potwierdzeniu.'}</small>`;
   action='forge';button='Otwórz warsztat';
  }else if(stage===2){
-  detail=`<p>Wyjdź z obozu i podejdź do potwora. Dotknij <b>Namierz</b> lub przytrzymaj, żeby śledzić cel. Cios zadajesz przyciskiem <b>ATAK</b>. Aby wrócić, dotknij kodu pokoju i wybierz „Wróć do obozu”.</p>`;
+  detail=`<p>Wyjdź z obozu i podejdź do potwora. Dotknij <b>Namierz</b>, żeby krótko śledzić cel. Przytrzymaj, żeby śledzić dłużej. Cios zadajesz przyciskiem <b>ATAK</b>. Aby wrócić, dotknij kodu pokoju i wybierz „Wróć do obozu”.</p>`;
   if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Masz za mało energii na nagrodę za walkę. Nadal możesz pokonać potwora.':'Nagroda za zwycięstwo zużywa '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
   if(huntOpen()&&!isArena()){action='hunt';button='Włącz kompas do potwora'}
   else{action='map';button='Zobacz mapę'}
@@ -4213,6 +4314,7 @@ function showAim(a){
  tag.classList.toggle('credited',online.active&&!!a.enemy?.fighters?.includes(online.id));
  tag.classList.toggle('heart-focus',a.mode==='heart');
  if(tag.textContent!==a.label)tag.textContent=a.label;
+ shownMob=online.active&&a.mode==='attack'?a.enemy?.id:null;
  if(a.mode!==lastActionDisplay){
   const btn=$('#mine');
   const [icon,name]={heart:['💎','SERCE'],guard:['🛡️','TARCZA'],ally:['🛡️','DRUŻYNA'],attack:['⚔️','ATAK'],aim:['🎯','CELUJ'],info:['ⓘ','OPIS'],chest:['🎁','OTWÓRZ'],mine:['⛏️','KOP']}[a.mode];
@@ -4224,10 +4326,21 @@ function showAim(a){
  }
  if(a.h){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(a.h),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}
 }
-function mine(){
+function mine(expectedMob=null){
  if(!running)return;
  clearBlockGuide();
+ // Recheck the latest snapshot at input time, including between slow frames.
+ if(tapLock){
+  const id=tapLock.id;
+  updateFocus(performance.now());
+  if(!tapLock)return toast('Namierz potwora ponownie');
+  if(expectedMob!=null&&expectedMob!==id)return toast('Namierz potwora ponownie');
+  expectedMob=id;
+ }
  const a=inspectWorld(false);
+ if(expectedMob!=null&&a.enemy?.id!==expectedMob){
+  cancelFocus();return toast('Cel poza zasięgiem · namierz ponownie');
+ }
  if(a.mode==='heart')return heartMenu();
  if(a.foe){sendPlayerOnline(true);emitOnline({type:'adv_pvp_attack',id:a.foe.id});return}
  if(a.enemy)return attack(a.enemy);
@@ -4558,7 +4671,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.42';
+const labVersion='2.0-lab.48';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -4868,7 +4981,7 @@ function updatePeerLabels(vp){
   el.hidden=!found;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);drawTerrain(buffer,solidFaces);
+function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(sceneFov,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);drawTerrain(buffer,solidFaces);
  const scene={};
  const aim=inspectWorld(scene);
  drawFoliage(aim);
@@ -4941,13 +5054,14 @@ canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!docu
 const actionKey=$('#mine');
 let heldStrike=null;
 actionKey.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='touch'||e.isPrimary){heldStrike=null;return}
+ if(e.pointerType!=='touch'||e.isPrimary){heldStrike=null;touchedMob=shownMob;return}
  if(!focusPress?.tracking)return;
  e.preventDefault();
  actionKey.setPointerCapture(e.pointerId);
  heldStrike={pointer:e.pointerId,id:pressedMob,press:focusPress};
 });
 actionKey.addEventListener('pointercancel',e=>{
+ touchedMob=null;
  if(e.pointerId===heldStrike?.pointer)heldStrike=null;
 });
 actionKey.addEventListener('pointerup',e=>{
@@ -4959,12 +5073,15 @@ actionKey.addEventListener('pointerup',e=>{
     document.hidden||reconnect.locked||!huntOpen()||inSafeCamp()||isArena())return;
  const box=actionKey.getBoundingClientRect();
  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)return;
+ if(!focusMonster(id)){cancelFocus();return}
  const aim=inspectWorld(false);
  if(aim.mode==='attack'&&aim.enemy?.id===id)attack(aim.enemy);
 });
 actionKey.onclick=e=>{
+ const expected=e.detail?touchedMob:shownMob;
+ touchedMob=null;
  if(heldStrike&&e.detail){heldStrike=null;return}
- mine();
+ mine(expected);
 };
 $('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;

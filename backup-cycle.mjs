@@ -6,6 +6,8 @@ import {isAbsolute,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {link,lstat,open,readFile,readdir,realpath,unlink} from 'node:fs/promises';
 import {readArchive} from './backup-archive.mjs';
+import {constants as fs} from 'node:fs';
+import {publishReplica} from './backup-replica.mjs';
 
 const hour=3600000;
 const daily=/^blokoria-(\d{4}-\d{2}-\d{2})\.enc$/;
@@ -23,7 +25,10 @@ async function volume(){
  const stat=await lstat(directory);
  if(!stat.isDirectory()||stat.mode&0o077||await realpath(directory)!==directory)fail('UNSAFE_DIRECTORY');
  // A missing mount must not redirect backups onto the worker's local disk.
- const marker=join(directory,'.blokoria-origin');
+ await markerCheck(directory);
+}
+async function markerCheck(path){
+ const marker=join(path,'.blokoria-origin');
  const info=await lstat(marker);
  if(!info.isFile()||info.size>64||(await readFile(marker,'utf8')).trim()!==origin)fail('WRONG_VOLUME');
 }
@@ -37,10 +42,10 @@ function inspect(path){
  if(!data.rooms.length||!data.players.length)fail('EMPTY_SNAPSHOT');
  return {time,iso:data.exportedAt};
 }
-async function check(){
- const last=(await readdir(directory)).filter(n=>daily.test(n)).sort().at(-1);
+async function check(path=directory){
+ const last=(await readdir(path)).filter(n=>daily.test(n)).sort().at(-1);
  if(!last)fail('MISSING');
- const {time,iso}=inspect(join(directory,last));
+ const {time,iso}=inspect(join(path,last));
  if(last!==filename(iso))fail('DATE_MISMATCH');
  const now=Date.now();
  if(now-time>26*hour||last<filename(new Date(now-2*hour).toISOString()))fail('STALE');
@@ -80,12 +85,51 @@ async function run(){
  }
 }
 
+// Pin both mounts for the entire copy, including the directory fsync.
+// Linux /proc/self/fd keeps a lazy unmount from redirecting writes.
+async function replicate(){
+ const target=process.env.BLOKORIA_REPLICA_DIR;
+ if(!target||!isAbsolute(target)||process.env.BLOKORIA_BACKUP_DATABASE_URL||
+    process.env.BLOKORIA_CURRENT_DATABASE_URL||process.env.BLOKORIA_REGISTRY_URL)fail('CONFIG');
+ const flags=fs.O_RDONLY|fs.O_DIRECTORY|fs.O_NOFOLLOW;
+ const handles=[];
+ async function pin(path){
+  if(await realpath(path)!==path)fail('UNSAFE_DIRECTORY');
+  const handle=await open(path,flags);
+  handles.push(handle);
+  const meta=await handle.stat(),root='/proc/self/fd/'+handle.fd;
+  if(meta.mode&0o077||await realpath(root)!==path)fail('UNSAFE_DIRECTORY');
+  await markerCheck(root);
+  return {root,dev:meta.dev};
+ }
+ try{
+  const source=await pin(directory),dest=await pin(target);
+  if(source.dev===dest.dev)fail('SAME_FILESYSTEM');
+  const snapshot=await check(source.root);
+  const name=filename(snapshot.snapshot);
+  let result;
+  try{
+   result=await publishReplica(source.root,dest.root,name,path=>{
+    if(inspect(path).iso!==snapshot.snapshot)fail('DATE_MISMATCH');
+   });
+  }catch(error){
+   if(error instanceof Alarm)throw error;
+   fail('REPLICA_FAILED');
+  }
+  const verified=await check(dest.root);
+  if(verified.snapshot!==snapshot.snapshot)fail('REPLICA_FAILED');
+  if(await realpath(source.root)!==directory||await realpath(dest.root)!==target)fail('WRONG_VOLUME');
+  return {result,...verified};
+ }finally{await Promise.all(handles.map(handle=>handle.close()))}
+}
+
 const action=process.argv[2];
 try{
- if(!['run','check'].includes(action))fail('CONFIG');
+ if(!['run','check','replicate'].includes(action))fail('CONFIG');
  await volume();
- const result=action==='run'?await run():'checked';
- console.log(JSON.stringify({status:'OK',result,...await check()}));
+ const report=action==='replicate'?await replicate():
+  {result:action==='run'?await run():'checked',...await check()};
+ console.log(JSON.stringify({status:'OK',...report}));
 }catch(error){
  // Avoid disclosing raw child output, database URLs, paths or identities.
  console.error(JSON.stringify({status:'ALERT',code:error instanceof Alarm?error.message:'STORAGE'}));

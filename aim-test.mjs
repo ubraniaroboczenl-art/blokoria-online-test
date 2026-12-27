@@ -59,7 +59,7 @@ for(let id=1; id<=10; id++){
 }
 console.log('PASS crosshair: line of sight, nearest mesh, world labels and mining reach');
 
-// A tap frames the indicated goblin once, without issuing a swing. Check
+// A tap frames the indicated goblin briefly, without issuing a swing. Check
 // the actual generated triangles from different directions and heights.
 const guide={mode:'on',aimId:'mob1',next:1},compass={hidden:false,setPointerCapture(){},classList:{add(){},remove(){}}};
 const finger={button:0,pointerId:5};
@@ -144,3 +144,30 @@ for(const [stop,restore] of [
  rejectTurn();
 }
 console.log('PASS held compass: delayed frame, moving monster, release, loss of sight, cancellation and no retarget');
+
+// A tap follows only the chosen monster, for at most 1150 ms.
+scene.cancelFocus();
+compass.onpointerdown(finger);
+compass.onpointerup(finger);
+goblin.x+=.6;
+scene.updateFocus(1200);
+assert.equal(player.yaw,Math.atan2(goblin.x-player.x,player.z-goblin.z));
+const lastAngle=player.yaw;
+goblin.x+=.5;
+scene.updateFocus(1250);
+assert.equal(player.yaw,lastAngle);
+for(const [stop,restore] of [
+ [()=>clear=false,()=>clear=true],
+ [()=>scene.cancelFocus(),()=>{}],
+ [()=>scene.innerWidth=920,()=>scene.innerWidth=390],
+ [()=>guide.aimId='mob3',()=>guide.aimId=goblin.id],
+ [()=>scene.document.hidden=true,()=>scene.document.hidden=false],
+ [()=>goblin.hp=0,()=>goblin.hp=3]
+]){
+ compass.onpointerdown(finger);
+ compass.onpointerup(finger);
+ stop();player.yaw=.11;scene.updateFocus(180);
+ restore();scene.updateFocus(320);
+ assert.equal(player.yaw,.11);
+}
+console.log('PASS short compass lock, expiry, camera override, stale target and interruption');

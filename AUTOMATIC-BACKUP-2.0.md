@@ -2,6 +2,8 @@
 
 **Stan wdrożenia.** Program i harmonogramy przygotowano dla osobnego komputera z Linuxem i systemd. Testy używają wyłącznie danych próbnych. Samo wdrożenie gry na Render nie instaluje zegarów, nie eksportuje danych graczy i nie wysyła powiadomień. Do uruchomienia potrzebne są trwały magazyn poza Render, zaufany komputer, bezpieczne połączenia i uzgodniony sposób powiadamiania.
 
+Opcjonalna [druga kopia na odrębnym nośniku](LAB-46.md) ma własną usługę i harmonogram. Przed jej uruchomieniem przygotuj oba magazyny.
+
 ## Jak działa cykl
 
 - Zegar eksportu wywołuje `node backup-cycle.mjs run` o każdej pełnej godzinie UTC. Pierwsze udane wywołanie danego dnia publikuje jeden plik `blokoria-RRRR-MM-DD.enc`. Późniejsze sprawdzają istniejący plik. Jeśli eksport się nie udał i pliku brak, nastąpi kolejna próba za godzinę. Po restarcie zegar nadrabia opuszczone wywołanie. Nie odtwarza brakujących historycznych stanów świata.
@@ -25,7 +27,7 @@ Nie ustawiaj zmiennych odtwarzania ani aktywacji. V4 wymaga wcześniej zainicjow
 
 ## Uruchomienie przez administratora
 
-Po próbie w izolacji zweryfikuj cztery [pliki systemd](ops/backup), umieść je w `/etc/systemd/system` i przeładuj konfigurację. Wykonaj pierwsze uruchomienia oraz sprawdź wyniki przed włączeniem zegarów.
+Po próbie w izolacji zweryfikuj cztery podstawowe [pliki systemd](ops/backup) dla usług `export` i `check`, umieść je w `/etc/systemd/system` i przeładuj konfigurację. Wykonaj pierwsze uruchomienia oraz sprawdź wyniki przed włączeniem zegarów.
 
 ```sh
 systemd-analyze verify /etc/systemd/system/blokoria-{export,check}.{service,timer}

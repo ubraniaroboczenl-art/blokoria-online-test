@@ -1,0 +1,10 @@
+[Unit]
+Description=BLOKORIA LAB replicate the daily snapshot after export
+
+[Timer]
+OnCalendar=*-*-* *:10:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

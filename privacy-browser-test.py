@@ -72,6 +72,53 @@ def check(origin, assets):
             mobile.set_viewport_size({'width': width, 'height': 760})
             assert mobile.locator('#panel').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         assert mobile.evaluate('!localStorage.blokoria_lab_guest_token_v1')
+        # Synthetic codes stay on this page. Simulate the timer and the
+        # background event without waiting or connecting to a real room.
+        context.set_offline(False)
+        secret=context.new_page()
+        fake="""window.secretScene=kind=>{
+          online.active=true;online.code='ABC123';
+          online.socket={readyState:1,send:packet=>window.sent=JSON.parse(packet)};
+          if(kind==='key')showRescueKey('ABCD-0123-4567-89AB-CDEF-0123-4567-89AB');
+          else showDeviceCode('ABCD-0123-4567-89AB-CDEF');
+        };
+        window.exitSecret=()=>open('<p>OK</p>');
+        """
+        client=Path('index.html').read_text().replace('let hadSave=recover();',fake+'let hadSave=recover();')
+        secret.route(origin+'/',lambda r:r.fulfill(body=client,content_type='text/html; charset=utf-8'))
+        secret.add_init_script("""window.requestAnimationFrame=()=>1;window.setInterval=()=>1;
+          const original=setTimeout;
+          window.setTimeout=(fn,ms,...a)=>ms===30000?(window.hideTimer=fn,1):original(fn,ms,...a);
+          Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}});
+        """)
+        secret.goto(origin)
+        secret.tap('#goOnline')
+        assert secret.get_attribute('#deviceLinkCode','type')=='password'
+        secret.set_viewport_size(dict(width=320,height=568))
+        for kind,action in [('key','#activateRescue'),('code','#copyDeviceCode')]:
+            secret.evaluate('k=>secretScene(k)',kind)
+            assert secret.is_disabled(action) and 'ABCD' not in secret.locator('#panel').inner_html()
+            secret.tap('#toggleSecret')
+            assert 'ABCD' in secret.inner_text('#panel') and secret.is_enabled(action)
+            assert secret.locator('#panel').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+            secret.evaluate('window.hideTimer()')
+            assert 'ABCD' not in secret.inner_text('#panel')
+            secret.tap('#toggleSecret')
+            secret.evaluate("window.dispatchEvent(new Event('pagehide'))")
+            assert 'ABCD' not in secret.inner_text('#panel')
+            secret.tap('#toggleSecret')
+            secret.tap(action)
+            assert 'ABCD' not in secret.inner_text('#panel')
+            if kind=='code':
+                assert secret.evaluate('window.copied')=='ABCD-0123-4567-89AB-CDEF'
+                assert secret.is_disabled(action)
+            else:
+                assert secret.evaluate('window.sent.type')=='recovery_activate'
+                assert secret.evaluate('window.sent.code')=='ABCD-0123-4567-89AB-CDEF-0123-4567-89AB'
+            secret.evaluate('exitSecret()')
+            assert secret.locator('#toggleSecret').count()==0
+            assert secret.evaluate("![localStorage,sessionStorage].some(s=>JSON.stringify(s).includes('0123-4567'))")
+        print('PASS synthetic transfer code, recovery key, timeout, backgrounding and activation')
         assert not errors and not sockets, (errors, sockets)
         print('PASS matching Android notice offline, no identifier or socket, mobile widths')
         browser.close()
