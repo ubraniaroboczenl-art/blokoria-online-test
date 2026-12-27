@@ -74,10 +74,17 @@ jobs:
           python -m pip install playwright==1.56.0
       - name: Capture local solo gameplay for listing review
         run: CHROMIUM="$(command -v google-chrome)" python -u play-lab/screenshots.py
+      - name: Validate store artwork, screenshots and listing lengths
+        run: python play-lab/verify.py
       - uses: actions/upload-artifact@v4
         with:
-          name: BLOKORIA-LAB-screenshots
-          path: play-shots/*.png
+          name: BLOKORIA-LAB-Play-review
+          path: |
+            play-shots/*.png
+            play-lab/*.png
+            play-lab/*.md
+            play-lab/listings/
+            prywatnosc.html
           retention-days: 14
           if-no-files-found: error
       - name: Privacy notice, offline Android content and deletion links
