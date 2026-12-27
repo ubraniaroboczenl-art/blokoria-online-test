@@ -46,12 +46,12 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/sound-bank.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-30';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-31';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -667,6 +667,8 @@ wss.on('connection',ws=>{
     send(ws,{type:'notice',message:'Dziś masz już skarb z tego miejsca. Skrzynia zostaje dla innych.'});
     return;
    }
+   const resource=chest?6:old===1?2:old;
+   const before=progress.inv[resource];
    ws.room.world[k]=id;
    let placementReward=false;
    if(id===0){
@@ -684,7 +686,8 @@ wss.on('connection',ws=>{
     if(firstUse&&!placementReward)send(ws,{type:'notice',message:'Blok postawiony. Dzisiejsza nagroda za to miejsce już odebrana.'});
    }
    roomStore.schedule(ws.room);
-   send(ws,{type:'block',x,y,z,id});
+   // Only the actor hears the confirmation. A capped inventory earns no pickup chime.
+   send(ws,{type:'block',x,y,z,id,own:true,collected:id===0&&progress.inv[resource]>before});
    broadcast(ws.room,{type:'block',x,y,z,id},ws);
    sendAction(ws,economy.state(ws.profile));
    if(minedReward&&!chest)mission.record(ws.room,'mined',[ws],sendAction);

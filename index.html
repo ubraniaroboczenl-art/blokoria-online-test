@@ -518,6 +518,45 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  #techPanel footer{padding-block:4px}
 }
 @media(max-height:255px){#techPanel footer{position:static}}
+#soundOpen{margin-top:10px;width:100%;padding:12px;color:#b8f0ed;border-color:#7fc9ca8c;background:#11384b}
+#panel:has(>#soundPanel){padding:0;max-width:412px;background:#102739;text-align:left;overflow-anchor:none}
+#soundPanel header{background:linear-gradient(112deg,#20534f,#183547);padding:16px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #70d7cf40}
+#soundPanel header small{font-weight:750;color:#9cf4db;letter-spacing:1.6px;font-size:11px}
+#soundPanel h2{margin:2px 0 0;font-size:22px}
+.soundBody{padding:15px 18px 0}
+#soundPanel label,#soundPanel h3{display:block;color:#e5f7ff;margin:0;font-size:15px;font-weight:700}
+#soundValue{float:right;color:#9cf4db;font-variant-numeric:tabular-nums}
+#soundLevel{display:block;margin:0;padding:0;width:100%;height:44px;accent-color:#88e8d1;touch-action:pan-y;cursor:pointer}
+#soundMute{width:100%;min-height:44px;color:#b5eee9;border-color:#569a9f}
+#soundMute[data-silent=true]{background:#8bebd5;color:#103444}
+#soundPanel p{color:#aed6de;font-size:13px;margin:6px 0 12px;min-height:20px;line-height:1.4}
+#soundPads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#soundPads button{background:linear-gradient(#1b4255,#173444);color:#e2fbfc;border:1px solid #477888;border-radius:13px;padding:10px 3px;font-size:14px;font-weight:650;min-height:60px}
+#soundPads span{font-size:23px;display:block;margin-bottom:4px}
+#soundPads button:active{background:#1b585a;border-color:#96ebd5}
+#soundPads button:disabled{opacity:.5}
+#soundPanel footer{display:flex;gap:9px;padding:12px 18px;background:#112838;border-top:1px solid #80babe35}
+#soundPanel footer button{margin:0;padding:10px;min-height:44px}
+#soundDone{flex:1}
+@media(max-width:360px),(max-height:430px){
+ #soundPanel header,#soundPanel footer{padding:8px 12px}
+ #soundPanel h2{font-size:18px}
+ .soundBody{padding:10px 12px 0}
+ #soundPads button{font-size:13px;padding:5px 2px}
+ #soundPanel p{margin:4px 0 8px}
+}
+@media(orientation:landscape) and (min-width:540px) and (max-height:520px){
+ #panel:has(>#soundPanel){width:min(720px,100%);max-width:720px}
+ .soundBody{display:grid;grid-template-columns:.94fr 1.06fr;gap:14px;padding-block:6px}
+ #soundPanel header,#soundPanel footer{padding-block:5px}
+ #soundPanel header svg{width:24px;height:24px}
+ #soundPanel header small{display:none}
+ #soundPanel h2{margin:0}
+ #soundPads{margin:4px 0;gap:5px}
+ #soundPads button{min-height:46px}
+ #soundPads span{font-size:15px;margin-bottom:0}
+ #soundPanel p{margin:4px 0 0}
+}
 #screenOptions{margin-top:10px;width:100%;padding:12px;border:1px solid #7fc9ca8c;background:#11384b;color:#b8f0ed}
 #panel:has(>#screenPanel){padding:0;max-width:422px;background:#102739;text-align:left;overflow-anchor:none}
 #screenPanel header{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(112deg,#20534f,#183547);border-bottom:1px solid #70d7cf40}
@@ -821,6 +860,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
   <div class="panel" id="panel"></div>
 </div>
 <script src="./combat-geometry.js"></script>
+<script src="./sound-bank.js"></script>
 <script>
 'use strict';
 (() => {
@@ -1202,6 +1242,7 @@ function heartScene(){
 }
 function heartMenu(){
  if(!online.active||!online.heart)return;
+ effects.play('heart');
  probeTrial();
  open(`<section id="heartCard"><header><small>WYPRAWA · 02</small><h2>Serce BLOKORII</h2>${heartScene()}</header>
  <div id="heartContent"><div id="heartStats"><span id="heartLight"></span><span id="heartShield"></span></div>
@@ -2059,6 +2100,7 @@ function verifyRoom(){
  if(!emitOnline({type:'session_check',id}))connectionLost();
 }
 function pausePage(){
+ effects.pause();
  trackJourney(false,true);journeyPaused=true;
  resetControls();
  finishCheck();
@@ -2066,6 +2108,7 @@ function pausePage(){
 }
 function resumePage(){
  if(document.hidden)return;
+ effects.resume();
  journeyPaused=false;
  if(reconnect.locked){
   if(reconnect.tries<10)tryReturn();
@@ -2456,7 +2499,13 @@ function startRoomSocket(mode,nick,code,resuming){
    if(!overlay.hidden&&$('#safeConfirm')?.dataset.person===m.id&&$('#safeSend')?.textContent!=='Zapisywanie…')safetyMenu('Gracz jest niedostępny.');
    toast('Gracz jest niedostępny.');
   }break;
-  case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){put(m.x,m.y,m.z,m.id)}break;
+  case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){
+   put(m.x,m.y,m.z,m.id);
+   if(m.own===true){
+    if(m.id)effects.play('build');
+    else effects.mined(m.collected===true);
+   }
+  }break;
   case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
   case 'error':
    if(entry?.mode==='join')entry.issue=m.issue;
@@ -3198,6 +3247,12 @@ function sparkPlay(){
  <button id="sparkSkip">${done?'Powtórz':'Pomiń i graj solo'}</button></div></div></section>`);
  function advance(next=n+1){
   if(!localOnly()||overlay.hidden||sparkStep!==n)return;
+  if(next>n){
+   if(n<2)effects.mined(true);
+   else if(building)effects.play('build');
+   else if(next===SPARK_END)effects.play('heart');
+   else if(n===3||match)effects.play('gain');
+  }
   sparkStep=next;
   try{localStorage.setItem(SPARK_KEY,String(next));sparkSaved=true}catch{sparkSaved=false}
   sparkPlay();
@@ -3362,11 +3417,12 @@ function renderJourney(){
  if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
 }
 
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  roomShortcut();
  $('#screenOptions').onclick=screenOptions;
+ $('#soundOpen').onclick=effects.settings;
  $('#techOpen').onclick=()=>techPanel();
  if($('#openTrip'))$('#openTrip').onclick=tripPanel;
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
@@ -3814,7 +3870,7 @@ function raycast(distance=6){
  return null;
 }
 function nearbyTreasure(){let best=null,dMin=2.9,fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw);for(const [x,z] of TREASURE_SPOTS){let y=surface(x,z)-1;if(at(x,y,z)!==10)continue;if(online.active&&!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))continue;let dx=x+.5-player.x,dz=z+.5-player.z,d=Math.hypot(dx,dz);if(d>=dMin||d<.01)continue;if((dx*fX+dz*fZ)/d>.25){best={x,y,z};dMin=d}}return best}
-function openTreasureBlock(x,y,z){if(online.active){sendBlockOnline(x,y,z,0);return}let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;checkQuest();persist();toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
+function openTreasureBlock(x,y,z){if(online.active){sendBlockOnline(x,y,z,0);return}let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;effects.play('gain');checkQuest();persist();toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
 // The depth limit comes from the same world ray as mining. Test the triangles
 // that were actually drawn, including animated shards, armour and pets.
 function sightRay(distance){
@@ -3904,8 +3960,8 @@ function mine(){
  if(a.mode==='aim')return;
  const h=a.h;
 
-if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
-function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
+if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;effects.mined(true);if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
+function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;effects.play('build');earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
 function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -3982,7 +4038,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.30';
+const labVersion='2.0-lab.31';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -3998,7 +4054,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 30</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 31</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -4067,6 +4123,127 @@ function techPanel(initial){
 }
 function refreshTech(){if(!overlay.hidden)$('#techPanel')?.redraw()}
 for(const event of ['resize','online','offline'])window.addEventListener(event,refreshTech);
+// Browser and Android WebView share one audio bus. Unlock only on a user gesture.
+const effects=(()=>{
+ const key='blokoria_effects_v1',voices=new Set(),buffers=new Map();
+ let volume=55,muted=false,context,bus,blocked=false;
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(Number.isInteger(saved?.volume)&&saved.volume>=0&&saved.volume<=100&&typeof saved.muted==='boolean'){
+   volume=saved.volume;muted=saved.muted;
+  }
+ }catch{}
+ function stop(){
+  for(const source of voices){try{source.stop()}catch{}}
+  voices.clear();
+ }
+ function pause(){
+  blocked=true;
+  stop();
+  if(context)context.suspend().catch(()=>{});
+ }
+ function active(){return !blocked&&!document.hidden&&!muted&&volume>0}
+ function unlock(){
+  if(!active()||!window.blokoriaSounds)return;
+  try{
+   if(!context){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    const ctx=new Audio(),output=ctx.createGain();
+    output.gain.value=volume/100;
+    output.connect(ctx.destination);
+    context=ctx;bus=output;
+   }
+   if(context.state!=='running')context.resume().catch(()=>{});
+  }catch{} // No sound device must never block a game action.
+ }
+ document.addEventListener('pointerup',unlock,true);
+ document.addEventListener('click',unlock,true);
+ document.addEventListener('keydown',unlock,true);
+ function sample(name){
+  if(!buffers.has(name)){
+   const raw=atob(window.blokoriaSounds[name]);
+   const buffer=context.createBuffer(1,raw.length/2,24000);
+   const out=buffer.getChannelData(0);
+   for(let i=0;i<out.length;i++){
+    const value=raw.charCodeAt(2*i)|(raw.charCodeAt(2*i+1)<<8);
+    out[i]=((value<<16)>>16)/32768;
+   }
+   buffers.set(name,buffer);
+  }
+  return buffers.get(name);
+ }
+ function play(name,delay=0){
+  if(!active()||!context||!window.blokoriaSounds?.[name])return false;
+  try{
+   const source=context.createBufferSource();
+   source.buffer=sample(name);
+   if(voices.size>=4){
+    const oldest=voices.values().next().value;
+    voices.delete(oldest);oldest.stop();
+   }
+   source.connect(bus);
+   source.onended=()=>{voices.delete(source);source.disconnect()};
+   source.start(context.currentTime+delay);
+   voices.add(source);
+   return true;
+  }catch{return false}
+ }
+ function mined(gained){
+  play('dig');
+  if(gained)play('gain',.13);
+ }
+ function settings(){
+  const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
+  open(`<section id="soundPanel" aria-labelledby="soundTitle">
+   <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
+   <div><small>BLOKORIA · LAB 31</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div class="soundBody"><div>
+   <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
+   <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
+   <button id="soundMute" class="secondary"></button>
+   <p id="soundSaved"></p></div>
+   <div><h3>Posłuchaj efektów</h3>
+   <div id="soundPads">${examples.map(([id,icon,label])=>'<button type="button" data-cue="'+id+'"><span aria-hidden="true">'+icon+'</span>'+label+'</button>').join('')}</div>
+   <p role="status" id="soundNote"></p></div></div>
+   <footer><button class="secondary" id="soundBack">Wstecz</button><button class="primary" id="soundDone">Wróć do gry</button></footer>
+  </section>`);
+  const slider=$('#soundLevel'),mute=$('#soundMute'),note=$('#soundNote');
+  const pads=panel.querySelectorAll('[data-cue]');
+  function refresh(){
+   const silent=muted||!volume;
+   slider.value=volume;
+   $('#soundValue').textContent=volume+'%';
+   mute.textContent=silent?'Włącz dźwięk':'Wycisz';
+   mute.dataset.silent=String(silent);
+   for(const pad of pads)pad.disabled=silent;
+   note.textContent=silent?'Dźwięk jest wyciszony.':'Dotknij kafelka, aby usłyszeć efekt.';
+  }
+  function change(){
+   if(muted||!volume)stop();
+   if(bus)bus.gain.setTargetAtTime(muted?0:volume/100,context.currentTime,.008);
+   try{
+    localStorage.setItem(key,JSON.stringify({volume,muted}));
+    $('#soundSaved').textContent='Zapamiętano na tym urządzeniu.';
+   }catch{$('#soundSaved').textContent='Ustawienie działa do zamknięcia gry.'}
+   refresh();
+  }
+  slider.oninput=()=>{volume=Number(slider.value);muted=false;change()};
+  mute.onclick=()=>{
+   if(!volume){volume=55;muted=false}else muted=!muted;
+   change();
+  };
+  for(const pad of pads)pad.onclick=()=>{
+   stop();
+   note.textContent=play(pad.dataset.cue)?'Odsłuch · '+pad.lastChild.textContent:'Dźwięk jest niedostępny w tym widoku.';
+  };
+  $('#soundBack').onclick=()=>{stop();menu(false)};
+  $('#soundDone').onclick=()=>{stop();close()};
+  refresh();
+ }
+ return {settings,play,mined,pause,resume(){blocked=false}};
+})();
+
 function screenOptions(){
  open(`<section id="screenPanel" aria-labelledby="screenTitle">
  <header><h2 id="screenTitle">Ustawienia ekranu</h2><small>BLOKORIA</small></header>
@@ -4232,6 +4409,10 @@ canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)loo
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
+if(!overlay.hidden&&$('#soundPanel')){
+ if(e.code==='Escape'){e.preventDefault();$('#soundBack').click()}
+ return;
+}
 if(!overlay.hidden&&$('#techPanel')){
  if(e.code==='Escape'){e.preventDefault();$('#techBack').click()}
  return;

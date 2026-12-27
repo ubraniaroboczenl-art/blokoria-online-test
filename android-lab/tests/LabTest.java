@@ -100,8 +100,14 @@ public final class LabTest extends Instrumentation {
                 click("graphicsSmooth");
                 check("smooth 3D only", "document.getElementById('game').width===Math.floor(Math.floor(innerWidth*Math.min(devicePixelRatio,1.7))*0.7) && document.getElementById('game').clientWidth===innerWidth && localStorage.blokoria_graphics_v1==='smooth'", 10);
                 click("screenBack");
+                click("soundOpen");
+                check("offline effects", "Object.keys(window.blokoriaSounds).length===4 && !!document.getElementById('soundLevel')", 10);
+                click("soundMute");
+                check("mute game", "JSON.parse(localStorage.blokoria_effects_v1).muted && document.querySelector('[data-cue]').disabled", 10);
+                runOnMainSync(app::onBackPressed);
+                check("back from sound", "!document.getElementById('soundPanel') && document.getElementById('startGame')", 10);
                 click("techOpen");
-                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.30 · Android')", 10);
+                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.31 · Android')", 10);
                 js("document.getElementById('techIssue').selectedIndex=6;document.getElementById('techIssue').dispatchEvent(new Event('change'))");
                 check("report privacy", "document.getElementById('techPreview').value.includes('Sterowanie') && !document.getElementById('techPreview').value.includes(localStorage.blokoria_lab_guest_token_v1)", 10);
                 runOnMainSync(app::onBackPressed);
@@ -138,6 +144,10 @@ public final class LabTest extends Instrumentation {
                 click("graphicsStandard");
                 check("standard restored", "document.getElementById('game').width===Math.floor(innerWidth*Math.min(devicePixelRatio,1.7)) && localStorage.blokoria_graphics_v1==='standard'", 10);
                 click("screenBack");
+                click("soundOpen");
+                check("mute survived restart", "document.getElementById('soundMute').dataset.silent==='true'", 10);
+                click("soundMute");
+                click("soundBack");
                 check("solo reload from disk", "localStorage.getItem('blokoria_save_v1')", 8);
                 check("practice survived app restart", "localStorage.blokoria_island_v1==='1'", 8);
                 check("world restored", "document.getElementById('resetWorld')", 8);

@@ -7,6 +7,7 @@ out = Path(sys.argv[1])
 root = Path(__file__).resolve().parents[1]
 assets = out / 'assets'
 assets.mkdir(parents=True)
+shutil.copyfile(root / 'sound-bank.js', assets / 'sound-bank.js')
 shutil.copytree(root / 'android-lab/res', out / 'res')
 (out / 'res/drawable-nodpi').mkdir()
 shutil.copyfile(root / 'icons/maskable-512.png', out / 'res/drawable-nodpi/game_icon.png')
@@ -39,6 +40,7 @@ replace_section('  const blob=new Blob([data]', "\n}",
 replace_section('let hadSave=recover();', 'if(!hadSave)generate();', """
 document.addEventListener('freeze',persist);
 window.blokoriaBack=()=>{
+ if(!overlay.hidden&&$('#soundBack')){$('#soundBack').click();return true}
  if(!overlay.hidden&&$('#techBack')){$('#techBack').click();return true}
  if(checking||reconnect.locked||$('#activateRescue')||$('#recoverNow'))return true;
  if($('#erasePanel')){if(!eraseSent)$('#cancelErase').click();return true}

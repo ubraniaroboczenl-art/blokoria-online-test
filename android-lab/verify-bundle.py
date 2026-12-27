@@ -31,7 +31,7 @@ print('PASS LAB identity, version, SDK, permissions and release flags')
 
 name = 'BLOKORIA-2.0-LAB'
 with zipfile.ZipFile(apk) as raw:
-    expected = {p:raw.read(p) for p in ['classes.dex','assets/index.html','assets/combat-geometry.js']}
+    expected = {p:raw.read(p) for p in ['classes.dex','assets/index.html','assets/combat-geometry.js','assets/sound-bank.js']}
 
 with zipfile.ZipFile(work / (name + '.aab')) as bundle:
     check(bundle.testzip() is None, 'bundle integrity')
@@ -41,7 +41,7 @@ with zipfile.ZipFile(work / (name + '.aab')) as bundle:
         if path.startswith('base/'):
             check(path.startswith('base/res/') or path in {
                 'base/manifest/AndroidManifest.xml', 'base/resources.pb', 'base/assets.pb', 'base/dex/classes.dex',
-                'base/assets/combat-geometry.js', 'base/assets/index.html'
+                'base/assets/combat-geometry.js', 'base/assets/sound-bank.js', 'base/assets/index.html'
             }, path)
     for path, data in expected.items():
         check(bundle.read('base/' + ('dex/' if path.endswith('.dex') else '') + path) == data, path)

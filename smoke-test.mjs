@@ -38,7 +38,9 @@ try{
  b=await Client.connect();b.send({type:'join',nick:'B',code:welcome.code});
  let joined=await b.until('welcome');assert.equal(joined.players.length,1);await a.until('joined');
  assert.equal(joined.world,welcome.world,'Both players see the same map');
- a.send({type:'block',x:20,y:4,z:20,id:4});await b.until('block',m=>m.id===4);
+ a.send({type:'block',x:20,y:4,z:20,id:4});const remote=await b.until('block',m=>m.id===4);
+ assert.equal(remote.own,undefined);assert.equal(remote.collected,undefined);
+ const built=await a.until('block',m=>m.id===4);assert.equal(built.own,true);assert.equal(built.collected,false);
  other=await Client.connect();
  other.send({type:'create',nick:'Other'});
  const fresh=await other.until('welcome');
@@ -46,6 +48,7 @@ try{
  assert.equal(fresh.world,welcome.world,'Edits cannot change another room or the template');
  console.log('PASS independent server worlds and map-free creation');
  b.send({type:'block',x:20,y:4,z:20,id:0});await a.until('block',m=>m.id===0);
+ const removed=await b.until('block',m=>m.id===0);assert.equal(removed.own,true);assert.equal(removed.collected,false);
  console.log('PASS synchronized blocks');
  a.send({type:'adv_team',team:'red'});b.send({type:'adv_team',team:'blue'});
  a.send({type:'adv_pet',pet:'dragon'});b.send({type:'adv_pet',pet:'fox'});

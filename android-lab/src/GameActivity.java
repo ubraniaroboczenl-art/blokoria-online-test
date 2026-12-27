@@ -80,12 +80,13 @@ public final class GameActivity extends Activity {
             if ("GET".equals(r.getMethod())) {
                 if ((HOME + "health").equals(url) && !r.isForMainFrame()) return null;
                 boolean main = HOME.equals(url) && r.isForMainFrame();
-                if (main || (HOME + "combat-geometry.js").equals(url)) {
+                boolean sound = (HOME + "sound-bank.js").equals(url);
+                if (main || sound || (HOME + "combat-geometry.js").equals(url)) {
                     String csp = "default-src 'none'; script-src 'self' 'unsafe-inline'; "
                         + "style-src 'unsafe-inline'; img-src data:; connect-src " + HOME
                         + "health wss://" + HOST + "/ws; frame-src 'none'; base-uri 'none'; form-action 'none'";
                     try {
-                        InputStream file = getAssets().open(main ? "index.html" : "combat-geometry.js");
+                        InputStream file = getAssets().open(main ? "index.html" : sound ? "sound-bank.js" : "combat-geometry.js");
                         return new WebResourceResponse(main ? "text/html" : "application/javascript",
                             "UTF-8", 200, "OK", Collections.singletonMap("Content-Security-Policy", csp), file);
                     } catch (IOException ignored) { /* never load replacement code remotely */ }

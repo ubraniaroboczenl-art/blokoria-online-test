@@ -24,9 +24,11 @@ jobs:
         run: systemd-analyze --man=no verify ops/backup/*.service ops/backup/*.timer
       - name: Validate embedded HTML JavaScript
         run: |
-          python3 -c "import re,pathlib; s=pathlib.Path('index.html').read_text(); scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S); assert len(scripts)==2,len(scripts); [pathlib.Path('/tmp/blokoria-inline-%s.js'%i).write_text(code) for i,code in enumerate(scripts)]"
+          python3 -c "import re,pathlib; s=pathlib.Path('index.html').read_text(); scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S); assert len(scripts)==3,len(scripts); [pathlib.Path('/tmp/blokoria-inline-%s.js'%i).write_text(code) for i,code in enumerate(scripts)]"
           node --check /tmp/blokoria-inline-0.js
           node --check /tmp/blokoria-inline-1.js
+          node --check /tmp/blokoria-inline-2.js
+          node --check sound-bank.js
       - name: Protected building unit test
         run: node block-protection-test.mjs
       - name: Plots and collaborators unit test
@@ -88,6 +90,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u tech-report-browser-test.py
       - name: Check graphics modes, WebGL dimensions and touch layout
         run: CHROMIUM="$(command -v google-chrome)" python -u graphics-browser-test.py
+      - name: Test offline game audio, volume, mute and backgrounding
+        run: CHROMIUM="$(command -v google-chrome)" python -u sound-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

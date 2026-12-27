@@ -17,6 +17,7 @@ with sync_playwright() as pw:
     page.add_init_script('window.requestAnimationFrame=()=>1')
     page.route('**/*', lambda r: r.abort())
     page.route(origin, lambda r: r.fulfill(body=Path('index.html').read_bytes(), content_type='text/html; charset=utf-8'))
+    page.route(origin+'sound-bank.js', lambda r: r.fulfill(path=Path('sound-bank.js')))
     page.route(origin+'combat-geometry.js', lambda r: r.fulfill(body=Path('combat-geometry.js').read_bytes(),content_type='application/javascript'))
     errors, dialogs = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))

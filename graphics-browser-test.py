@@ -13,7 +13,7 @@ def test(browser, density, width, height):
     origin = 'https://local.test/'
     def serve(route):
         name = route.request.url.removeprefix(origin).split('?')[0] or 'index.html'
-        if name in ('index.html', 'combat-geometry.js'):
+        if name in ('index.html', 'combat-geometry.js', 'sound-bank.js'):
             return route.fulfill(path=Path(name))
         route.abort()
     page.route('**/*', serve)
