@@ -747,17 +747,36 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  #battleResult[data-defeat=true]{top:34%;max-width:min(45vw,300px)}
  #battleResult{max-width:43vw;font-size:12px;padding:6px 9px;top:33%}
 }
-/* Keep the goblin's face clear while the hunting compass is visible. */
-@media(orientation:portrait) and (min-height:560px){
- .hud.guided:not(.friends-open) #huntCompass.ready:not([hidden])~.target.active-fight{
-  top:calc(var(--row) + 108px);left:var(--edge);transform:none;
-  width:min(254px,calc(100vw - 146px));padding:6px;border-radius:12px
- }
+/* LAB 36 · keep the reticle clear, even with no compass or after rotation. */
+.hud.fighting:not(.duel) #quest{display:none}
+.hud.fighting:not(.duel) #target.active-fight{
+ top:calc(var(--row) + 40px);left:var(--edge);transform:none;
+ width:min(224px,calc(100vw - 146px));max-width:none;
+ padding:6px;border-radius:12px;font-size:clamp(12px,var(--font),14px)
 }
-@media(orientation:portrait) and (min-height:720px){
- .hud.guided:not(.friends-open) #huntCompass.ready:not([hidden])~.toast{
-  top:calc(var(--row) + 172px);left:var(--edge);transform:none;
-  max-width:min(254px,calc(100vw - 146px));padding:6px
+.hud.fighting.guided:not(.duel) #target.active-fight{top:calc(var(--row) + 106px)}
+.hud.fighting.friends-open #target.active-fight{visibility:hidden}
+.hud #huntCompass{touch-action:none;-webkit-touch-callout:none}
+.hud #huntCompass:not(:disabled){min-height:44px}
+.hud #huntCompass.tracking{background:#104440;border-color:#94ffe1;box-shadow:0 0 0 2px #52dbc852}
+.hud #huntCompass.tracking #compassHint{color:#bcfff2}
+.hud.fighting:not(.duel) .toast{
+ top:calc(var(--row) + 151px);left:var(--edge);transform:none;
+ max-width:min(224px,calc(100vw - 146px));padding:5px 7px;font-size:12px;
+ transition:opacity .15s
+}
+@media(orientation:portrait) and (max-height:680px){
+ .hud.fighting:not(.duel) .toast{top:auto;bottom:calc(218px + env(safe-area-inset-bottom));max-width:80vw}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .hud.fighting:not(.duel) #huntCompass,
+ .hud.fighting:not(.duel) #target.active-fight{
+  width:min(188px,31vw);max-width:31vw;padding:4px 6px;font-size:12px
+ }
+ .hud.fighting.guided:not(.duel) #target.active-fight{top:calc(var(--row) + 94px)}
+ .hud.fighting:not(.duel) .toast{
+  top:calc(env(safe-area-inset-top) + 46px);left:50%;transform:translateX(-50%);
+  max-width:32vw;padding:4px 6px;font-size:11px
  }
 }
 /* LAB 25 · keep actions reachable while the phone turns */
@@ -1090,10 +1109,11 @@ function combatTarget(m){
  const label=online.energy?.left<5?'Bez monet i XP':mine?'Twój cios ✓':'Użyj ATAK';
  return (creatureNames[m.kind]||'Potwór')+' · '+m.hp+'/'+m.maxHp+' ♥ · '+label+(fighters.length>1?' · 👥 '+fighters.length:'');
 }
-// Compass taps can turn the camera once. Combat still requires a separate input.
+// Tap to frame once or hold to follow one monster. Combat requires a separate input.
 const guide={mode:'auto',path:null,next:0};
 const compass=$('#huntCompass'),needle=$('#compassNeedle'),goal=$('#compassGoal'),hint=$('#compassHint');
 function setGuide(mode){
+ cancelFocus();
  guide.mode=mode;guide.next=0;guide.path=null;guide.aimId=null;compass.disabled=true;
  compass.hidden=true;
  compass.parentElement.classList.remove('guided');
@@ -1110,26 +1130,65 @@ function guideMenu(){
  button.textContent=guide.mode==='on'?'Wyłącz':'Prowadź';
  button.setAttribute('aria-pressed',String(guide.mode==='on'));
  $('#compassInfo').textContent=guide.mode==='auto'?'W lesie włączy się sam.':
-  guide.mode==='on'?'Idź za złotą strzałką. Z bliska dotknij kompasu, żeby namierzyć potwora. Potem wybierz ATAK.':'Wyłączony w tym pokoju.';
+  guide.mode==='on'?'Idź za złotą strzałką. Dotknij, żeby namierzyć. Przytrzymaj, żeby śledzić potwora. Drugim palcem wybierz ATAK.':'Wyłączony w tym pokoju.';
 }
 const walkingZone=p=>!isArena(p.x,p.z);
 const guideRules={canEnter:walkingZone,canFight:p=>walkingZone(p)&&!inSafeCamp(p.x,p.z)};
-let pressedMob=null;
-compass.onpointerdown=()=>{pressedMob=guide.aimId};
-compass.onpointercancel=()=>{pressedMob=null};
-compass.onclick=event=>{
- if(event.detail&&pressedMob!==guide.aimId)return;
- if(!running||checking||reconnect.locked||document.hidden||compass.hidden||
-    guide.mode!=='on'||!huntOpen()||inSafeCamp()||isArena())return;
- // Revalidate the displayed opponent. A delayed tap must never switch targets.
- const mob=adventure.monsters.find(m=>m.id===guide.aimId);
- if(!mob||mob.hp<=0||!visibleEnemy(mob))return;
+let pressedMob=null,focusPress=null;
+const holdDelay=280;
+function cancelFocus(){
+ pressedMob=null;focusPress=null;
+ compass.classList.remove('tracking');
+}
+function focusMonster(id){
+ if(id==null||id!==guide.aimId||!running||checking||reconnect.locked||document.hidden||
+    compass.hidden||compass.disabled||radarOpen||guide.mode!=='on'||!huntOpen()||
+    inSafeCamp()||isArena())return false;
+ const mob=adventure.monsters.find(m=>m.id===id);
+ if(!mob||mob.hp<=0||!visibleEnemy(mob))return false;
  const dx=mob.x-player.x,dz=mob.z-player.z,d=Math.hypot(dx,dz);
- if(d<.01)return;
+ if(d<.01)return false;
  player.yaw=Math.atan2(dx,-dz);
  const height=mob.kind==='boss'?.76:mob.kind==='mane'?1:mob.kind==='goblin'?.55:.34;
  player.pitch=clamp(Math.atan2(surface(mob.x,mob.z)+height-player.y,d),-1.34,1.34);
- guide.next=0;
+ return true;
+}
+function updateFocus(now){
+ if(!focusPress||now-focusPress.start<holdDelay)return;
+ if(!focusMonster(pressedMob)){cancelFocus();return}
+ if(!focusPress.tracking){
+  focusPress.tracking=true;
+  compass.classList.add('tracking');
+ }
+}
+compass.onpointerdown=e=>{
+ if(focusPress||e.button!==0||guide.aimId==null||lookPointer)return;
+ pressedMob=guide.aimId;
+ focusPress={pointer:e.pointerId,start:performance.now(),tracking:false};
+ compass.setPointerCapture(e.pointerId);
+};
+compass.onpointermove=e=>{
+ if(e.pointerId!==focusPress?.pointer)return;
+ const r=compass.getBoundingClientRect();
+ if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10)cancelFocus();
+};
+compass.onpointerup=e=>{
+ if(e.pointerId!==focusPress?.pointer)return;
+ // A held pointer already framed the monster. Do not turn again on click.
+ const tap=!focusPress.tracking;
+ const id=pressedMob;
+ cancelFocus();
+ if(tap&&focusMonster(id))guide.next=0;
+};
+compass.onpointercancel=compass.onlostpointercapture=e=>{
+ if(e.pointerId===focusPress?.pointer)cancelFocus();
+};
+compass.oncontextmenu=e=>e.preventDefault();
+compass.onclick=event=>{
+ if(event.detail)return; // Only keyboard or assistive activation needs a click.
+ const id=guide.aimId;
+ cancelFocus();
+ if(focusMonster(id))guide.next=0;
 };
 function drawGuide(enemy,blocked){
  if(guide.mode!=='on')return;
@@ -1152,9 +1211,10 @@ function drawGuide(enemy,blocked){
  const canAim=!!(mob&&!blocked&&!inSafeCamp()&&mob.hp>0&&
   (enemy||path?.ready&&visibleEnemy(mob)));
  guide.aimId=canAim?mob.id:null;
+ if(focusPress&&guide.aimId!==pressedMob)cancelFocus();
  if(compass.disabled===canAim){
   compass.disabled=!canAim;
-  compass.setAttribute('aria-label',canAim?'Namierz potwora bez ataku':'Kompas wyprawy');
+  compass.setAttribute('aria-label',canAim?'Namierz potwora bez ataku. Przytrzymaj, żeby śledzić.':'Kompas wyprawy');
  }
  compass.classList.toggle('waiting',!mob);
  compass.classList.toggle('ready',!!enemy);
@@ -1169,7 +1229,7 @@ function drawGuide(enemy,blocked){
  needle.setAttribute('transform','rotate('+degrees+' 24 24)');
  putText(goal,(creatureNames[mob.kind]||'Potwór')+' · '+Math.max(1,Math.round(distance))+' m');
  const turn=Math.abs(degrees)>158?'Odwróć się':degrees>12?'Obróć w prawo':degrees< -12?'Obróć w lewo':'Idź prosto';
- putText(hint,canAim?'🎯 Namierz':blocked?'Omiń gracza':distance<.15?'Cofnij się':turn);
+ putText(hint,focusPress?.tracking?'◎ Śledzenie':canAim?'🎯 Namierz':blocked?'Omiń gracza':distance<.15?'Cofnij się':turn);
 }
 const missionSteps=[['mined','⛏️','Wydobądźcie surowce'],['placed','🧱','Postawcie bloki'],['defeated','⚔️','Pokonajcie potwora']];
 function missionBanner(){
@@ -2139,7 +2199,7 @@ window.addEventListener('offline',()=>{
 // Require a fresh reply from this room and socket, not an old queued update.
 let checkId=0,checking=null;
 function resetControls(){
- pressedMob=null;
+ cancelFocus();
  pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
  $('#joydot').style.transform='translate(0,0)';
 }
@@ -3956,7 +4016,7 @@ function renderTrip(){
    <small>${lack.length?lack.map(([n])=>n==='Drewno'?'Szukaj pni drzew.':n==='Kamień'?'Kamień znajdziesz pod ziemią.':'Wykonuj zadania, żeby zdobyć monety.').join(' '):'Koszt zostanie pobrany dopiero po potwierdzeniu.'}</small>`;
   action='forge';button='Otwórz warsztat';
  }else if(stage===2){
-  detail=`<p>Wyjdź z obozu i podejdź do potwora. Wyceluj samodzielnie lub dotknij <b>Namierz</b> na kompasie. Naciśnij <b>ATAK</b>. Aby wrócić, dotknij kodu pokoju i wybierz „Wróć do obozu”.</p>`;
+  detail=`<p>Wyjdź z obozu i podejdź do potwora. Dotknij <b>Namierz</b> lub przytrzymaj, żeby śledzić cel. Cios zadajesz przyciskiem <b>ATAK</b>. Aby wrócić, dotknij kodu pokoju i wybierz „Wróć do obozu”.</p>`;
   if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Masz za mało energii na nagrodę za walkę. Nadal możesz pokonać potwora.':'Nagroda za zwycięstwo zużywa '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
   if(huntOpen()&&!isArena()){action='hunt';button='Włącz kompas do potwora'}
   else{action='map';button='Zobacz mapę'}
@@ -4109,6 +4169,7 @@ function showAim(a){
  drawBlockGuide(a);
  drawGuide(a.enemy,a.person);drawManeHud(a.enemy);
  const tag=$('#target');
+ gameHud.classList.toggle('fighting',online.active&&!!a.enemy);
  tag.classList.toggle('active-fight',online.active&&!!a.enemy);
  tag.classList.toggle('credited',online.active&&!!a.enemy?.fighters?.includes(online.id));
  tag.classList.toggle('heart-focus',a.mode==='heart');
@@ -4376,6 +4437,7 @@ const gameHud=$('.hud'),toolsButton=$('#toolToggle'),friendsButton=$('#onlineInd
 const shortView=matchMedia('(orientation:landscape) and (max-height:550px)');
 let radarOpen=false;
 function setRadar(on){
+ if(on)cancelFocus();
  radarOpen=!!on&&online.active;
  friendsButton.setAttribute('aria-expanded',String(radarOpen));
  gameHud.classList.toggle('friends-open',radarOpen);
@@ -4415,7 +4477,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.35';
+const labVersion='2.0-lab.36';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -4755,7 +4817,7 @@ function frame(t){
  const dt=Math.min(.05,(t-lastTime)/1000||.016);
  lastTime=t;
  if(running&&!checking&&!document.hidden&&!journeyPaused){
-  physics(dt);sendPlayerOnline();
+  physics(dt);updateFocus(t);sendPlayerOnline();
   if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}
   render();
   if(t-lastSave>5000){lastSave=t;persist()}
@@ -4769,6 +4831,7 @@ $('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.curre
 // A camera drag must not spend a swing, mine a block or open a chest.
 canvas.addEventListener('pointerdown',e=>{
  if(!running||lookPointer||(e.pointerType==='mouse'&&e.button!==0))return;
+ cancelFocus();
  lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragged:false};
  canvas.setPointerCapture(e.pointerId);
 });
@@ -4792,7 +4855,36 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
-$('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
+// Browsers can omit click entirely for a second finger. Accept a deliberate
+// second touch on ATAK only for the monster still held by the first finger.
+const actionKey=$('#mine');
+let heldStrike=null;
+actionKey.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||e.isPrimary){heldStrike=null;return}
+ if(!focusPress?.tracking)return;
+ e.preventDefault();
+ actionKey.setPointerCapture(e.pointerId);
+ heldStrike={pointer:e.pointerId,id:pressedMob,press:focusPress};
+});
+actionKey.addEventListener('pointercancel',e=>{
+ if(e.pointerId===heldStrike?.pointer)heldStrike=null;
+});
+actionKey.addEventListener('pointerup',e=>{
+ if(e.pointerId!==heldStrike?.pointer)return;
+ const id=heldStrike.id;
+ heldStrike.id=null;
+ if(id==null||heldStrike.press!==focusPress||!focusPress?.tracking||pressedMob!==id||!running||checking||
+    document.hidden||reconnect.locked||!huntOpen()||inSafeCamp()||isArena())return;
+ const box=actionKey.getBoundingClientRect();
+ if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)return;
+ const aim=inspectWorld(false);
+ if(aim.mode==='attack'&&aim.enemy?.id===id)attack(aim.enemy);
+});
+actionKey.onclick=e=>{
+ if(heldStrike&&e.detail){heldStrike=null;return}
+ mine();
+};
+$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
 if(!overlay.hidden&&$('#soundPanel')){
  if(e.code==='Escape'){e.preventDefault();$('#soundBack').click()}

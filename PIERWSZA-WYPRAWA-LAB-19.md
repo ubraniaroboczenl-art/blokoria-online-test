@@ -14,7 +14,7 @@ Na karcie **Pierwsze ulepszenie** zobaczysz, ile monet i materiałów pozostanie
 
 ## Pierwsza walka · od LAB 20
 
-Przycisk **Włącz kompas do potwora** pojawia się, kiedy można polować w ramach misji pokoju. Idź za strzałką. Po wyjściu z obozu podejdź do potwora. Kiedy na kompasie pojawi się **🎯 Namierz**, dotknij go, żeby obrócić kamerę w stronę wskazanego potwora. Kamera ustawia się raz. Jeśli przeciwnik się przesunie, możesz ponownie dotknąć kompasu lub wycelować ręcznie.
+Przycisk **Włącz kompas do potwora** pojawia się, kiedy można polować w ramach misji pokoju. Idź za strzałką. Po wyjściu z obozu podejdź do potwora. Kiedy na kompasie pojawi się **🎯 Namierz**, dotknij go, żeby obrócić kamerę w stronę wskazanego potwora. Krótkie dotknięcie ustawia kamerę raz. Od LAB 36 możesz też przytrzymać kompas, aby [śledzić tego samego potwora](CELOWANIE-LAB-36.md), i dotknąć ATAK drugim palcem.
 
 Naciśnij **ATAK**, aby zadać cios. Samo namierzenie nie wydaje energii ani nie rozpoczyna walki. Na serwerze nadal liczą się kierunek, odległość, przeszkody i czas od poprzedniego uderzenia. Namierzanie jest dostępne tylko z aktywnym kompasem, podczas polowania w misji pokoju. Nie działa na innych graczy ani na arenie. Gdy kompas nie jest dostępny, możesz otworzyć mapę. Przy niskiej energii sprawdź, czy zwycięstwo da nagrodę. Po ukończeniu kroków na ekran wraca zwykłe zadanie.
 

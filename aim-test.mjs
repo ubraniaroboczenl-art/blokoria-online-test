@@ -61,11 +61,12 @@ console.log('PASS crosshair: line of sight, nearest mesh, world labels and minin
 
 // A tap frames the indicated goblin once, without issuing a swing. Check
 // the actual generated triangles from different directions and heights.
-const guide={mode:'on',aimId:'mob1',next:1},compass={hidden:false};
+const guide={mode:'on',aimId:'mob1',next:1},compass={hidden:false,setPointerCapture(){},classList:{add(){},remove(){}}};
+const finger={button:0,pointerId:5};
 const goblin={x:20,z:20,hp:3,id:'mob1',kind:'goblin'};
 let clear=true;
 const scene={
-  player,guide,compass,adventure:{monsters:[goblin]},gameTime:3,
+  player,guide,compass,performance:{now:()=>100},lookPointer:null,radarOpen:false,adventure:{monsters:[goblin]},gameTime:3,
   inSafeCamp:()=>false,isArena:()=>false,huntOpen:()=>true,
   visibleEnemy:()=>clear,surface:()=>4,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),
   reconnect:{locked:false},document:{hidden:false},running:true,checking:false
@@ -74,7 +75,8 @@ runInNewContext(section('let pressedMob=', 'function drawGuide(')+
   section('function drawForestGoblin(', 'function dynamicGeometry('),scene);
 for(const [x,z,height] of [[1,0,1.62],[-1,0,1.62],[0,-3,1.62],[0,2,2.62],[1,1,.62]]){
   Object.assign(player,{x:20+x,y:4+height,z:20+z,yaw:0,pitch:0});
-  compass.onpointerdown();
+  compass.onpointerdown(finger);
+  compass.onpointerup(finger);
   compass.onclick({detail:1});
   assert.equal(player.yaw,Math.atan2(-x||0,z));
   const vertices=[];
@@ -86,15 +88,16 @@ for(const [x,z,height] of [[1,0,1.62],[-1,0,1.62],[0,-3,1.62],[0,2,2.62],[1,1,.6
 }
 function rejectTurn(){
   player.yaw=.17;player.pitch=.31;
+  compass.onpointerup(finger);
   compass.onclick({detail:1});
   assert.deepEqual([player.yaw,player.pitch],[.17,.31]);
 }
 clear=false;
 rejectTurn();
 clear=true;
-compass.onpointercancel();
+compass.onpointercancel(finger);
 rejectTurn();
-compass.onpointerdown();
+compass.onpointerdown(finger);
 goblin.hp=0;
 rejectTurn();
 goblin.hp=3;
@@ -104,3 +107,39 @@ scene.reconnect.locked=false;
 guide.aimId=goblin.id='mob2';
 rejectTurn();
 console.log('PASS touch compass, goblin mesh, obstacle, cancelled tap, lost connection and changed target');
+
+// A slow frame may cross the threshold in a single step.
+function press(){
+ scene.cancelFocus();
+ player.yaw=.12;player.pitch=.34;
+ compass.onpointerdown(finger);
+ scene.updateFocus(379);
+ assert.equal(player.yaw,.12);
+ scene.updateFocus(600);
+ assert.notEqual(player.yaw,.12);
+}
+press();
+goblin.x+=.25;
+scene.updateFocus(710);
+assert.equal(player.yaw,Math.atan2(goblin.x-player.x,player.z-goblin.z));
+compass.onpointerup(finger);
+goblin.x-=.25;
+rejectTurn();
+for(const [stop,restore] of [
+ [()=>clear=false,()=>clear=true],
+ [()=>scene.document.hidden=true,()=>scene.document.hidden=false],
+ [()=>scene.radarOpen=true,()=>scene.radarOpen=false],
+ [()=>scene.reconnect.locked=true,()=>scene.reconnect.locked=false],
+ [()=>goblin.hp=0,()=>goblin.hp=3],
+ [()=>guide.aimId='mob3',()=>guide.aimId=goblin.id],
+ [()=>compass.onpointercancel(finger),()=>{}],
+ [()=>compass.onlostpointercapture(finger),()=>{}]
+]){
+ press();stop();
+ player.yaw=.22;
+ scene.updateFocus(850);restore();
+ scene.updateFocus(1050);
+ assert.equal(player.yaw,.22);
+ rejectTurn();
+}
+console.log('PASS held compass: delayed frame, moving monster, release, loss of sight, cancellation and no retarget');
