@@ -20,7 +20,7 @@ function freshProgress(){return {
 function sanitizeProgress(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return freshProgress();
  const base=freshProgress();
- base.coins=count(raw.coins);base.xp=count(raw.xp);
+ base.coins=count(raw.coins,energy.rules.balanceCap);base.xp=count(raw.xp);
  for(const id of Object.keys(START_INV))base.inv[id]=count(raw.inv?.[id],10000);
  for(const k of STAT_KEYS)base.stats[k]=count(raw.stats?.[k]);
  base.questStep=count(raw.questStep,TASKS.length);
@@ -35,7 +35,7 @@ function sanitizeProgress(raw){
 }
 function ensure(profile){return profile.progress||(profile.progress=freshProgress())}
 function increase(p,coins,xp){
- p.coins=Math.min(1000000,p.coins+coins);p.xp=Math.min(1000000,p.xp+xp);
+ p.coins=Math.min(energy.rules.balanceCap,p.coins+coins);p.xp=Math.min(1000000,p.xp+xp);
 }
 function awardGuardians(progress){
  if(progress.guardiansClaimed)return false;

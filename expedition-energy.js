@@ -3,6 +3,7 @@
 const DAY = 86400000;
 const rules = Object.freeze({
   daily: 100,
+  balanceCap: 1000000,
   action: 1,
   blockCoins: 1,
   monsterCoins: 12,

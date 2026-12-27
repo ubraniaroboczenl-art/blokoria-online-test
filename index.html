@@ -254,6 +254,16 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .budget-ends{display:flex;gap:8px;margin-bottom:12px}
 .budget-ends button{flex:1;padding:8px 2px;font-size:13px;min-height:42px;border-radius:10px;border:1px solid #65cdb883;background:#0a2335}
 .budget-ends button[aria-pressed=true]{color:#102a31;background:#91efd3;font-weight:700}
+#budgetPanel label.energy-line{display:flex}
+.budget-defeats{display:flex;align-items:center;font-size:13px;gap:5px}
+.budget-defeats b{flex:1}
+.budget-defeats button{background:#0b2836;border:1px solid #65cdb883;border-radius:10px;padding:0;width:44px;height:44px;font-size:16px}
+.budget-defeats button[aria-pressed=true]{background:#ffdf95;color:#1c2a38}
+#budgetEnd{font-size:13px;margin-top:5px;color:#dcf4f4}
+#budgetPanel summary{color:#ffdf95;cursor:pointer;font-size:14px;padding:7px 0}
+#budgetPanel .energy-table{margin:6px 0}
+#budgetPanel .energy-table .energy-line{padding:5px 0}
+#budgetPanel #budgetLoss{color:#ffd090}
 #netCoins{font-weight:800;font-size:23px;color:#93f5d6}
 #netCoins[data-loss=true]{color:#ffd090}
 #energyPanel .energy-meter .energy-left{display:block;font-size:14px;color:#b1ffe5;margin:6px 0}
@@ -3561,9 +3571,27 @@ function selectShop(tab){
  if(tab==='potion')requestPotion();
  else renderEnergy();
 }
+// Estimate one whole pack. Ordinary blocks come first, then rewards, then defeats.
+function packForecast(r,balance,loot,fights,defeats){
+ const blocks=Math.floor((r.pack-fights*r.prize)/r.action);
+ const start=balance-r.price;
+ const room=(r.balanceCap??1000000)-start;
+ const fromBlocks=Math.min(room,blocks*r.blockCoins);
+ const fromHunts=Math.min(room-fromBlocks,fights*r.monsterCoins);
+ let exposed=Math.max(0,loot-r.price)+fromHunts;
+ const losses=[];
+ for(let i=0;i<defeats;i++){
+  const amount=Math.min(r.lossCap,Math.floor(exposed*r.lossPercent/100));
+  losses.push(amount);
+  exposed-=amount;
+ }
+ const loss=losses.reduce((sum,n)=>sum+n,0);
+ const net=fromBlocks+fromHunts-r.price-loss;
+ return {blocks,fromBlocks,fromHunts,losses,loss,net,end:balance+net};
+}
 function renderBudget(e){
  const el=$('#budgetPanel'),r=e.rules;
- if(!Number.isInteger(r.blockCoins)||!Number.isInteger(r.monsterCoins)){
+ if(![r.blockCoins,r.monsterCoins,r.lossCap,r.lossPercent].every(Number.isInteger)){
   el.textContent='Serwer nie przesłał stawek za kopanie i walkę.';return;
  }
  const signature=JSON.stringify(r);
@@ -3571,40 +3599,59 @@ function renderBudget(e){
   el.rates=signature;
   const max=Math.floor(r.pack/r.prize);
   el.innerHTML=`<h2>Bilans doładowania</h2>
-   <p>Co przyniesie ${r.pack} energii za ${r.price} monet? Przesuń suwak, żeby podzielić energię między kopanie i polowanie.</p>
+   <p>Podziel ${r.pack} energii między zwykłe bloki i polowania. Symulacja nie wydaje monet.</p>
    <div class="energy-meter">
-    <label for="huntCount">Nagrodzone walki ze zwykłymi potworami</label>
+    <label for="huntCount" class="energy-line">Walki z nagrodą <b id="fightTotal"></b></label>
     <input type="range" min="0" max="${max}" step="1" value="0" id="huntCount">
     <div class="budget-ends"><button id="allBlocks">Tylko kopanie</button><button id="allHunts">Tylko walki</button></div>
+    <div class="budget-defeats" role="group" aria-labelledby="defeatLabel">
+     <b id="defeatLabel">Porażki na koniec</b>
+     ${[0,1,2].map(n=>`<button data-defeats="${n}" aria-pressed="${n===0}">${n}</button>`).join('')}
+    </div>
     <div class="energy-table">
      <div class="energy-line"><span id="blocksQty"></span><b id="blocksPaid"></b></div>
      <div class="energy-line"><span id="huntsQty"></span><b id="huntsPaid"></b></div>
      <div class="energy-line"><span>Koszt pakietu</span><b>−${r.price} 🪙</b></div>
+     <div class="energy-line"><span id="budgetLossLabel"></span><b id="budgetLoss"></b></div>
     </div>
-    <div class="energy-line"><b>Zmiana salda</b><output id="netCoins" for="huntCount"></output></div>
+    <div class="energy-line"><b>Zmiana salda</b><output id="netCoins" for="huntCount" aria-live="polite"></output></div>
+    <div id="budgetEnd"></div>
    </div>
    <p id="budgetHint"></p>
-   <p>Symulacja niczego nie kupuje. Liczymy tylko nagrodzone akcje i zwykłe bloki. Pomijamy misje, limit salda, porażki i wydatki na leczenie.</p>`;
+   <details><summary>Jak liczymy wynik?</summary><p id="budgetRules"></p></details>`;
   const input=$('#huntCount');
+  let defeats=0;
   function calculate(){
-   const fights=Number(input.value),blocks=Math.floor((r.pack-fights*r.prize)/r.action);
-   const fromBlocks=blocks*r.blockCoins,fromHunts=fights*r.monsterCoins,net=fromBlocks+fromHunts-r.price;
+   const fights=Number(input.value),loot=online.energy.loot;
+   const {blocks,fromBlocks,fromHunts,losses,loss,net,end}=packForecast(r,coins,loot,fights,defeats);
+   $('#fightTotal').textContent=fights+' / '+max;
    $('#blocksQty').textContent='Bloki · '+blocks+' × '+r.blockCoins;
    $('#blocksPaid').textContent='+'+fromBlocks+' 🪙';
    $('#huntsQty').textContent='Walki · '+fights+' × '+r.monsterCoins;
    $('#huntsPaid').textContent='+'+fromHunts+' 🪙';
+   $('#budgetLossLabel').textContent='Straty'+(defeats===2?' · '+losses.join(' + '):'');
+   $('#budgetLoss').textContent=(loss?'−':'')+loss+' 🪙';
    $('#netCoins').textContent=(net<0?'−':net>0?'+':'')+Math.abs(net)+' 🪙';
    $('#netCoins').dataset.loss=String(net<0);
+   $('#budgetEnd').textContent=coins<r.price?'Do ceny pakietu brakuje '+(r.price-coins)+' 🪙.':'Saldo · '+coins+' → '+end+' 🪙';
    input.setAttribute('aria-valuetext','Walki '+fights+', bloki '+blocks);
    $('#allBlocks').setAttribute('aria-pressed',String(fights===0));
    $('#allHunts').setAttribute('aria-pressed',String(fights===max));
-   $('#budgetHint').textContent=net<0?'Nagrody nie pokryją ceny pakietu. Możesz poczekać na darmowe odnowienie.':net===0?'Nagrody pokryją dokładnie cenę pakietu.':'Nadwyżka może zniknąć po porażce lub zakupie mikstury.';
+   $('#budgetHint').textContent=net<0?'Po odjęciu kosztów masz mniej monet. Możesz poczekać na darmowe odnowienie energii.':net===0?'Po odjęciu kosztów saldo się nie zmieni.':'Po odjęciu kosztów zostaje nadwyżka. Leczenie może ją zmniejszyć.';
+   $('#budgetRules').textContent='Z dzisiejszego łupu ('+loot+' 🪙) po zakupie zostaje '+Math.max(0,loot-r.price)+' 🪙. Liczymy najpierw kopanie, potem nagrody za zwykłe potwory, a na końcu porażki w aktywnej walce z potworem. Każda zabiera '+r.lossPercent+'% pozostałego łupu, w dół do pełnej monety, najwyżej '+r.lossCap+' 🪙. Pomijamy misje i leczenie. Warunki zakupu sprawdzisz w zakładce Energia.';
   }
+  el.recalculate=calculate;
   input.oninput=calculate;
   $('#allBlocks').onclick=()=>{input.value=0;calculate()};
   $('#allHunts').onclick=()=>{input.value=max;calculate()};
-  calculate();
+  const buttons=el.querySelectorAll('[data-defeats]');
+  for(const button of buttons)button.onclick=()=>{
+   defeats=Number(button.dataset.defeats);
+   for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+   calculate();
+  };
  }
+ el.recalculate();
 }
 function requestPotion(){
  const el=$('#potionPanel');
@@ -4174,7 +4221,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.32';
+const labVersion='2.0-lab.33';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -4190,7 +4237,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 32</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 33</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -4334,7 +4381,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 32</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 33</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">

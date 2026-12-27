@@ -94,6 +94,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u sound-browser-test.py
       - name: Check block effects, aim and reduced motion in WebGL
         run: CHROMIUM="$(command -v google-chrome)" python -u block-fx-browser-test.py
+      - name: Compare pack forecasts with balance after spending in a local room
+        run: CHROMIUM="$(command -v google-chrome)" python -u economy-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"
