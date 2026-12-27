@@ -80,6 +80,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u rotation-browser-test.py
       - name: Resume a mission after teammates finish while offline
         run: CHROMIUM="$(command -v google-chrome)" python -u mission-return-browser-test.py
+      - name: Return to a saved room after a complete browser restart
+        run: CHROMIUM="$(command -v google-chrome)" python -u pinned-room-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

@@ -51,7 +51,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-26';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-27';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -137,7 +137,7 @@ async function principalFor(token){
   if(revision===identityRevision)return key;
  }
 }
-async function enter(ws,room,nick,token,expectedTag){
+async function enter(ws,room,nick,token,expectedTag,shortcut=false){
  // One mutable progress object per resolved identity. Never take balances
  // from the room snapshot after the first import. Check revocations after I/O.
  let key,progress,revision;
@@ -154,7 +154,7 @@ async function enter(ws,room,nick,token,expectedTag){
  // even when resuming. Recovery may have changed its owner while offline.
  const epoch=key&&roomStore.sessionEpoch?.(key);
  const resumeTag=key?guestKey('resume-v1:'+room.code+':'+guestKey(token)+':'+key+(epoch?':'+epoch:'')):null;
- if(expectedTag!==undefined&&(!resumeTag||expectedTag!==resumeTag)){
+ if((shortcut||expectedTag!==undefined)&&(!resumeTag||expectedTag!==resumeTag)){
   ws.close(4001,'Zmiana postaci');return false;
  }
  if(room.members.size>=LIMIT){fail(ws,'Pokój jest pełny (4 osoby)');return false}
@@ -173,15 +173,17 @@ async function enter(ws,room,nick,token,expectedTag){
  const prev=[...room.members].filter(p=>!ws.hides(p.guestKey)).map(p=>p.state);
  ws.expeditionTag=ws.trialClient?resumeTag:null;
  ws.battleTag=ws.battleClient?resumeTag:null;
- const receipt=battleReceipt.onEntry(resumeTag,!!expectedTag&&ws.battleClient);
+ // A saved shortcut checks the same binding but starts a fresh journey.
+ const returning=!!expectedTag&&!shortcut;
+ const receipt=battleReceipt.onEntry(resumeTag,returning&&ws.battleClient);
  // Only a validated automatic return can continue an abandoned attempt.
- const continued=expedition.resume(room,expectedTag&&ws.expeditionTag,Date.now());
+ const continued=expedition.resume(room,returning&&ws.expeditionTag,Date.now());
  room.members.add(ws);
  send(ws,{type:'welcome',...(ws.trialClient?{continued,trialClock:true,trialPause:!!roomStore.enabled}:{}),nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const guardianTag=resumeTag?'guardian:'+resumeTag:null;
  ws.guardianTag=ws.guardianClient?guardianTag:null;
- const pendingBonus=mission.resume(guardianTag,!!expectedTag&&ws.guardianClient);
+ const pendingBonus=mission.resume(guardianTag,returning&&ws.guardianClient);
  const paid=mission.settle(ws,progress);
  // Pair the missed result with the returning device's first balance only.
  // Never copy this room's receipt into a linked device's journey.
@@ -254,7 +256,7 @@ async function joinSavedRoom(ws,m){
   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
   if(activeRoomCount()>=40&&room.members.size===0)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
-  await enter(ws,room,m.nick,m.guestToken,m.resumeTag);
+  await enter(ws,room,m.nick,m.guestToken,m.resumeTag,m.shortcut===true);
  }catch(err){
   console.error('[postgres-room-storage] join failed');
   fail(ws,'Nie można odczytać pokoju z bazy danych');
@@ -487,7 +489,7 @@ wss.on('connection',ws=>{
    if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
    if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
    ws.connecting=true;
-   void enter(ws,room,m.nick,m.guestToken,m.resumeTag).catch(()=>fail(ws,'Błąd wejścia do pokoju'))
+   void enter(ws,room,m.nick,m.guestToken,m.resumeTag,m.shortcut===true).catch(()=>fail(ws,'Błąd wejścia do pokoju'))
     .finally(()=>{ws.connecting=false});
    return;
   }

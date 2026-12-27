@@ -150,6 +150,15 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .mission-bonus{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:12px;background:#efb43f13;border:1px solid #efba5245;border-radius:12px;color:#ffda87;font-size:14px}
 .mission-bonus span{font-size:12px;color:#ffeac0}
 #missionCard small{display:block;font-size:12px;line-height:1.4;color:#9bbdc9;margin:8px 0 13px}
+.room-pin{margin:12px 0;padding:13px;border:1px solid #65d8c17a;border-radius:16px;background:linear-gradient(115deg,#12444b,#112e40);text-align:left;color:#e8fffc}
+.room-pin header,.pin-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.room-pin strong{display:block;color:#ffdd97;letter-spacing:1px;font-size:19px}
+.room-pin small{display:block;font-size:13px;line-height:1.4;color:#cae3e8;overflow-wrap:anywhere}
+.room-pin button{font-size:15px;margin:0;padding:11px 9px;min-height:44px;border-radius:12px}
+.pin-actions{margin-top:10px}
+.pin-actions button{flex:1}
+#forgetRoom{background:none;color:#bdefe6;text-decoration:underline;width:auto;font-size:14px}
+#pinRoom{width:100%;margin-top:9px;color:#0c313a;background:#95ebd6;font-weight:750}
 #missionReturn{margin:8px 14px 0;padding:9px 12px;border:1px solid #6be4bf66;border-radius:12px;background:#103e40;color:#ecfffa;font-size:14px;line-height:1.35;text-align:center}
 #missionReturn strong{display:block;color:#9cf4db}
 #missionReturn b{display:block;color:#ffdd85}
@@ -1349,6 +1358,7 @@ function dataGuide(){
  <p>Świat i ekwipunek zostają tutaj. Aplikacja i przeglądarka mają osobne zapisy. W menu wybierz „Pobierz zapis”, aby zachować kopię. W „Zapisy solo i kopia” możesz przywrócić wcześniejszy świat. „Nowy świat” usuwa oba zapisy solo. Pobrany plik usuwasz osobno.</p></section>
  <section><h3>Postać online</h3>
  <p>Losowy identyfikator pozwala wrócić do postaci. Serwer LAB na Render zapisuje postępy, budowle, działki i powiązania urządzeń. Podczas gry przesyłasz też ruchy i działania postaci.</p>
+ <p>Opcjonalny skrót do pokoju zapisuje na tym urządzeniu kod, pseudonim i znacznik zgodności postaci. W menu startowym wybierz „Zapomnij”, aby usunąć skrót.</p>
  <p>Gracze w pokoju widzą m.in. Twój pseudonim, postać i budowle. Pseudonim może zostać przy działce po wyjściu. Kod pokoju dawaj tylko zaufanym osobom.</p></section>
  <section class="protect"><h3>Zanim wyczyścisz dane</h3>
  <p>W pokoju zapisz klucz ratunkowy i kod pokoju. Klucz zachowaj dla siebie. Po wyczyszczeniu danych możesz stracić dostęp do postaci.</p>
@@ -1463,12 +1473,80 @@ function safetyConfirm(kind,item){
   setTimeout(()=>{if(send.isConnected)safetyMenu('Brak potwierdzenia. Odśwież listę przed ponowieniem.')},9000);
  };
 }
+// Only a user-selected shortcut persists. The server verifies its binding
+// to this device and character before opening the room.
+const pinnedKey='blokoria_pinned_room_v1';
+function pinnedRoom(){
+ try{
+  const pin=JSON.parse(localStorage.getItem(pinnedKey));
+  if(pin&&typeof pin.code==='string'&&/^[A-F0-9]{6}$/.test(pin.code)&&
+     typeof pin.tag==='string'&&/^[a-f0-9]{64}$/.test(pin.tag)&&
+     typeof pin.nick==='string'&&pin.nick.length<=16)return pin;
+ }catch{}
+ return null;
+}
+function forgetPin(pin){
+ try{
+  if(pin&&pin.tag!==pinnedRoom()?.tag)return true;
+  localStorage.removeItem(pinnedKey);
+  return true;
+ }catch{return false}
+}
+function roomShortcut(){
+ const box=$('#roomShortcut');
+ if(!box)return;
+ const pin=pinnedRoom();
+ const solo=$('#startGame');
+ if(solo){
+  solo.dataset.original??=solo.textContent;
+  solo.textContent=pin?'GRAJ SOLO ▶':solo.dataset.original;
+ }
+ box.hidden=!pin;
+ if(!pin){box.replaceChildren();return}
+ box.innerHTML=`<header><div><small>Zapamiętany pokój</small><strong>${pin.code}</strong></div>
+  <button id="forgetRoom">Zapomnij</button></header>
+  <small id="pinNick"></small><div class="pin-actions"><button class="primary" id="playPinned">▶ Graj</button>
+  <button class="secondary" id="missionPinned">🛡️ Misja</button></div>`;
+ $('#pinNick').textContent='Postać · '+pin.nick;
+ $('#forgetRoom').onclick=()=>{
+  if(!forgetPin(pin))return toast('Nie udało się usunąć skrótu z tego urządzenia.');
+  roomShortcut();
+ };
+ $('#playPinned').onclick=()=>connectOnline('join',pin);
+ $('#missionPinned').onclick=()=>connectOnline('join',pin,true);
+}
+function pinControls(){
+ const button=$('#pinRoom'),info=$('#pinInfo');
+ const current=pinnedRoom(),saved=current?.tag===reconnect.tag&&current?.code===online.code;
+ button.textContent=saved?'✓ Zapamiętano · Zapomnij pokój':current?'Zastąp skrót do '+current.code:'Zapamiętaj pokój';
+ info.textContent=saved?'Skrót znajdziesz w menu startowym. Usunięcie go nie kasuje postaci ani budowli.':
+  'Kod i pseudonim będą widoczne w menu startowym. Włącz tylko na własnym urządzeniu.';
+ button.onclick=()=>{
+  if(!online.active||!reconnect.tag)return;
+  if(saved){
+   if(!forgetPin(current))return toast('Nie udało się usunąć skrótu.');
+  }else{
+   try{
+    if(localStorage.getItem('blokoria_lab_guest_token_v1')!==reconnect.token)throw Error();
+    localStorage.setItem(pinnedKey,JSON.stringify({code:online.code,tag:reconnect.tag,nick:online.nick}));
+   }catch{info.textContent='Nie można zapisać skrótu. Sprawdź pamięć urządzenia i aktywną postać.';return}
+  }
+  pinControls();
+ };
+}
+window.addEventListener('storage',e=>{
+ if(e.key===pinnedKey||e.key===null){
+  roomShortcut();
+  if(online.active&&$('#pinRoom'))pinControls();
+ }
+});
 function onlineMenu(){
  open(`<div class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
  ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
   <div id="roomIdentity" style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
   ${online.safety?'<button id="openSafety" class="secondary">🛡️ Bezpieczeństwo i zgłoszenia<span id="decisionInfo" aria-live="polite"></span></button>':''}
   <button class="secondary" id="roomJourney">Podsumowanie wyprawy</button>
+  <section class="room-pin"><small id="pinInfo" role="status"></small><button id="pinRoom"></button></section>
   <section id="sharedProfile"  aria-label="Profil postaci online"></section>
   <p>Monety, XP, przedmioty i misje osobiste zabierasz ze sobą. Misja drużynowa, budowle i działki zostają w pokoju.</p>
   <details class="reward-rules"><summary>Zasady nagród online</summary>
@@ -1491,6 +1569,7 @@ function onlineMenu(){
   <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
+  pinControls();
   $('#roomJourney').onclick=()=>journeyPanel(onlineMenu);
   updateRoomSafety();$('#switchRoom').onclick=switchRoom;
  }
@@ -1526,6 +1605,7 @@ function profileErased(){
  try{
   if(localStorage.getItem('blokoria_lab_guest_token_v1')===reconnect.token)
    localStorage.removeItem('blokoria_lab_guest_token_v1');
+  forgetPin();
   sessionStorage.removeItem(roomSwitchKey);
  }catch{}
  detachSocket();reconnect.locked=true;reconnect.tag=null;reconnect.token=null;reconnect.mission=null;
@@ -1644,7 +1724,7 @@ function redeemDeviceLink(recovering){
   let msg;try{msg=JSON.parse(e.data)}catch{return}
   if(finished)return;
   if(recovering&&msg.type==='recovery_redeemed'&&/^[A-F0-9]{6}$/.test(msg.room)){
-   finish();field.value='';
+   forgetPin();finish();field.value='';
    open(`<div class="tag">ODZYSKIWANIE POSTACI</div><h2>Postać odzyskana!</h2>
     <p>Poprzednie urządzenia zostały wylogowane. Po wejściu do pokoju zapisz nowy klucz ratunkowy.</p>
     <button class="primary" id="returnToRoom">Wróć do pokoju ${msg.room}</button>
@@ -1652,7 +1732,7 @@ function redeemDeviceLink(recovering){
    $('#chooseRoom').onclick=onlineMenu;
    $('#returnToRoom').onclick=()=>{onlineMenu();$('#onlineCode').value=msg.room;connectOnline('join')};
   }else if(msg.type==='link_redeemed'){
-   finish();field.value='';
+   forgetPin();finish();field.value='';
    status.textContent='✅ Urządzenia połączone. Wyjdź ze starego pokoju na pierwszym urządzeniu, a następnie dołącz tutaj tym samym kodem pokoju.';
   }else if(['link_failed','recovery_failed','error'].includes(msg.type)){
    finish();
@@ -1682,7 +1762,7 @@ function confirmGuardian(m){
  emitOnline({type:'guardian_ack',guardianId:m.guardianId});
  if(journey.guardian.shown)return;
  journey.guardian.shown=true;
- if(reconnect.mission)return; // The restored panel shows the verified payout.
+ if(reconnect.mission&&!reconnect.mission.fresh)return; // The restored panel shows the verified payout.
  const result=$('#battleResult'),banner=$('#guardianResult');
  if(result.hidden){
   result.dataset.defeat='false';
@@ -1899,11 +1979,12 @@ function leaveEntry(e,reason=''){
  if(reason){
   open(`<div class="tag">BLOKORIA ONLINE</div><h2>Nie udało się wejść</h2>
    <p role="alert" id="entryError">${safeHTML(reason)}</p>
-   <button class="secondary" id="entryBack">Wróć do wyboru pokoju</button>`);
+   <button class="secondary" id="entryBack">${e.pin?'Wróć do menu':'Wróć do wyboru pokoju'}</button>`);
   $('#entryBack').onclick=()=>restoreEntry(e);
  }else restoreEntry(e);
 }
 function restoreEntry(e){
+ if(e.pin){menu(false);return}
  onlineMenu();
  $('#onlineNick').value=e.nick;
  $('#onlineCode').value=e.code;
@@ -1968,39 +2049,55 @@ window.addEventListener('offline',()=>{
  updateEntry();
 });
 
-function connectOnline(mode){if(online.pending||online.active)return;
- const nick=($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
- const code=($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+function connectOnline(mode,pin=null,mission=false){if(online.pending||online.active)return;
+ if(pin&&pin.tag!==pinnedRoom()?.tag){roomShortcut();return}
+ const nick=pin?.nick||($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
+ const code=pin?.code||($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(mode==='join'&&!/^[A-Z0-9]{6}$/.test(code)){toast('Wpisz poprawny kod pokoju (6 znaków)');return}
  // GitHub Pages jest stroną statyczną; server Node.js uruchamiamy osobno.
  if(location.hostname.endsWith('github.io')){toast('Tryb online uruchomimy na adresie serwera Render');return}
  // Stan solo jest zapisywany przed rozpoczęciem sesji online.
  if(!persist()&&!confirm('Nie udało się zapisać świata solo. Po przejściu online możesz stracić ostatnie zmiany. Przejść mimo to?'))return;
- reconnect.token=getGuestToken();
+ if(pin){
+  let token;
+  try{token=localStorage.getItem('blokoria_lab_guest_token_v1')}catch{}
+  if(!/^[a-f0-9]{64}$/.test(token)){
+   toast('Brak postaci na urządzeniu. Wybierz „Graj online” i odzyskaj postać.');return;
+  }
+  reconnect.token=token;
+ }else reconnect.token=getGuestToken();
  if(!reconnect.token){toast('Nie można zapisać identyfikatora postaci. Sprawdź pamięć urządzenia.');return}
  online.pending=true;online.nick=nick;
- entry={mode,nick,code,fromIsland:$('#onlineCreate')?.dataset.fromIsland==='yes',start:Date.now(),attempts:0,sent:false};
+ entry={mode,nick,code,pin,mission,fromIsland:$('#onlineCreate')?.dataset.fromIsland==='yes',start:Date.now(),attempts:0,sent:false};
  entryPanel(entry);
  entry.clock=setInterval(updateEntry,1000);
  probeServer(entry);
 }
 function startRoomSocket(mode,nick,code,resuming){
+ const pin=!resuming&&entry?.pin;
+ const openTask=pin&&entry.mission;
  let showHeart=!resuming&&entry?.fromIsland;
  online.pending=true;
  let ws,reason='';
  function finishReturn(){
   // Only a welcome matching both the requested room and resumeTag activates this socket.
-  if(!resuming||!reconnect.locked||!online.active||!online.progressReady)return;
+  if((!resuming&&!openTask)||!reconnect.locked||!online.active||!online.progressReady)return;
   const before=reconnect.mission;
   if(before&&!online.mission)return; // Keep the join timeout until both snapshots arrive.
   clearTimeout(online.joinTimeout);
   reconnect.locked=false;reconnect.tries=0;online.pending=false;reconnect.mission=null;
+  if(before?.fresh){missionMenu();return}
   if(before){restoreMission(before);return}
   close('resume');toast('Połączono · Pokój '+online.code+' · '+coins+' monet');
  }
  function failed(closeCode){
   if(ws&&online.socket!==ws)return;
   if(resuming||online.active)return connectionLost(closeCode,reason);
+  if(pin&&closeCode===4001){
+   forgetPin(pin);
+   leaveEntry(entry,'Ten skrót nie pasuje już do postaci. Wybierz „Graj online” i sprawdź swoją postać.');
+   return;
+  }
   if(entry.sent||reason||closeCode===1008){
    leaveEntry(entry,reason||'Nie otrzymaliśmy potwierdzenia z serwera. Sprawdź połączenie.');
    return;
@@ -2021,6 +2118,7 @@ function startRoomSocket(mode,nick,code,resuming){
   const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true,groupHunt:true,guardianReceipt:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
+  else if(pin){request.resumeTag=pin.tag;request.shortcut=true}
   if(!resuming){
    updateEntry();
    if(online.socket!==ws)return;
@@ -2039,7 +2137,12 @@ function startRoomSocket(mode,nick,code,resuming){
   reconnect.lastSeen=Date.now();
   switch(m.type){
   case 'welcome':{
-   if(resuming&&(m.code!==code||m.resumeTag!==reconnect.tag)){failed(4001);return}
+   if((resuming||pin)&&(m.code!==code||m.resumeTag!==(pin?pin.tag:reconnect.tag))){failed(4001);return}
+   if(pin){
+    let current;
+    try{current=localStorage.getItem('blokoria_lab_guest_token_v1')}catch{}
+    if(current!==reconnect.token||pinnedRoom()?.tag!==pin.tag){failed(4001);return}
+   }
    if(!decodeWorld(m.world)){toast('Błąd synchronizacji świata');ws.close();return}
    if(mode==='create'){openedChests=[];player.yaw=1.107;player.pitch=.195}
    if(!resuming){reconnect.mission=null;lastBattleId=null;journey=newJourney();setGuide('auto')}
@@ -2062,7 +2165,11 @@ function startRoomSocket(mode,nick,code,resuming){
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    probeTrial();sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
-   if(!resuming){close();toast(renamed?'Twój pseudonim w grze to '+online.nick:'🌐 Pokój '+online.code+' – podaj kod znajomemu!')}
+   if(openTask){
+    reconnect.locked=true;online.pending=true;reconnect.mission={fresh:true};
+    open('<div class="tag">BLOKORIA ONLINE</div><h2 role="status">Wczytujemy misję…</h2>');
+    online.joinTimeout=setTimeout(()=>failed(),15000);
+   }else if(!resuming){close();toast(renamed?'Twój pseudonim w grze to '+online.nick:'🌐 Pokój '+online.code+' – podaj kod znajomemu!')}
    break}
   case 'erase_ready':eraseReady(m);break;
   case 'erase_failed':eraseRejected(m.busy);break;
@@ -3100,9 +3207,10 @@ function renderJourney(){
  if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
 }
 
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+ roomShortcut();
  $('#screenOptions').onclick=screenOptions;
  if($('#openTrip'))$('#openTrip').onclick=tripPanel;
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));

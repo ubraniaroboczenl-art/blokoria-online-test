@@ -47,11 +47,11 @@ case "$1" in
     timeout 90 java -jar out/bundletool.jar install-apks --apks=out/BLOKORIA-2.0-LAB.apks \
       --adb="$ANDROID_HOME/platform-tools/adb" --device-id="$ANDROID_SERIAL"
     adb shell pm path pl.blokoria.lab | grep -F 'base.apk'
-    adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=26 '
+    adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=27 '
     echo 'PASS installed APKs selected from the Android App Bundle'
     timeout 45 adb install -r out/tests.apk
     ;;
-  solo|online)
+  solo|online|shortcut)
     if [[ "$1" == solo ]]; then
       adb shell svc wifi disable
       adb shell svc data disable

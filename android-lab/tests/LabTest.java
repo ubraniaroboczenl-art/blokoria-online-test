@@ -111,6 +111,16 @@ public final class LabTest extends Instrumentation {
                 // store before instrumentation forcibly terminates this process.
                 runOnMainSync(app::onBackPressed);
                 SystemClock.sleep(7500);
+            } else if ("shortcut".equals(mode)) {
+                check("remembered after process restart", "document.getElementById('roomShortcut').innerText.includes('72DE0A') && document.getElementById('onlineIndicator').hidden", 10);
+                click("missionPinned");
+                check("fresh mission after relaunch", "document.getElementById('missionBack') && document.getElementById('missionCard').innerText.includes('Wydobądźcie') && document.getElementById('onlineIndicator').innerText.includes('72DE0A')", 120);
+                check("solo isolated on shortcut", "JSON.parse(localStorage.blokoria_save_v1).w===JSON.parse(localStorage.ciPriorWorld).w", 8);
+                click("missionBack");
+                click("openMenu");
+                click("goOnline");
+                click("pinRoom");
+                check("shortcut removed", "!localStorage.blokoria_pinned_room_v1", 10);
             } else {
                 check("solo reload from disk", "localStorage.getItem('blokoria_save_v1')", 8);
                 check("practice survived app restart", "localStorage.blokoria_island_v1==='1'", 8);
@@ -164,6 +174,9 @@ public final class LabTest extends Instrumentation {
                 click("safeBack");
                 check("decision indicator", "document.getElementById('decisionInfo')", 6);
                 check("shared profile", "document.getElementById('sharedProfile').innerText.includes('Wspólny profil')", 10);
+                click("pinRoom");
+                check("room pinned", "JSON.parse(localStorage.blokoria_pinned_room_v1).code==='72DE0A'", 10);
+                SystemClock.sleep(7500);
             }
             result.putString("result", "PASS-" + mode);
             finish(Activity.RESULT_OK, result);

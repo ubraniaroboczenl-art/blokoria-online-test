@@ -56,6 +56,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
 - [x] [LAB 19.2 · kontrola budowli w kwarantannie](MODERATION-RECOVERY-2.0.md). Prywatny podgląd zgłoszonych bloków po imporcie, rozpoznanie ponownej budowy i konfliktu działki. Testy na danych syntetycznych w obu wariantach odzyskiwania.
 - [x] [LAB 19.3 · blokada otwarcia odzyskanego świata](MODERATION-RECOVERY-2.0.md). Nierozstrzygnięte sprawy i brak zgłoszonego pokoju zatrzymują aktywację przed przełączeniem rejestru. Decyzja o zachowaniu mapy dotyczy konkretnej wersji i jednej sprawy.
+- [x] [LAB 27 · skrót do pokoju](SKROT-POKOJU-LAB-27.md). Dobrowolny zapis jednego skrótu, powrót do obozu lub misji po zamknięciu gry i sprawdzenie zgodności postaci.
 - [x] [LAB 26 · powrót do misji](POWROT-MISJI-LAB-26.md). Po przerwie w połączeniu gra odtwarza otwarte okno misji i pokazuje postęp drużyny oraz potwierdzoną premię.
 - [x] [LAB 25 · telefon i obrót ekranu](TELEFON-LAB-25.md). Reset joysticka, dwa układy narzędzi, dostępne przyciski misji oraz test powrotu do pokoju.
 - [x] [LAB 24 · Strażnicy obozu](STRAZNICY-LAB-24.md). Osobne rozliczenie walki i premii w podsumowaniu po powrocie, sprawdzone także z drugim urządzeniem.

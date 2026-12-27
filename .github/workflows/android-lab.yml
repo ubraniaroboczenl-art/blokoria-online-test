@@ -50,6 +50,9 @@ jobs:
       - name: Join LAB room, disconnect, reconnect and resume
         timeout-minutes: 4
         run: bash android-lab/tests/emulator.sh online
+      - name: Force stop, relaunch and return to the saved room mission
+        timeout-minutes: 4
+        run: bash android-lab/tests/emulator.sh shortcut
       - name: Diagnostics and cleanup
         if: always()
         run: bash android-lab/tests/emulator.sh finish
