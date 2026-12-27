@@ -912,12 +912,37 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  #firstTrip .trip-cost{padding:3px 0;font-size:13px}
  #firstTrip button{min-height:44px;font-size:14px;padding:8px;margin:5px 0 0}
 }
+/* LAB 49 · camp stays accessible independently of tools and room state. */
+#campReturn{position:relative;display:flex;align-items:center;justify-content:center;flex:none;gap:7px;min-height:44px;padding:7px 12px;color:#fff4ce;font:750 14px/1.1 system-ui;border:1px solid #ffdc84;border-radius:13px;background:linear-gradient(#265255,#0e2d38);box-shadow:0 3px 8px #00172155;touch-action:manipulation}
+#campReturn svg{width:24px;height:24px}
+#campReturn:active{background:#356e67}
+#campReturn:focus-visible,#familyOptions:focus-visible{outline:3px solid #fcdf88;outline-offset:2px}
+#familyOptions{display:block;width:100%;margin:8px auto;color:#a8f3da}
+#adultAnswer{display:block;margin:10px auto 16px;font-size:19px;width:7em;padding:12px;border-radius:10px}
+body.familySolo :is(#goOnline,#sparkJourney,#sparkTrip,#roomShortcut,#resetWorld,#importSave,#soloCopies){display:none!important}
+#campReturn[data-warning]::after{content:'!';position:absolute;top:-3px;left:-4px;background:#a32813;border:2px solid #fff2bd;border-radius:50%;width:19px;height:19px;font:bold 15px/18px system-ui}
+@media(max-width:900px),(max-height:550px){
+ #campReturn{flex-direction:column;gap:1px;font-size:10px;white-space:nowrap;width:52px;height:44px;padding:2px}
+ #campReturn svg{width:23px;height:23px}
+ #campReturn .wideCamp{display:none}
+}
+@media(max-width:410px){
+ .hud .top{gap:3px;left:var(--edge);right:var(--right)}
+ .hud .stats{gap:2px}
+ .hud .stats .pill{padding:4px 3px;font-size:11px;line-height:15px}
+}
+@media(max-width:355px){
+ .hud .stats .pill{font-size:10px;padding:4px 2px}
+}
+@media(orientation:landscape) and (max-height:550px) and (max-width:620px){
+ .hud .stats .pill{padding:4px;font-size:11px}
+}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Trójwymiarowy świat gry BLOKORIA"></canvas><div id="tint"></div>
 <div class="hud">
- <div class="top"><div class="brand"><strong>◆ BLOKORIA</strong><small>KRÓLESTWA I PRZYGODY · 2.0</small></div><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
+ <div class="top"><button id="campReturn" aria-label="Wróć do obozu" aria-keyshortcuts="R" title="Wróć do obozu (R)"><svg aria-hidden="true" viewBox="0 0 28 26"><path d="M2 22 14 4 26 22Z" fill="#ffc15d"/><path d="m14 4 5 18h7Z" fill="#f58940"/><path d="m8 22 5-10 4 10Z" fill="#15363f"/><path d="m11 1 4 6m2-6-4 6M1 22h26" fill="none" stroke="#fff1b5" stroke-width="2" stroke-linecap="round"/></svg><span><span class="wideCamp">Wróć </span>do obozu</span></button><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
  <div id="teamRadar" hidden aria-label="Znajomi w pokoju online"></div><div id="peerLabels" aria-hidden="true"></div><button id="onlineIndicator" aria-controls="teamRadar" aria-expanded="false" title="Znajomi w pokoju" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></button><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
  <button id="toolToggle" aria-controls="toolList" aria-expanded="true" aria-label="Pokaż lub schowaj narzędzia">•••</button>
  <div class="tool" id="toolList"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button><button id="openAdventures">⚔️ Przygody</button><button id="missionOpen" hidden></button></div>
@@ -1597,6 +1622,18 @@ function teleportToPeer(pid){
  if(!target){toast('Nie znaleziono tego gracza');return}
  if(emitOnline({type:'teleport_to',id:pid}))toast('⚡ Przenoszenie do '+target.nick+'...');
 }
+function quickCamp(){
+ if(!running||!overlay.hidden||checking||reconnect.locked||document.hidden||entry)return;
+ resetControls();setRadar(false);
+ if(online.active){returnToCamp();return}
+ if(!localOnly())return;
+ player.x=CAMP_X;player.z=CAMP_Z;player.y=surface(20,20)+1.62;
+ player.vy=0;player.ground=true;player.yaw=1.05;player.pitch=-.34;
+ updateSafetyUI();updateUI();
+ if(persist()&&!soloProblem)toast('🏕️ Witaj w obozie!');
+ else toast(soloProblem||'Jesteś w obozie. Sprawdź zapis w menu.');
+}
+$('#campReturn').onclick=quickCamp;
 function returnToCamp(){
  if(!online.active){toast('Ta funkcja działa w pokoju online');return}
  if(emitOnline({type:'teleport_camp'}))toast('🏕️ Powrót do obozu...');
@@ -1629,7 +1666,41 @@ function switchRoom(){
  }catch{toast('Zapisz kod pokoju i wybierz „Opuść pokój”.');return}
  exitRoom();
 }
+const FAMILY_KEY='blokoria_family_solo_v1';
+function familyOnly(){
+ try{return localStorage.getItem(FAMILY_KEY)==='1'}catch{return true}
+}
+function familyPanel(){
+ if(!localOnly())return;
+ const locked=familyOnly();
+ const a=12+Math.floor(Math.random()*8),b=4+Math.floor(Math.random()*6);
+ open(`<div class="tag">DLA OPIEKUNA</div><h2>Tryb rodzinny</h2>
+ <p>Na tym urządzeniu gra ukryje pokoje, zaproszenia i opcje zastępowania świata. Nadal można grać solo i pobrać zapis. Świat zapisuje się automatycznie.</p>
+ <p>Ustawienie działa w tej przeglądarce lub aplikacji do wyłączenia albo wyczyszczenia danych. Zagadka ogranicza przypadkowe zmiany. Nie zastępuje kontroli rodzicielskiej urządzenia.</p>
+ ${locked?'<label for="adultAnswer">Zadanie dla opiekuna. Ile to <b id="adultTask">'+a+' × '+b+'</b>?</label><input id="adultAnswer" inputmode="numeric" maxlength="3" autocomplete="off">':''}
+ <p role="status" id="familyNote"></p>
+ <button class="primary" id="familyApply">${locked?'Wyłącz tryb rodzinny':'Włącz tylko grę solo'}</button>
+ <button class="secondary" id="familyBack">Wróć do menu</button>`);
+ $('#familyBack').onclick=()=>menu(!hadSave);
+ $('#familyApply').onclick=()=>{
+  if(!localOnly()||familyOnly()!==locked){menu(!hadSave);return}
+  if(locked&&$('#adultAnswer').value.trim()!==String(a*b)){
+   $('#familyNote').textContent='Sprawdź wynik z opiekunem.';return;
+  }
+  try{
+   if(locked)localStorage.removeItem(FAMILY_KEY);
+   else localStorage.setItem(FAMILY_KEY,'1');
+  }catch{$('#familyNote').textContent='Ustawienia urządzenia blokują zapis. Pozostaje gra solo.';return}
+  menu(!hadSave);
+ };
+}
+window.addEventListener('storage',e=>{
+ if(e.key!==FAMILY_KEY&&e.key!==null)return;
+ if(familyOnly()&&!localOnly()){location.reload();return}
+ if(localOnly()&&!overlay.hidden)menu(!hadSave);
+});
 function resumeRoomSwitch(){
+ if(familyOnly())return;
  let previous;
  try{
   previous=JSON.parse(sessionStorage.getItem(roomSwitchKey));
@@ -1811,7 +1882,7 @@ function forgetPin(pin){
 }
 function roomShortcut(){
  const box=$('#roomShortcut');
- if(!box)return;
+ if(!box||familyOnly())return;
  const pin=pinnedRoom();
  const solo=$('#startGame');
  if(solo){
@@ -1874,6 +1945,8 @@ async function copyRoomCode(){
  }finally{button.disabled=false}
 }
 function onlineMenu(){
+ if(familyOnly()&&!online.active)return;
+
  open(`<div class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
  ${online.active?`<section class="room-invite" aria-label="Zaproszenie do pokoju">
    <header><h2>Kod pokoju</h2><span id="roomIdentity"></span></header>
@@ -1930,6 +2003,7 @@ function onlineMenu(){
 }
 // A random per-browser guest token. This is not a full account/login system.
 function getGuestToken(){
+ if(familyOnly())return null;
  try{
   const key='blokoria_lab_guest_token_v1',stored=localStorage.getItem(key);
   if(stored&&/^[a-f0-9]{64}$/.test(stored))return stored;
@@ -2098,6 +2172,8 @@ function rescueForm(){
 }
 // Standalone pairing socket: the new device authenticates BEFORE joining any room.
 function redeemDeviceLink(recovering){
+ if(familyOnly()&&!online.active)return;
+
  if(online.active||online.pending)return;
  const field=$(recovering?'#rescueInput':'#deviceLinkCode'),status=$(recovering?'#rescueStatus':'#deviceLinkStatus');
  const submit=$(recovering?'#recoverNow':'#deviceLinkRedeem');
@@ -2476,7 +2552,9 @@ window.addEventListener('offline',()=>{
  updateEntry();
 });
 
-function connectOnline(mode,pin=null,mission=false){if(online.pending||online.active)return;
+function connectOnline(mode,pin=null,mission=false){
+ if(familyOnly()&&!online.active)return;
+if(online.pending||online.active)return;
  if(pin&&pin.tag!==pinnedRoom()?.tag){roomShortcut();return}
  const nick=pin?.nick||($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
  const code=pin?.code||($('#onlineCode')?.value||'').toUpperCase().replace(/[\s-]/g,'');
@@ -2507,6 +2585,8 @@ function connectOnline(mode,pin=null,mission=false){if(online.pending||online.ac
  probeServer(entry);
 }
 function startRoomSocket(mode,nick,code,resuming){
+ if(familyOnly()&&!online.active)return;
+
  const pin=!resuming&&entry?.pin;
  const openTask=pin&&entry.mission;
  let showHeart=!resuming&&entry?.fromIsland==='yes';
@@ -3199,6 +3279,10 @@ function localOnly(){
 function soloWarning(message){
  if(soloProblem!==message&&message&&!document.hidden)toast(message);
  soloProblem=message;
+ const camp=$('#campReturn');
+ camp.toggleAttribute('data-warning',!!message);
+ camp.title=message||'Wróć do obozu (R)';
+ camp.setAttribute('aria-label','Wróć do obozu'+(message?'. '+message:''));
  const note=$('#soloStatus');
  if(note){note.hidden=!message&&!soloRecovered;note.textContent=message||'Odzyskano świat z kopii na tym urządzeniu.'}
 }
@@ -3231,6 +3315,9 @@ function soloData(){
  for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
  return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,contentVersion:2,savedAt:Date.now()});
 }
+function newerSave(raw){
+ try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>2}catch{return false}
+}
 function currentPrimary(){
  const current=localStorage.getItem(SAVE_KEY);
  if(current!==lastPrimary){
@@ -3247,6 +3334,11 @@ function persist(){
   const next=soloData();
   if(!readSolo(next))throw Error();
   const previous=readSolo(lastPrimary);
+  const checkpoint=localStorage.getItem(COPY_KEY);
+  if(newerSave(checkpoint)){
+   localStorage.setItem(SAVE_KEY,next);lastPrimary=next;
+   soloWarning('Świat zapisany. Kopia z nowszej wersji jest chroniona.');return true;
+  }
   if(previous&&Date.now()-lastCopyAt>=COPY_INTERVAL){
    try{
     localStorage.setItem(COPY_KEY,lastPrimary);
@@ -3275,8 +3367,7 @@ function recover(){
   const copy=localStorage.getItem(COPY_KEY);
   if(!value){
    // Never roll an unsupported future version back to an older checkpoint.
-   let future=false;
-   try{const item=JSON.parse(lastPrimary);future=item?.version>1||item?.contentVersion>2}catch{}
+   const future=newerSave(lastPrimary)||newerSave(copy);
    if(!future)value=readSolo(copy);
    if(value)soloRecovered=true;
    else if(lastPrimary!==null||copy!==null){
@@ -3310,12 +3401,13 @@ function soloSummary(d){
  return `<p>${safeHTML(time)}</p><strong>🪙 ${d.coins} · ⭐ ${d.xp} XP · 🧱 ${d.stats.placed||0}</strong>`;
 }
 function replaceSolo(text,fromCopy){
- if(!localOnly())return;
+ if(!localOnly()||familyOnly())return;
  const value=readSolo(text);
  if(!value){alert('Nieprawidłowy zapis. Twój świat pozostaje bez zmian.');return}
  try{
   if(!currentPrimary())return;
   const priorCopy=localStorage.getItem(COPY_KEY);
+  if(newerSave(priorCopy)||newerSave(lastPrimary))return soloWarning('Zaktualizuj grę przed zastąpieniem zapisu z nowszej wersji.');
   if(fromCopy&&priorCopy!==text)return soloWarning('Kopia się zmieniła. Otwórz panel ponownie.');
   // Two atomic writes in this order keep a good primary if storage is full.
   const next=JSON.stringify({...value.d,savedAt:Date.now()});
@@ -3542,11 +3634,13 @@ function sparkPlay(){
  if(done){
   $('#sparkSolo').onclick=close;
   $('#sparkJourney').onclick=()=>{
+   if(familyOnly())return;
    onlineMenu();
    $('#onlineHint').textContent='Utwórz pokój lub dołącz do znajomych. Pokażę Ci następny krok pierwszej wyprawy.';
    $('#onlineCreate').dataset.fromIsland='journey';
   };
   $('#sparkTrip').onclick=()=>{
+   if(familyOnly())return;
    onlineMenu();
    $('#onlineHint').textContent='Po wejściu do pokoju otworzę dla Ciebie Serce BLOKORII. Ty zdecydujesz, kiedy rozpocząć obronę.';
    $('#onlineCreate').dataset.fromIsland='yes';
@@ -3699,7 +3793,9 @@ function renderJourney(){
  if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
 }
 
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+function menu(isNew){
+ document.body.classList.toggle('familySolo',familyOnly());
+ open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button>${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  roomShortcut();
@@ -3710,15 +3806,18 @@ function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>B
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
  if(!localOnly())return;
+ $('#familyOptions').onclick=familyPanel;
  $('#sparkStart').onclick=sparkPlay;
  soloWarning(soloProblem);
  $('#soloCopies').onclick=copyMenu;
  $('#exportSave').onclick=exportSave;
  $('#importSave').onclick=()=>$('#saveFileInput').click();
  if($('#resetWorld'))$('#resetWorld').onclick=()=>{
+  if(familyOnly())return;
   if(!confirm('Usunąć świat solo i jego kopię z tego urządzenia? Postać online pozostanie bez zmian.'))return;
   try{
    if(!currentPrimary())return;
+   if(newerSave(lastPrimary)||newerSave(localStorage.getItem(COPY_KEY)))return soloWarning('Zaktualizuj grę przed usunięciem zapisu z nowszej wersji.');
    localStorage.removeItem(COPY_KEY);localStorage.removeItem(SAVE_KEY);reloadSolo();
   }catch{toast('Nie udało się usunąć zapisu.')}
  };
@@ -4156,7 +4255,7 @@ function renderTrip(){
    <small>${lack.length?lack.map(([n])=>n==='Drewno'?'Szukaj pni drzew.':n==='Kamień'?'Kamień znajdziesz pod ziemią.':'Wykonuj zadania, żeby zdobyć monety.').join(' '):'Koszt zostanie pobrany dopiero po potwierdzeniu.'}</small>`;
   action='forge';button='Otwórz warsztat';
  }else if(stage===2){
-  detail=`<p>Wyjdź z obozu i podejdź do potwora. Dotknij <b>Namierz</b>, żeby krótko śledzić cel. Przytrzymaj, żeby śledzić dłużej. Cios zadajesz przyciskiem <b>ATAK</b>. Aby wrócić, dotknij kodu pokoju i wybierz „Wróć do obozu”.</p>`;
+  detail=`<p>Wyjdź z obozu i podejdź do potwora. Dotknij <b>Namierz</b>, żeby krótko śledzić cel. Przytrzymaj, żeby śledzić dłużej. Cios zadajesz przyciskiem <b>ATAK</b>. Aby wrócić, dotknij namiotu w lewym górnym rogu lub naciśnij R.</p>`;
   if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Masz za mało energii na nagrodę za walkę. Nadal możesz pokonać potwora.':'Nagroda za zwycięstwo zużywa '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
   if(huntOpen()&&!isArena()){action='hunt';button='Włącz kompas do potwora'}
   else{action='map';button='Zobacz mapę'}
@@ -4671,7 +4770,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.48';
+const labVersion='2.0-lab.49';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -5021,7 +5120,7 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 function joystickMotion(e){let r=$('#joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;let max=r.width*.31,len=Math.max(1,Math.hypot(dx,dy)),factor=Math.min(1,max/len);joy.x=dx*factor/max;joy.y=dy*factor/max;$('#joydot').style.transform=`translate(${joy.x*max}px,${joy.y*max}px)`}
-$('#joystick').addEventListener('pointerdown',e=>{joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);$('#joystick').addEventListener('lostpointercapture',resetJoy);
+$('#joystick').addEventListener('pointerdown',e=>{if(joyPointer!==null||!running||!overlay.hidden)return;joyPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);joystickMotion(e)});$('#joystick').addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)joystickMotion(e)});function resetJoy(e){if(joyPointer===e.pointerId){joyPointer=null;joy={x:0,y:0};$('#joydot').style.transform='translate(0,0)'}}$('#joystick').addEventListener('pointerup',resetJoy);$('#joystick').addEventListener('pointercancel',resetJoy);$('#joystick').addEventListener('lostpointercapture',resetJoy);
 // A camera drag must not spend a swing, mine a block or open a chest.
 canvas.addEventListener('pointerdown',e=>{
  if(!running||lookPointer||(e.pointerType==='mouse'&&e.button!==0))return;
@@ -5097,7 +5196,7 @@ if(!overlay.hidden&&$('#sparkCard')){
  if(e.code==='Escape'){e.preventDefault();menu(!hadSave)}
  return;
 }
-if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){quickCamp();return}pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 

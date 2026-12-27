@@ -48,7 +48,7 @@ def play(page, origin):
         size = page.viewport_size
         assert abs(d['x']+d['width']/2-size['width']/2)<1
         assert abs(d['y']+d['height']/2-size['height']/2)<1
-        check_buttons('toolToggle','openMenu','jump','mine','place','joystick')
+        check_buttons('campReturn','toolToggle','openMenu','jump','mine','place','joystick')
         assert page.evaluate("""() => {
           const reticle=document.querySelector('.cross').getBoundingClientRect();
           return ['#quest','#onlineIndicator','#toolList','#target','.hotbar'].every(sel=>{
@@ -82,6 +82,8 @@ def play(page, origin):
     page.wait_for_timeout(3100)
     check_aim()
     shot('portrait')
+    page.tap('#campReturn')
+    expect(page.locator('#onlineIndicator')).to_be_visible()
     page.tap('#toolToggle')
     expect(page.locator('#toolList')).to_be_hidden()
     hold()

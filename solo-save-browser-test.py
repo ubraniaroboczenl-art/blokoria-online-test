@@ -110,7 +110,37 @@ with sync_playwright() as pw:
     save()
     assert data(primary)==original and data(copy)==original
     assert 'Nie zapisano' in page.inner_text('#soloStatus')
+    assert page.locator('#campReturn').get_attribute('data-warning') is not None
     assert not data('blokoria_lab_guest_token_v1')
+    change(copy,future)
+    page.reload();save()
+    assert data(copy)==future and 'chroniona' in page.inner_text('#soloStatus')
+    change(copy,original)
+    away=dict(made,player=dict(made['player'],x=8.5,z=10.5))
+    for keyboard in (True,False):
+        change(primary,json.dumps(away))
+        page.reload();click('startGame')
+        if keyboard:
+            page.keyboard.press('r')
+        else:
+            click('campReturn')
+        home=json.loads(data(primary))
+        assert home['player']['x']==home['player']['z']==20.5,home['player']
+        for field in ('inv','hp','coins','xp','w'):
+            assert home[field]==away[field],field
+    print('PASS camp return by button and R, inventory intact, future checkpoint protected')
+    click('openMenu');click('familyOptions');click('familyApply')
+    page.reload()
+    assert not page.is_visible('#goOnline') and not page.is_visible('#resetWorld')
+    click('goOnline')
+    assert not page.query_selector('#onlineNick')
+    click('familyOptions')
+    page.fill('#adultAnswer','0');click('familyApply')
+    assert 'opiekunem' in page.inner_text('#familyNote')
+    a,b=map(int,page.inner_text('#adultTask').split('×'))
+    page.fill('#adultAnswer',str(a*b));click('familyApply')
+    assert page.is_visible('#goOnline') and not data('blokoria_lab_guest_token_v1')
+    print('PASS persistent family mode, online guard and adult unlock')
     page.reload()
     with page.expect_navigation():
         click('resetWorld')

@@ -72,6 +72,14 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           python -m pip install playwright==1.56.0
+      - name: Capture local solo gameplay for listing review
+        run: CHROMIUM="$(command -v google-chrome)" python -u play-lab/screenshots.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLOKORIA-LAB-screenshots
+          path: play-shots/*.png
+          retention-days: 14
+          if-no-files-found: error
       - name: Privacy notice, offline Android content and deletion links
         run: |
           export CHROMIUM="$(command -v google-chrome)"
