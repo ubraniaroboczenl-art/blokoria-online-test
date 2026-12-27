@@ -150,6 +150,27 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .mission-bonus{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:12px;background:#efb43f13;border:1px solid #efba5245;border-radius:12px;color:#ffda87;font-size:14px}
 .mission-bonus span{font-size:12px;color:#ffeac0}
 #missionCard small{display:block;font-size:12px;line-height:1.4;color:#9bbdc9;margin:8px 0 13px}
+.room-invite{margin:12px 0 8px;padding:12px 14px;border:1px solid #65d8c184;border-radius:17px;text-align:left;background:linear-gradient(120deg,#16494b,#112e40)}
+.room-invite header,.invite-code,.room-seats{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.room-invite h2{margin:0;color:#d4fcf5;font-size:15px;letter-spacing:0}
+#roomIdentity{color:#c4e1e9;font-size:13px;overflow-wrap:anywhere}
+.invite-code{margin:10px 0}
+#inviteCode{flex:1;min-width:110px;width:110px;padding:6px 0;font:700 clamp(22px,6.6vw,27px) ui-monospace,monospace;letter-spacing:.08em;background:none;color:#ffdf91;border:none;touch-action:auto;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#inviteCode:focus-visible{outline:2px solid #73dbc6;border-radius:5px}
+#copyRoom{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:118px;min-height:44px;margin:0;padding:10px 6px;font-size:14px;font-weight:750;border:0;border-radius:12px;background:#91ebd5;color:#103439}
+#copyRoom:disabled{opacity:.7}
+.room-seats{border-top:1px dashed #89d3cd55;padding-top:10px;color:#c0f6e8;font-size:14px;font-weight:700}
+.room-seats[data-full=true]{color:#ffdc93}
+.room-seats span{display:flex;gap:4px}
+.room-seats i{width:15px;height:11px;border:1px solid #87d9cd;border-radius:3px}
+.room-seats i.filled{background:#83dfca}
+#copyNote{display:block;color:#cbdee6;font-size:13px;line-height:1.35;margin-top:8px}
+#copyNote[data-state=done]{color:#a1f4d0}
+#copyNote[data-state=manual],#codeWarning{color:#ffdc93}
+#codeWarning{font-size:14px;text-align:left;margin:6px 0 0}
+#onlineCode[aria-invalid=true]{outline:2px solid #ffbc6c}
+#entryRetry{margin:0 0 10px}
+@media(max-width:350px){.room-invite{padding:10px}.invite-code{flex-direction:column}#copyRoom,#inviteCode{width:100%;text-align:center}}
 .room-pin{margin:12px 0;padding:13px;border:1px solid #65d8c17a;border-radius:16px;background:linear-gradient(115deg,#12444b,#112e40);text-align:left;color:#e8fffc}
 .room-pin header,.pin-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .room-pin strong{display:block;color:#ffdd97;letter-spacing:1px;font-size:19px}
@@ -1314,7 +1335,8 @@ function updateTeamRadar(){
  if(!online.peers.size){const t=document.createElement('div');t.textContent='Czekamy na znajomych…';el.append(t)}
  const home=document.createElement('button');home.className='radar-home';home.type='button';home.textContent='🏕️ WRÓĆ DO OBOZU';home.onclick=returnToCamp;el.append(home);
 }
-function onlineLabel(){renderEnergy();updateMission();const n=1+online.peers.size;const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`👥 ${online.code} · ${n}/4`:''}updateTeamRadar()}
+function occupiedSeats(){return online.mission?.occupied??(1+online.peers.size)}
+function onlineLabel(){renderEnergy();updateMission();const n=occupiedSeats();const e=document.getElementById('onlineIndicator');if(e){e.hidden=!online.active;e.textContent=online.active?`👥 ${online.code} · ${n}/4`:''}updateTeamRadar()}
 const roomSwitchKey='blokoria_lab_switch_room';
 function switchRoom(){
  // Reload through the solo save so a failed join cannot leak online blocks
@@ -1373,7 +1395,18 @@ function dataGuide(){
 const fairPlay='Nie obrażaj, nie nękaj i nie oszukuj. Zakazane są groźby, treści seksualne, nawoływanie do nienawiści i obraźliwe budowle. Nie podawaj swoich ani cudzych danych. Kod pokoju udostępniaj tylko zaufanym osobom.';
 function updateRoomSafety(){
  const info=$('#decisionInfo'),name=$('#roomIdentity');
- if(name)name.textContent='👥 '+(1+online.peers.size)+' / 4 · '+online.nick;
+ if(name)name.textContent=online.nick;
+ const seats=$('#roomSeats');
+ if(seats){
+  const count=occupiedSeats(),free=Math.max(0,4-count);
+  seats.dataset.full=String(!free);
+  const label=free>1?free+' wolne miejsca':free?'1 wolne miejsce':'Pokój pełny';
+  const text=count+'/4 · '+label;
+  if(seats.firstElementChild.textContent!==text){
+   seats.firstElementChild.textContent=text;
+   seats.querySelectorAll('i').forEach((slot,i)=>slot.classList.toggle('filled',i<count));
+  }
+ }
  if(info)info.textContent=online.limited?'Ograniczenie działań · Zobacz decyzję':online.decisions?.length?'Moje decyzje · '+online.decisions.length:'';
 }
 // Refresh open rosters only. Never interrupt a pending form or reopen a hidden menu.
@@ -1540,10 +1573,33 @@ window.addEventListener('storage',e=>{
   if(online.active&&$('#pinRoom'))pinControls();
  }
 });
+async function copyRoomCode(){
+ const button=$('#copyRoom'),input=$('#inviteCode'),note=$('#copyNote'),code=online.code;
+ if(!button||button.disabled||!online.active||overlay.hidden||input.value!==code)return;
+ button.disabled=true;
+ try{
+  await navigator.clipboard.writeText(code);
+  if(!button.isConnected||overlay.hidden)return;
+  note.dataset.state='done';
+  note.textContent='✓ Skopiowano sam kod. Przekaż go zaufanej osobie.';
+ }catch{
+  if(!button.isConnected||overlay.hidden)return;
+  note.dataset.state='manual';
+  note.textContent='Przytrzymaj kod i wybierz „Kopiuj” lub przepisz go ręcznie.';
+  input.focus();input.select();
+ }finally{button.disabled=false}
+}
 function onlineMenu(){
  open(`<div class="tag">BLOKORIA 2.0 LAB • ONLINE</div>
- ${online.active?`<h2 style="margin:12px 0 0">Pokój <code>${online.code}</code></h2>
-  <div id="roomIdentity" style="font-size:13px;color:#cbe1e6">👥 ${1+online.peers.size} / 4 graczy · ${safeHTML(online.nick)}</div>
+ ${online.active?`<section class="room-invite" aria-label="Zaproszenie do pokoju">
+   <header><h2>Kod pokoju</h2><span id="roomIdentity"></span></header>
+   <div class="invite-code">
+    <input id="inviteCode" aria-label="Kod pokoju" readonly value="${safeHTML(online.code)}">
+    <button id="copyRoom"><svg aria-hidden="true" width="17" height="18" viewBox="0 0 18 19" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="6" width="10" height="11" rx="2"/><path d="M3 13q-1 0-1-2V4q0-2 2-2h6q2 0 2 2"/></svg>Kopiuj kod</button>
+   </div>
+   <div class="room-seats" id="roomSeats"><b role="status"></b><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+   <small id="copyNote" role="status">Udostępniaj kod tylko zaufanym osobom.</small>
+  </section>
   ${online.safety?'<button id="openSafety" class="secondary">🛡️ Bezpieczeństwo i zgłoszenia<span id="decisionInfo" aria-live="polite"></span></button>':''}
   <button class="secondary" id="roomJourney">Podsumowanie wyprawy</button>
   <section class="room-pin"><small id="pinInfo" role="status"></small><button id="pinRoom"></button></section>
@@ -1566,10 +1622,12 @@ function onlineMenu(){
   <p id="nickAdvice">Inni zobaczą Twój pseudonim. Nie wpisuj nazwiska, adresu ani telefonu. Niedozwolone nazwy zastąpimy nazwą „Odkrywca”.</p>
   <details class="reward-rules"><summary>Zasady gry online</summary><p>${fairPlay}</p><p>Jeśli coś Cię zaniepokoi, wyjdź z pokoju i porozmawiaj z zaufaną osobą dorosłą. W menu pokoju możesz zgłosić gracza lub budowlę. Moderator może usunąć zgłoszone bloki lub ograniczyć działania na 24 godziny. Odwołanie znajdziesz w menu pokoju w sekcji „Bezpieczeństwo i zgłoszenia”.</p></details>
   <p>Tworząc pokój lub dołączając do niego, akceptujesz zasady gry online.</p>
-  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><p style="margin:12px 0 5px">Lub wpisz 6-znakowy kod zaproszenia:</p><input id="onlineCode" placeholder="NP. ABC123" maxlength="6" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
+  <label for="onlineNick">Nazwa postaci (maks. 16 znaków)</label><input id="onlineNick" autocomplete="off" aria-describedby="nickAdvice" maxlength="16" value="Odkrywca" style="display:block;width:100%;font-size:18px;padding:12px;margin:9px 0 14px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="primary" id="onlineCreate">UTWÓRZ POKÓJ</button><label for="onlineCode" style="display:block;margin:12px 0 5px">Lub wpisz albo wklej kod pokoju</label><input id="onlineCode" placeholder="NP. ABC123" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="codeWarning" autocapitalize="characters" style="width:100%;padding:12px;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:3px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><div id="codeWarning" role="alert" hidden></div><button class="secondary" style="margin-top:9px" id="onlineJoin">DOŁĄCZ DO POKOJU</button><button class="secondary" id="rescueStart" style="margin-top:12px">🔑 Odzyskaj postać po utracie telefonu</button><div class="guide" style="margin-top:12px;grid-template-columns:1fr"><div><strong>🔗 Masz kod ze starego telefonu?</strong><p>Połącz to urządzenie ze swoją dotychczasową postacią przed wejściem do pokoju.</p><input id="deviceLinkCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:block;width:100%;font-size:16px;padding:12px;background:#10293b;color:white;border:1px solid #78acb3;border-radius:12px"/><button class="secondary" id="deviceLinkRedeem" style="margin-top:9px">POŁĄCZ URZĄDZENIE</button><p class="note" id="deviceLinkStatus">Kod jednorazowy jest ważny 10 minut. Nie udostępniaj go obcym.</p></div></div>`}<button class="secondary" style="margin-top:12px" id="onlinePlots">🏡 Działki i budowanie</button><button class="secondary" style="margin-top:14px" id="onlineSolo">← Wróć do menu</button><p class="note" id="onlineStatus">Zapisz kod pokoju, aby móc wrócić do swoich budowli.</p>`);
  if(online.active){
   updateOnlineProfile();
   pinControls();
+  $('#copyRoom').onclick=copyRoomCode;
+  $('#inviteCode').onclick=e=>e.target.select();
   $('#roomJourney').onclick=()=>journeyPanel(onlineMenu);
   updateRoomSafety();$('#switchRoom').onclick=switchRoom;
  }
@@ -1579,7 +1637,12 @@ function onlineMenu(){
  if($('#rescueStart'))$('#rescueStart').onclick=rescueForm;
  const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
  if(online.active){$('#onlineBack').onclick=close;$('#deviceLinkIssue').onclick=()=>emitOnline({type:'link_issue'});$('#onlineLeave').onclick=exitRoom}
- else{$('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join');$('#deviceLinkRedeem').onclick=()=>redeemDeviceLink(false)}
+ else{
+  $('#onlineCode').oninput=e=>{
+   e.target.removeAttribute('aria-invalid');
+   $('#codeWarning').hidden=true;
+  };
+  $('#onlineCreate').onclick=()=>connectOnline('create');$('#onlineJoin').onclick=()=>connectOnline('join');$('#deviceLinkRedeem').onclick=()=>redeemDeviceLink(false)}
 }
 // A random per-browser guest token. This is not a full account/login system.
 function getGuestToken(){
@@ -1977,10 +2040,19 @@ function leaveEntry(e,reason=''){
  stopEntry();
  detachSocket();
  if(reason){
-  open(`<div class="tag">BLOKORIA ONLINE</div><h2>Nie udało się wejść</h2>
-   <p role="alert" id="entryError">${safeHTML(reason)}</p>
-   <button class="secondary" id="entryBack">${e.pin?'Wróć do menu':'Wróć do wyboru pokoju'}</button>`);
+  const full=e.issue==='room_full',missing=e.issue==='room_missing';
+  const title=full?'Pokój jest pełny':missing?'Sprawdź kod pokoju':'Nie udało się wejść';
+  const message=full?'W pokoju '+e.code+' grają już 4 osoby. Spróbuj ponownie, gdy ktoś wyjdzie.':
+   missing?'Nie znaleziono pokoju '+e.code+'. Sprawdź kod u osoby, która Cię zaprosiła.':reason;
+  open(`<div class="tag">BLOKORIA ONLINE</div><h2>${title}</h2>
+   <p role="alert" id="entryError">${safeHTML(message)}</p>
+   ${full?'<button class="primary" id="entryRetry">Spróbuj ponownie</button>':''}
+   <button class="secondary" id="entryBack">${e.pin?'Wróć do menu':missing?'Popraw kod':'Wróć do wyboru pokoju'}</button>`);
   $('#entryBack').onclick=()=>restoreEntry(e);
+  if(full)$('#entryRetry').onclick=()=>{
+   restoreEntry(e);
+   connectOnline('join',e.pin,e.mission);
+  };
  }else restoreEntry(e);
 }
 function restoreEntry(e){
@@ -1989,6 +2061,7 @@ function restoreEntry(e){
  $('#onlineNick').value=e.nick;
  $('#onlineCode').value=e.code;
  if(e.mode==='join')$('#onlineCode').scrollIntoView({block:'center'});
+ if(e.issue==='room_missing'){$('#onlineCode').focus();$('#onlineCode').select()}
 }
 function updateEntry(){
  const e=entry;
@@ -2002,7 +2075,7 @@ function updateEntry(){
   detail='Czekamy na świat i dane postaci.';
  }else if(!navigator.onLine){
   title='Brak internetu';
-  detail='Gdy sieć wróci, gra sama ponowi połączenie.';
+  detail='Sprawdź Wi-Fi lub dane komórkowe. Gra poczeka na sieć do 90 sekund i sama spróbuje się połączyć.';
  }else if(elapsed>=3){
   title='Czekamy na serwer';
   detail='Po dłuższej przerwie serwer potrzebuje chwili na start. Gra ponawia połączenie przez maksymalnie 90 sekund.';
@@ -2052,8 +2125,14 @@ window.addEventListener('offline',()=>{
 function connectOnline(mode,pin=null,mission=false){if(online.pending||online.active)return;
  if(pin&&pin.tag!==pinnedRoom()?.tag){roomShortcut();return}
  const nick=pin?.nick||($('#onlineNick')?.value||'Odkrywca').trim().slice(0,16).replace(/[<>]/g,'')||'Odkrywca';
- const code=pin?.code||($('#onlineCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
- if(mode==='join'&&!/^[A-Z0-9]{6}$/.test(code)){toast('Wpisz poprawny kod pokoju (6 znaków)');return}
+ const code=pin?.code||($('#onlineCode')?.value||'').toUpperCase().replace(/[\s-]/g,'');
+ if(mode==='join'&&!/^[A-F0-9]{6}$/.test(code)){
+  const input=$('#onlineCode'),warning=$('#codeWarning');
+  input.setAttribute('aria-invalid','true');
+  warning.hidden=false;
+  warning.textContent='Kod pokoju ma 6 znaków. Użyj cyfr 0–9 i liter A–F, np. ABC123.';
+  input.focus();input.select();return;
+ }
  // GitHub Pages jest stroną statyczną; server Node.js uruchamiamy osobno.
  if(location.hostname.endsWith('github.io')){toast('Tryb online uruchomimy na adresie serwera Render');return}
  // Stan solo jest zapisywany przed rozpoczęciem sesji online.
@@ -2213,7 +2292,7 @@ function startRoomSocket(mode,nick,code,resuming){
    break;
   case 'mission_state':{
    if(!online.active)break;
-   online.mission=m;updateMission();finishReturn();
+   online.mission=m;onlineLabel();updateRoomSafety();finishReturn();
    if(m.paidNow&&journey.guardian)break;
    if(m.paidNow)toast('🏆 Strażnicy obozu! +'+m.bonus.coins+' monet i +'+m.bonus.xp+' XP');
    else if(m.finished)toast('🛡️ Drużyna obroniła obóz!');
@@ -2305,6 +2384,7 @@ function startRoomSocket(mode,nick,code,resuming){
   case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){put(m.x,m.y,m.z,m.id)}break;
   case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
   case 'error':
+   if(entry?.mode==='join')entry.issue=m.issue;
    reason=m.message||'Połączenie odrzucone';
    if(online.active&&!online.pending)toast(reason);
    else failed();

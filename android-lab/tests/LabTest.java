@@ -173,6 +173,9 @@ public final class LabTest extends Instrumentation {
                 check("safety panel", "document.getElementById('safetyPanel').innerText.includes('Moje blokady')", 10);
                 click("safeBack");
                 check("decision indicator", "document.getElementById('decisionInfo')", 6);
+                check("room invitation", "document.getElementById('inviteCode').value==='72DE0A' && document.getElementById('roomSeats').innerText.includes('/4')", 10);
+                click("copyRoom");
+                check("copy or select only room code", "document.getElementById('copyNote').dataset.state==='done' || (document.getElementById('copyNote').dataset.state==='manual' && document.getElementById('inviteCode').selectionEnd===6)", 10);
                 check("shared profile", "document.getElementById('sharedProfile').innerText.includes('Wspólny profil')", 10);
                 click("pinRoom");
                 check("room pinned", "JSON.parse(localStorage.blokoria_pinned_room_v1).code==='72DE0A'", 10);

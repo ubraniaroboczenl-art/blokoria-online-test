@@ -63,6 +63,7 @@ function sync(room, send, { finished = false, paid = new Set() } = {}) {
     defeated: m.defeated,
     helpers: m.helpers.length,
     players: online(room),
+    occupied: room.members.size, // Capacity also counts seats outside the visible roster.
     complete: complete(m),
     finished,
   };

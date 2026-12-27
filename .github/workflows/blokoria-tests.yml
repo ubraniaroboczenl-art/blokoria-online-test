@@ -82,6 +82,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u mission-return-browser-test.py
       - name: Return to a saved room after a complete browser restart
         run: CHROMIUM="$(command -v google-chrome)" python -u pinned-room-browser-test.py
+      - name: Invite friends, handle full room and retry when a seat opens
+        run: CHROMIUM="$(command -v google-chrome)" python -u invite-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

@@ -34,6 +34,9 @@ function report(p) {
     a = join(r, 'a'),
     otherDevice = join(r, 'a', a.profile.progress),
     anon = join(r, '');
+  mission.sync(r, send);
+  assert.equal(report(a).players, 1);
+  assert.equal(report(a).occupied, 3);
   assert.equal(mission.record(r, 'mined', [a], send), false);
   assert.equal(mission.record(r, 'placed', [otherDevice], send), false);
   r.members.delete(otherDevice);

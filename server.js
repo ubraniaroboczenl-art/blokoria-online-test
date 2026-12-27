@@ -51,7 +51,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-27';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-28';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
@@ -109,7 +109,7 @@ function sendAction(ws,data,activity='play',privateFields){
 }
 function broadcast(room,data,skip){for(const member of room.members)if(member!==skip&&!(skip&&data.player&&member.hides(skip.guestKey)))send(member,data)}
 function broadcastPlots(room){for(const member of room.members)send(member,plots.state(room,member))}
-function fail(ws,message){send(ws,{type:'error',message})}
+function fail(ws,message,issue){send(ws,{type:'error',message,issue})}
 function code(){let c;do{c=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(ROOMS.has(c)||roomStore.hasCode(c));return c}
 const cleanNick=require('./nickname');
 function positionOkay(p){return p&&['x','y','z','yaw'].every(k=>typeof p[k]==='number'&&Number.isFinite(p[k]))&&p.x>=.5&&p.x<=39.5&&p.z>=.5&&p.z<=39.5&&p.y>=0&&p.y<=25&&Math.abs(p.yaw)<=20}
@@ -157,7 +157,7 @@ async function enter(ws,room,nick,token,expectedTag,shortcut=false){
  if((shortcut||expectedTag!==undefined)&&(!resumeTag||expectedTag!==resumeTag)){
   ws.close(4001,'Zmiana postaci');return false;
  }
- if(room.members.size>=LIMIT){fail(ws,'Pokój jest pełny (4 osoby)');return false}
+ if(room.members.size>=LIMIT){fail(ws,'Pokój jest pełny (4 osoby)','room_full');return false}
  if(key&&[...room.members].some(other=>other.guestKey===key)){
   fail(ws,'Ta postać jest już zalogowana w tym pokoju');return false;
  }
@@ -253,8 +253,8 @@ async function joinSavedRoom(ws,m){
  try{
   const room=await loadRoom(code);
   if(ws.room||ws.readyState!==WebSocket.OPEN)return;
-  if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
-  if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
+  if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod','room_missing');
+  if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)','room_full');
   if(activeRoomCount()>=40&&room.members.size===0)return fail(ws,'Limit aktywnych pokojów – spróbuj później');
   await enter(ws,room,m.nick,m.guestToken,m.resumeTag,m.shortcut===true);
  }catch(err){
@@ -486,8 +486,8 @@ wss.on('connection',ws=>{
     return;
    }
    const room=ROOMS.get(String(m.code||'').trim().toUpperCase());
-   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod');
-   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)');
+   if(!room)return fail(ws,'Nie znaleziono pokoju – sprawdź kod','room_missing');
+   if(room.members.size>=LIMIT)return fail(ws,'Pokój jest pełny (4 osoby)','room_full');
    ws.connecting=true;
    void enter(ws,room,m.nick,m.guestToken,m.resumeTag,m.shortcut===true).catch(()=>fail(ws,'Błąd wejścia do pokoju'))
     .finally(()=>{ws.connecting=false});
