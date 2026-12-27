@@ -95,8 +95,13 @@ public final class LabTest extends Instrumentation {
                 click("soloCopies");
                 check("solo inventory in memory", "document.getElementById('soloPanel').innerText.includes('26') && document.getElementById('soloPanel').innerText.includes('4 XP')", 8);
                 click("copyBack");
+                click("screenOptions");
+                check("standard graphics on upgrade", "document.getElementById('graphicsStandard').getAttribute('aria-pressed')==='true'", 10);
+                click("graphicsSmooth");
+                check("smooth 3D only", "document.getElementById('game').width===Math.floor(Math.floor(innerWidth*Math.min(devicePixelRatio,1.7))*0.7) && document.getElementById('game').clientWidth===innerWidth && localStorage.blokoria_graphics_v1==='smooth'", 10);
+                click("screenBack");
                 click("techOpen");
-                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.29 · Android')", 10);
+                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.30 · Android')", 10);
                 js("document.getElementById('techIssue').selectedIndex=6;document.getElementById('techIssue').dispatchEvent(new Event('change'))");
                 check("report privacy", "document.getElementById('techPreview').value.includes('Sterowanie') && !document.getElementById('techPreview').value.includes(localStorage.blokoria_lab_guest_token_v1)", 10);
                 runOnMainSync(app::onBackPressed);
@@ -128,6 +133,11 @@ public final class LabTest extends Instrumentation {
                 click("pinRoom");
                 check("shortcut removed", "!localStorage.blokoria_pinned_room_v1", 10);
             } else {
+                click("screenOptions");
+                check("smooth graphics after restart", "document.getElementById('graphicsSmooth').getAttribute('aria-pressed')==='true'", 10);
+                click("graphicsStandard");
+                check("standard restored", "document.getElementById('game').width===Math.floor(innerWidth*Math.min(devicePixelRatio,1.7)) && localStorage.blokoria_graphics_v1==='standard'", 10);
+                click("screenBack");
                 check("solo reload from disk", "localStorage.getItem('blokoria_save_v1')", 8);
                 check("practice survived app restart", "localStorage.blokoria_island_v1==='1'", 8);
                 check("world restored", "document.getElementById('resetWorld')", 8);

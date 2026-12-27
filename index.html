@@ -518,14 +518,49 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  #techPanel footer{padding-block:4px}
 }
 @media(max-height:255px){#techPanel footer{position:static}}
-#screenOptions,#screenPanel>button{margin-top:10px;width:100%;padding:12px}
-#screenOptions{border:1px solid #7fc9ca8c;background:#11384b;color:#b8f0ed}
-.sizeChoices{display:flex;gap:6px}
-.sizeChoices button{flex:1;background:#0e2337;border:1px solid #649ba6;border-radius:12px;padding:12px 3px}
-.sizeChoices [aria-pressed=true]{background:#8bebd5;color:#103444;font-weight:bold}
-#sizeSample{border-radius:24px;padding:9px 14px;background:#102839;color:#c5fffa;margin:16px auto;width:fit-content}
-#screenPanel p{font-size:14px}
+#screenOptions{margin-top:10px;width:100%;padding:12px;border:1px solid #7fc9ca8c;background:#11384b;color:#b8f0ed}
+#panel:has(>#screenPanel){padding:0;max-width:422px;background:#102739;text-align:left;overflow-anchor:none}
+#screenPanel header{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(112deg,#20534f,#183547);border-bottom:1px solid #70d7cf40}
+#screenPanel h2{margin:0;font-size:21px}
+#screenPanel header small{font-weight:750;color:#9cf4db;letter-spacing:1.6px;font-size:11px}
 #screenPanel [hidden]{display:none}
+#screenPanel h3{margin:0 0 9px;color:#e5f7ff;font-size:15px}
+.screenGrid{padding:16px 18px 0}
+#scenePixels{float:right;color:#9ceadd;font-size:13px;font-variant-numeric:tabular-nums}
+.sizeChoices{display:flex;gap:6px}
+.sizeChoices button{flex:1;background:#0d2133;border:1px solid #507788;border-radius:12px;padding:8px 3px;min-height:44px;font-size:14px;color:#dcf4ff}
+.sizeChoices [aria-pressed=true]{background:#8bebd5;color:#103444;border-color:#c3fff4;font-weight:750}
+#screenPanel .modes button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;font-weight:700}
+.modes svg{width:26px;height:26px;flex-shrink:0}
+#screenPanel p{font-size:14px;line-height:1.45;margin:9px 0 14px}
+#screenPanel p:empty{display:none}
+#screenPanel #graphicsWarning{color:#ffdc93}
+#sizeSample{border-radius:12px;padding:9px;background:#0a1c2a;color:#c5fffa;margin:9px 0 12px;text-align:center}
+#fullView{width:100%;min-height:44px}
+#screenPanel details{margin:12px 0;color:#afe6df;font-size:14px}
+#screenPanel summary{padding:6px 0;font-weight:600;cursor:pointer}
+#screenPanel footer{display:flex;gap:9px;padding:12px 18px;background:#112838;border-top:1px solid #80babe35}
+#screenPanel footer button{margin:0;padding:10px;min-height:44px}
+#screenDone{flex:1}
+@media(max-width:360px),(max-height:430px){
+ #screenPanel header,#screenPanel footer{padding:10px 12px}
+ .screenGrid{padding:10px 12px 0}
+ #screenPanel .modes button{min-height:46px;gap:3px}
+ .modes svg{width:20px}
+ #screenPanel h2{font-size:18px}
+}
+@media(orientation:landscape) and (min-width:540px) and (max-height:520px){
+ #panel:has(>#screenPanel){width:min(720px,100%);max-width:720px}
+ .screenGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:15px;padding-block:5px}
+ .screenGrid>div:nth-child(2){grid-column:2;grid-row:1/3}
+ #screenPanel details{margin:0}
+ #screenPanel header,#screenPanel footer{padding-block:5px}
+ #screenPanel h3{margin-bottom:5px}
+ #screenPanel p{margin:5px 0;line-height:1.3}
+ #sizeSample{padding:4px;margin:4px 0}
+ #fullView{padding:6px}
+ #screenPanel summary{padding:4px 0}
+}
 @media(max-width:970px),(pointer:coarse){
  .hud{--font:12px;--edge:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right))}
  .hud[data-size=large]{--font:14px}
@@ -3327,7 +3362,7 @@ function renderJourney(){
  if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
 }
 
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  roomShortcut();
@@ -3885,7 +3920,24 @@ function matmul(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;
 function view(){let y=player.yaw,p=player.pitch,cp=Math.cos(p),sp=Math.sin(p),sy=Math.sin(y),cy=Math.cos(y);let f=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],eye=[player.x,player.y,player.z],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];return new Float32Array([right[0],up[0],-f[0],0,right[1],up[1],-f[1],0,right[2],up[2],-f[2],0,-dot(right,eye),-dot(up,eye),dot(f,eye),1])}
 function makeHighlight(h){const {x,y,z}=h,lo=.003,hi=.997;let pts=[[lo,lo,lo],[hi,lo,lo],[hi,hi,lo],[lo,hi,lo],[lo,lo,hi],[hi,lo,hi],[hi,hi,hi],[lo,hi,hi]],edge=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],v=[];for(let e of edge)for(let vi of e){let p=pts[vi];v.push(x+p[0],y+p[1],z+p[2],1,.95,.62)}return new Float32Array(v)}
 function attach(dataBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,dataBuffer);gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,24,12)}
-function resize(){let dpr=Math.min(devicePixelRatio||1,1.7),w=Math.max(1,Math.floor(innerWidth*dpr)),h=Math.max(1,Math.floor(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
+// Scale only the WebGL drawing buffer. Aim, touch controls and labels use CSS pixels.
+const graphicsKey='blokoria_graphics_v1';
+let smoothGraphics=false;
+try{smoothGraphics=localStorage.getItem(graphicsKey)==='smooth'}catch{}
+function resize(){
+ const density=Math.min(devicePixelRatio||1,1.7);
+ const scale=smoothGraphics ? 0.7 : 1;
+ const w=Math.max(1,Math.floor(Math.floor(innerWidth*density)*scale));
+ const h=Math.max(1,Math.floor(Math.floor(innerHeight*density)*scale));
+ if(canvas.width===w&&canvas.height===h)return;
+ canvas.width=w;canvas.height=h;
+ gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+ updateResolution();
+}
+function updateResolution(){
+ const output=$('#scenePixels');
+ if(output)output.textContent=gl.drawingBufferWidth+' × '+gl.drawingBufferHeight;
+}
 
 const gameHud=$('.hud'),toolsButton=$('#toolToggle'),friendsButton=$('#onlineIndicator');
 const shortView=matchMedia('(orientation:landscape) and (max-height:550px)');
@@ -3930,7 +3982,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.29';
+const labVersion='2.0-lab.30';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -3946,7 +3998,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 29</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 30</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -4016,14 +4068,45 @@ function techPanel(initial){
 function refreshTech(){if(!overlay.hidden)$('#techPanel')?.redraw()}
 for(const event of ['resize','online','offline'])window.addEventListener(event,refreshTech);
 function screenOptions(){
- open(`<section id="screenPanel"><div class="tag">BLOKORIA · EKRAN</div>
- <h2>Wielkość napisów</h2><p>Wybierz rozmiar podpisów, statystyk i przycisków podczas gry.</p>
- <div class="sizeChoices">${[['compact','Małe'],['standard','Średnie'],['large','Duże']].map(([key,title])=>'<button data-size-option="'+key+'" aria-pressed="'+(hudSize===key)+'">'+title+'</button>').join('')}</div>
+ open(`<section id="screenPanel" aria-labelledby="screenTitle">
+ <header><h2 id="screenTitle">Ustawienia ekranu</h2><small>BLOKORIA</small></header>
+ <div class="screenGrid"><div>
+ <span id="scenePixels" aria-label="Rozdzielczość świata 3D"></span><h3 id="graphicsLabel">Świat 3D</h3>
+ <div class="sizeChoices modes" role="group" aria-labelledby="graphicsLabel">
+  <button id="graphicsStandard" aria-pressed="${!smoothGraphics}"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12 9 5H23L29 12 16 28Z M3 12H29 M16 28 11 12 16 5 21 12Z"/></svg>Standard</button>
+  <button id="graphicsSmooth" aria-pressed="${smoothGraphics}"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3 9 18H17L13 29 28 12H19Z M3 9H9 M2 23H9"/></svg>Płynność</button>
+ </div>
+ <p id="graphicsHint" role="status"></p><p id="graphicsWarning" role="status"></p>
+ </div><div>
+ <h3 id="sizeLabel">Wielkość napisów</h3>
+ <div class="sizeChoices" role="group" aria-labelledby="sizeLabel">${[['compact','Małe'],['standard','Średnie'],['large','Duże']].map(([key,title])=>'<button data-size-option="'+key+'" aria-pressed="'+(hudSize===key)+'">'+title+'</button>').join('')}</div>
  <div id="sizeSample">💎 Serce BLOKORII · 4 m</div>
  <button id="fullView" class="secondary"></button><p id="screenNote" role="status"></p>
- <p>Przycisk ••• pokazuje narzędzia, w tym misję. Gra pamięta wybór osobno dla obu układów do zamknięcia strony. Dotknij kodu pokoju, żeby zobaczyć znajomych. Dotknięcie poza listą zamyka ją.</p>
- <button class="primary" id="screenDone">Wróć do gry</button>
- <button class="secondary" id="screenBack">Wstecz</button></section>`);
+ </div>
+ <details><summary>Narzędzia i znajomi</summary><p>Przycisk ••• pokazuje narzędzia, w tym misję. Gra pamięta wybór osobno dla obu układów do zamknięcia strony. Dotknij kodu pokoju, żeby zobaczyć znajomych. Dotknięcie poza listą zamyka ją.</p></details>
+ </div>
+ <footer><button class="secondary" id="screenBack">Wstecz</button>
+ <button class="primary" id="screenDone">Wróć do gry</button></footer></section>`);
+ function graphicsPreview(){
+  $('#graphicsStandard').setAttribute('aria-pressed',String(!smoothGraphics));
+  $('#graphicsSmooth').setAttribute('aria-pressed',String(smoothGraphics));
+  $('#graphicsHint').textContent=smoothGraphics?
+   'Świat 3D ma mniej szczegółów. Napisy i celownik pozostają ostre.':
+   'Wyraźniejsze szczegóły świata. Jeśli gra się zacina, wybierz „Płynność”.';
+  updateResolution();
+ }
+ function chooseGraphics(smooth){
+  smoothGraphics=smooth;
+  resize();
+  graphicsPreview();
+  try{
+   localStorage.setItem(graphicsKey,smooth?'smooth':'standard');
+   $('#graphicsWarning').textContent='';
+  }catch{$('#graphicsWarning').textContent='Nie udało się zapisać ustawienia. Wybór działa do zamknięcia gry.'}
+ }
+ $('#graphicsStandard').onclick=()=>chooseGraphics(false);
+ $('#graphicsSmooth').onclick=()=>chooseGraphics(true);
+ graphicsPreview();
  const choices=$('#screenPanel').querySelectorAll('[data-size-option]');
  const preview=()=>{$('#sizeSample').style.fontSize=getComputedStyle($('#target')).fontSize};
  for(const btn of choices)btn.onclick=()=>{
@@ -4048,7 +4131,7 @@ function refreshFullView(){
  if(!btn)return;
  const supported=document.fullscreenEnabled&&document.documentElement.requestFullscreen;
  btn.hidden=!supported;
- if(!supported)$('#screenNote').textContent='Pełny ekran jest niedostępny w tym widoku. Na telefonie możesz skorzystać z aplikacji.';
+ if(!supported)$('#screenNote').textContent='Pełny ekran jest niedostępny w tym widoku.';
  else btn.textContent=document.fullscreenElement?'Wyłącz pełny ekran':'⛶  Pełny ekran';
 }
 document.addEventListener('fullscreenchange',refreshFullView);
@@ -4087,7 +4170,7 @@ function updatePeerLabels(vp){
   el.hidden=!found;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,canvas.width/canvas.height,.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}showAim(inspectWorld(true));updatePeerLabels(vp);
+function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(Math.PI/2.65,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);if(vertexCount){attach(buffer);gl.drawArrays(gl.TRIANGLES,0,vertexCount)}showAim(inspectWorld(true));updatePeerLabels(vp);
 }
 function physics(dt){const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
  function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}

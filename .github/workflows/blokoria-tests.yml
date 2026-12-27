@@ -86,6 +86,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u invite-browser-test.py
       - name: Check local technical report offline and in a room
         run: CHROMIUM="$(command -v google-chrome)" python -u tech-report-browser-test.py
+      - name: Check graphics modes, WebGL dimensions and touch layout
+        run: CHROMIUM="$(command -v google-chrome)" python -u graphics-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

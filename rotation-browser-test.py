@@ -43,6 +43,7 @@ def play(page, origin):
             }"""), (name, page.viewport_size)
 
     def check_aim():
+        page.wait_for_function("document.getElementById('game').width===Math.floor(Math.floor(innerWidth*Math.min(devicePixelRatio,1.7))*0.7)")
         d = page.locator('.cross').bounding_box()
         size = page.viewport_size
         assert abs(d['x']+d['width']/2-size['width']/2)<1
@@ -74,6 +75,7 @@ def play(page, origin):
     expect(page.locator('#target')).to_contain_text('Serce BLOKORII')
     page.tap('#openMenu')
     page.tap('#screenOptions')
+    page.tap('#graphicsSmooth')
     page.tap('[data-size-option="large"]')
     shot('settings')
     page.tap('#screenDone')
