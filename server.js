@@ -51,7 +51,7 @@ const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
-  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-24';
+  const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-25';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }

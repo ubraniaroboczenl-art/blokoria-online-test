@@ -1,5 +1,5 @@
 # BLOKORIA – plan rozwoju po testach 2.0 LAB
-Data: 26.12.2026
+Data: 27.12.2026
 Repozytorium: ubraniaroboczenl-art/blokoria-online-test
 Gałąź rozwojowa: feature/blokoria-2.0-lab
 Stabilna wersja: main / backup/blokoria-1.5-stable – BEZ ZMIAN.
@@ -56,6 +56,7 @@ Test CI z jednorazową bazą PostgreSQL potwierdził odzyskanie monet, XP i ekwi
 - [x] [LAB 19.1 · prywatny pomiar rozmiaru bazy](POJEMNOSC-LAB-19.md), progi ostrzeżeń i testy przyrostu dla 12 i 80 postaci.
 - [x] [LAB 19.2 · kontrola budowli w kwarantannie](MODERATION-RECOVERY-2.0.md). Prywatny podgląd zgłoszonych bloków po imporcie, rozpoznanie ponownej budowy i konfliktu działki. Testy na danych syntetycznych w obu wariantach odzyskiwania.
 - [x] [LAB 19.3 · blokada otwarcia odzyskanego świata](MODERATION-RECOVERY-2.0.md). Nierozstrzygnięte sprawy i brak zgłoszonego pokoju zatrzymują aktywację przed przełączeniem rejestru. Decyzja o zachowaniu mapy dotyczy konkretnej wersji i jednej sprawy.
+- [x] [LAB 25 · telefon i obrót ekranu](TELEFON-LAB-25.md). Reset joysticka, dwa układy narzędzi, dostępne przyciski misji oraz test powrotu do pokoju.
 - [x] [LAB 24 · Strażnicy obozu](STRAZNICY-LAB-24.md). Osobne rozliczenie walki i premii w podsumowaniu po powrocie, sprawdzone także z drugim urządzeniem.
 - [x] [LAB 23 · wspólne polowanie](POLOWANIE-LAB-23.md). Asysta i ostatni cios, osobne salda oraz odtworzenie wyniku po rozłączeniu.
 - [x] [LAB 22 · rozliczenie po porażce](PIERWSZA-WYPRAWA-LAB-19.md). Jedno potrącenie z zagrożonego łupu i prawidłowe podsumowanie także po utracie salda lub komunikatu w transmisji.

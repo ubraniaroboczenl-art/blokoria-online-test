@@ -2,6 +2,8 @@
 
 Pierwszy pakiet testowy ma identyfikator `pl.blokoria.lab`. Działa od Androida 8 z aktualnym Android System WebView i obsługą WebGL. Ikona i świat 3D są dołączone do aplikacji. Po aktualizacji klienta gry trzeba zbudować i zainstalować kolejną wersję APK. Serwer online działa na Render.
 
+Od LAB 25 obrót telefonu przerywa ruch, a układ narzędzi można ustawić osobno dla pionu i poziomu. [Sterowanie na małym ekranie](../TELEFON-LAB-25.md).
+
 Od LAB 24 podsumowanie wyprawy oddzielnie pokazuje premię za misję „Strażnicy obozu”. [Zasady i próby](../STRAZNICY-LAB-24.md).
 
 Od LAB 23 w podsumowaniu wyprawy zobaczysz swoje asysty i ostatnie ciosy we wspólnych polowaniach. [Zasady i próby](../POLOWANIE-LAB-23.md).
@@ -43,11 +45,11 @@ Automatyzacja w [GitHub Actions](../.github/workflows/android-lab.yml) uruchamia
 
 ## Serce BLOKORII
 
-W LAB 24 utwórz pokój online, wybierz „Przygody” i „Serce BLOKORII”. [Opis obrony i portalu](../SERCE-BLOKORII.md). Za portalem czeka [Kryształogrzyw](../KRYSZTALOGRZYW.md). Zobacz, jak działa [powrót po utracie sieci](../WYPRAWA-LAB-14.md). Wersje 1–11 mogą nadal korzystać z pokoju, lecz nie mają przycisków run.
+W LAB 25 utwórz pokój online, wybierz „Przygody” i „Serce BLOKORII”. [Opis obrony i portalu](../SERCE-BLOKORII.md). Za portalem czeka [Kryształogrzyw](../KRYSZTALOGRZYW.md). Zobacz, jak działa [powrót po utracie sieci](../WYPRAWA-LAB-14.md). Wersje 1–11 mogą nadal korzystać z pokoju, lecz nie mają przycisków run.
 
 ## Pakiet AAB
 
-Wersja `2.0-lab.24` ma numer 24 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
+Wersja `2.0-lab.25` ma numer 25 i zachowuje identyfikator `pl.blokoria.lab`. Plik AAB jest przeznaczony do przesłania w konsoli sklepu. Na telefonie instaluje się APK. Podpis APK pobranego w przyszłości przez Google Play może różnić się od podpisu testowego, co uniemożliwi instalację bezpośrednio na starszej wersji LAB. Przed zmianą źródła instalacji zachowaj plik świata solo, kod pokoju i klucz ratunkowy postaci online.
 
 1. Ustaw `BLOKORIA_UPLOAD_KEYS` na bezwzględną ścieżkę prywatnego katalogu poza repozytorium. Tylko przy pierwszej konfiguracji utwórz nowy katalog poleceniem `bash android-lab/init-upload.sh`. Nie zastępuj istniejącego klucza. Zachowaj niezależną zabezpieczoną kopię klucza i osobno hasła. Do udostępnienia służy wyłącznie publiczny certyfikat `upload.pem`.
 2. Uruchom `bash android-lab/bundle.sh` z głównego katalogu repozytorium. Oprócz narzędzi do APK potrzebne są curl, unzip i sha256sum. Skrypt pobiera narzędzie bundletool 1.18.3 z wydania Google, weryfikuje sumę SHA-256 i podpisuje AAB kluczem przesyłania. Opcjonalnie `BUNDLETOOL_JAR` wskazuje lokalną kopię tego samego narzędzia.
@@ -70,9 +72,9 @@ Wyceluj w Serce w obozie. Zobacz [podpisy obiektów i ustawienia ekranu](../CELO
 
 W pokoju wybierz zadanie pod kodem pokoju lub **Menu → Pierwsza wyprawa**. [Instrukcja i koszty](../PIERWSZA-WYPRAWA-LAB-19.md).
 
-## Aktualizacja z LAB 23
+## Aktualizacja z LAB 24
 
-Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 24 na wersji 23 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
+Przed instalacją wybierz „Pobierz zapis” i zachowaj plik poza danymi aplikacji. Zainstaluj podpisany APK 25 na wersji 24 bez odinstalowywania gry. Jeśli Android odrzuci aktualizację, sprawdź źródło pakietu i zgodność podpisów. Nie kasuj danych.
 
 „Zapisy solo i kopia” pokazuje bieżący stan i jedną lokalną kopię. Gra może ją odświeżyć przy zapisie po trzech minutach oraz po imporcie. Przywracanie zamienia stany po potwierdzeniu. Gdy odczyt obu zapisów się nie uda, gra zatrzymuje automatyczne zapisywanie. Przeniesienie postaci online nie przenosi zapisu solo. Usunięcie danych aplikacji może skasować oba zapisy.
 

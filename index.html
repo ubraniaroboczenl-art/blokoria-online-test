@@ -536,7 +536,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  .hud #huntCompass small{font-size:10px}
  .hud .stats .pill{font-size:11px}
 }
-@media(orientation:landscape) and (max-height:365px) and (min-width:630px){
+@media(orientation:landscape) and (max-height:380px) and (min-width:540px){
  .hud #toolList{display:grid;grid-template-columns:repeat(2,auto);max-height:calc(100dvh - var(--row) - 109px - env(safe-area-inset-bottom))}
  .hud #toolList[hidden]{display:none}
 }
@@ -605,6 +605,62 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
   top:calc(var(--row) + 172px);left:var(--edge);transform:none;
   max-width:min(254px,calc(100vw - 146px));padding:6px
  }
+}
+/* LAB 25 · keep actions reachable while the phone turns */
+#panel:has(#missionCard){padding-bottom:0;overflow-anchor:none}
+@media (max-width:355px){
+ .mission-buttons{padding:8px;gap:6px}
+ .mission-buttons button{font-size:13px;padding:12px 2px}
+}
+.mission-buttons{position:sticky;bottom:0;background:#102633;padding:9px 16px 12px;border-top:1px solid #78bcbd38}
+@media (orientation:landscape) and (max-height:550px) and (min-width:540px){
+ #panel:has(#missionCard){width:min(720px,100%);max-width:720px}
+ .mission-head{padding:7px 16px;text-align:left;background:linear-gradient(90deg,#173248 52%,transparent 77%)}
+ .mission-head h2{font-size:21px;margin:0}
+ .mission-head svg{inset:auto 0 0 auto;width:45%}
+ #missionBody{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;padding:8px 14px;align-items:start}
+ #missionCard{display:contents}
+ .mission-tasks{grid-area:1/1}
+ .mission-details{grid-area:1/2/3/3;border-left:1px solid #80d7c633;padding-left:13px}
+ .mission-phase{margin:0 0 6px;flex-wrap:wrap;gap:4px}
+ .mission-goal{grid-template-columns:29px 1fr;margin:5px 0;gap:7px}
+ .mission-goal i{font-size:16px;line-height:29px}
+ .mission-goal label,.mission-goal strong{font-size:13px}
+ .mission-goal strong{white-space:nowrap}
+ .mission-goal progress{height:5px;margin-top:3px}
+ #missionCard p{margin:0 0 7px;line-height:1.28}
+ #missionCard small{margin:6px 0 0;line-height:1.28}
+ .mission-bonus{padding:6px 9px;gap:4px}
+ #compassControl{grid-area:2/1;margin:0;gap:5px;padding:5px 6px}
+ #compassControl strong{font-size:13px}
+ #compassControl small{line-height:1.2}
+ #compassToggle{padding:10px 6px}
+ .mission-buttons{padding:7px 14px}
+ .mission-buttons button{padding:10px 5px}
+}
+@media (orientation:landscape) and (max-height:335px) and (min-width:540px){
+ .mission-head{padding-block:5px}
+ .mission-head b{display:none}
+ #missionBody{gap:4px 12px;padding:6px 12px}
+ .mission-phase{margin:0}
+ .mission-goal{margin-block:4px}
+ .mission-goal:last-child{margin-bottom:0}
+ #missionCard p,#missionCard small{line-height:1.2}
+ .mission-details{padding-left:10px}
+ #compassControl small{margin-top:0}
+}
+@media (orientation:landscape) and (max-height:380px){
+ #battleResult,#battleResult[data-defeat=true]{top:calc(50% - 15px);transform:translate(-50%,-100%);padding:5px 9px;line-height:1.2}
+ #battleResult b,#guardianResult{font-size:12px}
+ #battleResult small{margin-top:2px}
+ #guardianResult{padding-top:3px;margin-top:3px}
+ #guardianResult strong{display:inline;margin-right:6px}
+}
+@media (orientation:portrait) and (max-height:819px){
+ #battleResult:has(#guardianResult:not(:empty)){top:calc(50% - 15px);transform:translate(-50%,-100%);line-height:1.2;padding:7px 9px}
+}
+@media (orientation:landscape) and (max-height:380px) and (min-width:540px) and (max-width:639px){
+ .hud #toolList button{padding-inline:5px}
 }
 </style>
 </head>
@@ -828,7 +884,7 @@ function guideMenu(){
  const button=$('#compassToggle');
  button.textContent=guide.mode==='on'?'Wyłącz':'Prowadź';
  button.setAttribute('aria-pressed',String(guide.mode==='on'));
- $('#compassInfo').textContent=guide.mode==='auto'?'Włączy się po przejściu do lasu. Możesz też zacząć tutaj.':
+ $('#compassInfo').textContent=guide.mode==='auto'?'W lesie włączy się sam.':
   guide.mode==='on'?'Idź za złotą strzałką. Z bliska dotknij kompasu, żeby namierzyć potwora. Potem wybierz ATAK.':'Wyłączony w tym pokoju.';
 }
 const walkingZone=p=>!isArena(p.x,p.z);
@@ -918,7 +974,7 @@ function missionBanner(){
 }
 function missionMenu(){
  if(!online.active)return;
- open(missionBanner()+'<section id="missionCard" aria-live="polite"></section><div id="compassControl" hidden><div><strong>🧭 Kompas wyprawy</strong><small id="compassInfo"></small></div><button id="compassToggle"></button></div><div class="mission-buttons"><button class="primary" id="missionBack">Wróć do gry</button><button class="secondary" id="missionForest">🌲 Portal do lasu</button></div>');
+ open(missionBanner()+'<div id="missionBody"><section id="missionCard" aria-live="polite"></section><div id="compassControl" hidden><div><strong>🧭 Kompas wyprawy</strong><small id="compassInfo"></small></div><button id="compassToggle"></button></div></div><div class="mission-buttons"><button class="primary" id="missionBack">Wróć do gry</button><button class="secondary" id="missionForest">🌲 Portal do lasu</button></div>');
  $('#missionBack').onclick=close;
  $('#compassToggle').onclick=()=>{
   setGuide(guide.mode==='on'?'off':'on');guideMenu();
@@ -953,7 +1009,7 @@ function updateMission(){
   const n=m[k],goal=m.goals[k],done=n>=goal;
   return `<div class="mission-goal${done?' done':''}"><i aria-hidden="true">${done?'✓':icon}</i><div><label for="mission-${k}">${label}<strong>${n} / ${goal}</strong></label><progress id="mission-${k}" value="${n}" max="${goal}"></progress></div></div>`;
  }).join('');
- const html=`<div class="mission-phase"><span>${status}</span><span>Uczestnicy · ${m.helpers}${m.helpers<2?'/2':' ✓'}</span></div>${rows}<p>${tip}</p><div class="mission-bonus"><span>${paid?'✓ Premia odebrana':'Premia za udział'}</span><b>🪙 ${m.bonus.coins} monet · ⭐ ${m.bonus.xp} XP</b></div><small>Premia automatyczna, raz na postać we wszystkich pokojach. Potrzeba udziału co najmniej dwóch osób.</small>`;
+ const html=`<div class="mission-tasks"><div class="mission-phase"><span>${status}</span><span>Uczestnicy · ${m.helpers}${m.helpers<2?'/2':' ✓'}</span></div>${rows}</div><div class="mission-details"><p>${tip}</p><div class="mission-bonus"><span>${paid?'✓ Premia odebrana':'Premia za udział'}</span><b>🪙 ${m.bonus.coins} monet · ⭐ ${m.bonus.xp} XP</b></div><small>Premia automatyczna, raz na postać we wszystkich pokojach. Potrzeba udziału co najmniej dwóch osób.</small></div>`;
  if(html!==el.missionHtml){el.innerHTML=html;el.missionHtml=html}
 }
 const runeNames=['Fala','Iskra','Liść'],runeColors=['#69e7ff','#ffc864','#95f2ab'];
@@ -1707,6 +1763,7 @@ window.addEventListener('offline',()=>{
 // Require a fresh reply from this room and socket, not an old queued update.
 let checkId=0,checking=null;
 function resetControls(){
+ pressedMob=null;
  pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
  $('#joydot').style.transform='translate(0,0)';
 }
@@ -2648,7 +2705,7 @@ function copyMenu(){
   if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
  };
 }
-function open(html){trackJourney(false,true);running=false;panel.innerHTML=html;panel.scrollTop=0;overlay.hidden=false}
+function open(html){resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
 function close(mode){overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
@@ -3555,7 +3612,13 @@ function setTools(on){
  $('#toolList').hidden=!on;
  gameHud.classList.toggle('tools-closed',!on);
 }
-toolsButton.onclick=()=>setTools($('#toolList').hidden);
+// A choice made in one layout must not overwrite the other layout.
+const toolChoices=new Map();
+toolsButton.onclick=()=>{
+ const on=$('#toolList').hidden;
+ toolChoices.set(shortView.matches,on);
+ setTools(on);
+};
 friendsButton.onclick=()=>setRadar(!radarOpen);
 document.addEventListener('pointerdown',e=>{
  if(radarOpen&&!e.target.closest('#onlineIndicator,#teamRadar'))setRadar(false);
@@ -3567,9 +3630,14 @@ try{const saved=localStorage.getItem(sizeKey);if(['compact','large'].includes(sa
 gameHud.dataset.size=hudSize;
 function arrangeHud(){
  setRadar(false);
- setTools(!shortView.matches);
+ setTools(toolChoices.get(shortView.matches)??!shortView.matches);
 }
 shortView.addEventListener('change',arrangeHud);
+matchMedia('(orientation:landscape)').addEventListener('change',()=>{
+ // Pointer coordinates from the old viewport no longer refer to the same controls.
+ resetControls();
+ setRadar(false);
+});
 arrangeHud();
 function screenOptions(){
  open(`<section id="screenPanel"><div class="tag">BLOKORIA · EKRAN</div>
@@ -3577,7 +3645,7 @@ function screenOptions(){
  <div class="sizeChoices">${[['compact','Małe'],['standard','Średnie'],['large','Duże']].map(([key,title])=>'<button data-size-option="'+key+'" aria-pressed="'+(hudSize===key)+'">'+title+'</button>').join('')}</div>
  <div id="sizeSample">💎 Serce BLOKORII · 4 m</div>
  <button id="fullView" class="secondary"></button><p id="screenNote" role="status"></p>
- <p>Przycisk ••• zwija narzędzia. Dotknij kodu pokoju, żeby zobaczyć znajomych. Dotknięcie poza listą zamyka ją.</p>
+ <p>Przycisk ••• pokazuje narzędzia, w tym misję. Gra pamięta wybór osobno dla obu układów do zamknięcia strony. Dotknij kodu pokoju, żeby zobaczyć znajomych. Dotknięcie poza listą zamyka ją.</p>
  <button class="primary" id="screenDone">Wróć do gry</button>
  <button class="secondary" id="screenBack">Wstecz</button></section>`);
  const choices=$('#screenPanel').querySelectorAll('[data-size-option]');
@@ -3665,7 +3733,7 @@ function frame(t){
  if(runes)heartClock();
  const dt=Math.min(.05,(t-lastTime)/1000||.016);
  lastTime=t;
- if(running&&!checking&&!document.hidden){
+ if(running&&!checking&&!document.hidden&&!journeyPaused){
   physics(dt);sendPlayerOnline();
   if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}
   render();
