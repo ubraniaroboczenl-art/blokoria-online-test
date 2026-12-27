@@ -16,6 +16,10 @@ case "$1" in
     timeout 240 sdkmanager "$image" "emulator" > "$RUNNER_TEMP/sdk.log"
     echo no | timeout 30 avdmanager create avd --name blokoria_ci --package "$image" --device pixel_6 --path "$avd" --force
     test -s "$avd/config.ini"
+    # Reduce the native SwiftShader framebuffer too. A wm override alone
+    # still leaves the Pixel 6 compositor allocating full-size surfaces.
+    sed -i -E '/^(hw.lcd.(width|height|density)|skin.(name|path|dynamic))[[:space:]]*=/d' "$avd/config.ini"
+    printf 'hw.lcd.width=540\nhw.lcd.height=1080\nhw.lcd.density=240\nskin.dynamic=yes\nskin.name=540x1080\nskin.path=540x1080\n' >> "$avd/config.ini"
     printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/blokoria_ci.ini"
     emulator -list-avds | grep -Fx blokoria_ci
     emulator -accel-check
@@ -34,8 +38,8 @@ case "$1" in
     ;;
   previous)
     adb shell input keyevent 82
-    adb shell wm size 720x1440
-    adb shell wm density 300
+    adb shell wm size 540x1080
+    adb shell wm density 240
     timeout 45 adb install "$RUNNER_TEMP/previous/android-lab/out/BLOKORIA-2.0-LAB.apk"
     timeout 45 adb install -r out/tests.apk
     adb shell dumpsys package pl.blokoria.lab | grep -F 'versionCode=10 '
