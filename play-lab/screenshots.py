@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     page.route('**/*', lambda r: r.abort())
     base = 'https://shots.test/'
     for f in ('index.html', 'sound-bank.js', 'combat-geometry.js'):
-        page.route(base+f, lambda r, f=f: r.fulfill(path=root/f))
+        page.route(base+f, lambda r: r.fulfill(path=root/r.request.url.split('/')[-1]))
     page.goto(base+'index.html')
     page.tap('#startGame')
     expect(page.locator('#campReturn')).to_be_visible()
