@@ -27,6 +27,16 @@ jobs:
           bash android-lab/init-upload.sh
           bash android-lab/bundle.sh
           bash android-lab/tests/build.sh
+      - name: Keep disposable Android LAB builds for local QA only
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLOKORIA-Android-LAB-test-only
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            android-lab/out/BLOKORIA-2.0-LAB.aab
+            android-lab/out/BLOKORIA-2.0-LAB.aab.sha256
+            android-lab/out/BLOKORIA-2.0-LAB.apk
       - name: Rebuild LAB 10 with the same disposable test key
         run: |
           mkdir -p "$RUNNER_TEMP/previous"
