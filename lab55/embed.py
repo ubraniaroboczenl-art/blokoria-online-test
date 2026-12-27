@@ -1,0 +1,15 @@
+"""Rebuild the inline modules for both the offline WebView and the web app."""
+from pathlib import Path
+import base64,json,re
+folder=Path(__file__).resolve().parent
+page=folder.parent/'index.html'
+html=page.read_text()
+css=(folder/'design.css').read_text().replace('HERO_DATA','data:image/webp;base64,'+base64.b64encode((folder/'kraina.webp').read_bytes()).decode())
+labels=json.dumps(json.loads((folder/'labels.json').read_text()),ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+script='\n'.join((folder/(p+'.js')).read_text() for p in ['practice','features','family','localize']).replace('LABEL_DATA',labels)
+assert '</script' not in script
+for name,body in [('style',css),('modules',script)]:
+ pattern=f'/\\* lab55 {name} \\*/.*?/\\* end lab55 {name} \\*/'
+ html,count=re.subn(pattern,lambda _: f'/* lab55 {name} */\n{body}\n/* end lab55 {name} */',html,flags=re.S)
+ assert count==1
+page.write_text(html)

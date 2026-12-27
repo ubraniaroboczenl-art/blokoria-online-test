@@ -4,6 +4,6 @@ Na Wyspie Iskry poznasz podstawy gry. W warsztacie przygotujesz materiały, a na
 
 Wolisz wspólną wyprawę? Utwórz pokój i przekaż jego kod zaufanym znajomym. W grupie od dwóch do czterech osób możecie budować, walczyć ze strażnikami i bronić Serca BLOKORII.
 
-Wersja testowa LAB ma polski interfejs. Na Androidzie możesz grać solo bez internetu. Zapis solo zostaje na urządzeniu i możesz pobrać go do pliku. Postęp online jest oddzielny i wymaga połączenia. W menu solo opiekun może włączyć tryb rodzinny, który ogranicza grę na tym urządzeniu do rozgrywki solo.
+Wersja testowa LAB ma menu i trening po polsku, angielsku i niderlandzku. Na Androidzie możesz grać solo bez internetu. Zapis solo zostaje na urządzeniu i możesz pobrać go do pliku. Postęp online jest oddzielny i wymaga połączenia. W menu solo opiekun może włączyć tryb rodzinny, który ogranicza grę na tym urządzeniu do rozgrywki solo.
 
 W tej wersji nie ma reklam ani zakupów za prawdziwe pieniądze.
