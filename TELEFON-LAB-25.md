@@ -6,6 +6,8 @@ Po wejściu do pokoju dotknij **•••** obok menu i wybierz **Misja**. W poz
 
 W menu otwórz **Ekran i wielkość napisów → Duże → Wróć do gry**. Ustawienie rozmiaru gra przechowuje na urządzeniu, jeśli przeglądarka pozwala na lokalny zapis.
 
+Na małym ekranie z rozwiniętymi narzędziami wynik wspólnej walki i premia za misję pojawiają się w miejscu wskazówki zadania.
+
 ## Obrót ekranu i przerwy
 
 - Gdy obrócisz telefon podczas marszu, joystick wróci do środka. Dotknij go ponownie, żeby iść dalej. Obrót przerywa też przeciąganie kamery.

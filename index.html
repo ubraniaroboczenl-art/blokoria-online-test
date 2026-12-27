@@ -662,6 +662,24 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 @media (orientation:landscape) and (max-height:380px) and (min-width:540px) and (max-width:639px){
  .hud #toolList button{padding-inline:5px}
 }
+/* Avoid a fading hit message underneath the reward. */
+#battleResult:not([hidden])~.toast:not(.visible){transition:none}
+/* When the quest is complete, use its lane for the joint payout. */
+@media (orientation:portrait) and (max-width:570px),
+       (orientation:landscape) and (max-height:550px) and (max-width:760px){
+ .hud:not(.tools-closed):has(#battleResult:not([hidden]) #guardianResult:not(:empty)) #quest{visibility:hidden}
+ .hud:not(.tools-closed) #battleResult:has(#guardianResult:not(:empty)){
+  left:var(--edge);top:calc(var(--row) + 40px);transform:none;
+  width:min(248px,calc(100vw - 146px));max-width:calc(50vw - var(--edge) - 16px);
+  line-height:1.2;padding:6px 5px;font-size:13px
+ }
+ .hud:not(.tools-closed) #battleResult:has(#guardianResult:not(:empty)) b{font-size:12px}
+ .hud:not(.tools-closed) #guardianResult{font-size:12px;margin-top:3px;padding-top:3px}
+ .hud.friends-open #battleResult:has(#guardianResult:not(:empty)){visibility:hidden}
+}
+@media (orientation:portrait) and (max-width:570px){
+ .hud:not(.tools-closed) #battleResult:has(#guardianResult:not(:empty)){max-width:none}
+}
 </style>
 </head>
 <body>

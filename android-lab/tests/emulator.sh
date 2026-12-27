@@ -58,6 +58,12 @@ case "$1" in
       sleep 3
     else
       adb shell am force-stop pl.blokoria.lab
+      # Rotate a small virtual phone without the cost of full-size software rendering.
+      adb shell wm size 540x1080
+      adb shell wm density 240
+      adb shell settings put global window_animation_scale 0
+      adb shell settings put global transition_animation_scale 0
+      adb shell settings put global animator_duration_scale 0
       adb shell svc wifi enable
       adb shell svc data enable
       sleep 10

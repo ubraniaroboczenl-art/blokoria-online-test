@@ -16,7 +16,7 @@ async def run(browser, url, delayed):
     events=[[],[]]
     errors=[]
     async def player(i, origin):
-        page=await browser.new_page(viewport=dict(width=390,height=844),is_mobile=True,
+        page=await browser.new_page(viewport=dict(width=320,height=568) if GUARDIANS else dict(width=390,height=844),is_mobile=True,
                                     has_touch=True,service_workers='block')
         page.on('pageerror',lambda error: errors.append(str(error)))
         def observe(ws):
@@ -28,6 +28,8 @@ async def run(browser, url, delayed):
                     events[i].append(m)
             ws.on('framereceived',receive)
         page.on('websocket',observe)
+        if GUARDIANS:
+            await page.add_init_script("localStorage.setItem('blokoria_hud_size_v1','large')")
         await page.goto(origin)
         await page.evaluate("token=>localStorage.setItem('blokoria_lab_guest_token_v1',token)",('ab','cd')[i]*32)
         await page.tap('#goOnline')
@@ -82,6 +84,14 @@ async def run(browser, url, delayed):
     await expect(a.locator('#battleResult')).to_be_visible(timeout=22000)
     if GUARDIANS:
         await expect(a.locator('#guardianResult')).to_contain_text('+40 monet · +25 XP')
+        for player in (a,b):
+            assert await player.locator('#battleResult').evaluate('''card=>{
+                const r=card.getBoundingClientRect();
+                return ['.cross','#toolList','#onlineIndicator'].every(sel=>{
+                    const t=document.querySelector(sel).getBoundingClientRect();
+                    return t.right<=r.left||t.left>=r.right||t.top>=r.bottom||t.bottom<=r.top;
+                });
+            }''')
     await shot(a,'assist')
     print('Recovered',await a.locator('#battleResult').inner_text(),flush=True)
     await expect(a.locator('#battleResult')).to_contain_text('Asysta')

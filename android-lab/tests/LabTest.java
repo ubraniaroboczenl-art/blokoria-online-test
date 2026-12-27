@@ -46,6 +46,9 @@ public final class LabTest extends Instrumentation {
     }
     private void check(String name, String expression, int seconds) throws Exception {
         stage = name;
+        Bundle progress = new Bundle();
+        progress.putString("stage", name);
+        sendStatus(1, progress);
         long deadline = SystemClock.elapsedRealtime() + seconds*1000L;
         do {
             if ("true".equals(js("Boolean(" + expression + ")"))) return;
