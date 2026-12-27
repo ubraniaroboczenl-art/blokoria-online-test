@@ -92,6 +92,8 @@ jobs:
         run: CHROMIUM="$(command -v google-chrome)" python -u graphics-browser-test.py
       - name: Test offline game audio, volume, mute and backgrounding
         run: CHROMIUM="$(command -v google-chrome)" python -u sound-browser-test.py
+      - name: Check block effects, aim and reduced motion in WebGL
+        run: CHROMIUM="$(command -v google-chrome)" python -u block-fx-browser-test.py
       - name: Verify startup with a paused local server
         run: |
           export CHROMIUM="$(command -v google-chrome)"

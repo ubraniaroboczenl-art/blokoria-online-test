@@ -871,6 +871,7 @@ const ICON={1:'🌱',2:'🟫',3:'🪨',4:'🪵',5:'🍃',6:'💎',7:'🏖️',8:
 const COLORS={1:[.30,.61,.34],2:[.51,.33,.23],3:[.48,.55,.63],4:[.58,.36,.19],5:[.20,.52,.33],6:[.25,.84,.93],7:[.87,.76,.53],8:[.77,.50,.29],9:[1,.79,.28],10:[.92,.56,.20]};
 let blocks=new Uint8Array(N*Y*N), player={x:20.5,y:7,z:20.5,yaw:.45,pitch:-.25,vy:0,ground:true};
 let inv={2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0},selected=4, coins=25,xp=0, stats={mined:0,placed:0,crystals:0,crafted:0,treasures:0,defeated:0}, questStep=0, boostUntil=0, skin='emerald';
+let blockFx;
 let running=false, lastTime=0, lastSave=0, pressed={},joy={x:0,y:0}, lookPointer=null,joyPointer=null,gameTime=0, dirty=true;
 let msgTimeout=0;
 // Test multiplayer: własny pokój 2-4 osób. Zapis jednoosobowy jest zawsze zachowany.
@@ -1984,6 +1985,7 @@ function showSaveDelay(delayed){
  warning.hidden=!delayed;refreshTech();
 }
 function detachSocket(){
+ blockFx?.clear();
  $('#battleResult').hidden=true;
  clearTimeout(battleTimer);
  trackJourney(false,true);
@@ -2100,6 +2102,7 @@ function verifyRoom(){
  if(!emitOnline({type:'session_check',id}))connectionLost();
 }
 function pausePage(){
+ blockFx?.clear();
  effects.pause();
  trackJourney(false,true);journeyPaused=true;
  resetControls();
@@ -2500,8 +2503,10 @@ function startRoomSocket(mode,nick,code,resuming){
    toast('Gracz jest niedostępny.');
   }break;
   case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){
+   const previous=at(m.x,m.y,m.z);
    put(m.x,m.y,m.z,m.id);
-   if(m.own===true){
+   if(m.own===true&&previous!==m.id){
+    blockFx.add(m.x,m.y,m.z,m.id||previous,!!m.id,m.collected===true,PICKUP_DELAY);
     if(m.id)effects.play('build');
     else effects.mined(m.collected===true);
    }
@@ -2832,7 +2837,7 @@ function drawForestGoblin(v,e){
  solid(0,.741,.181,.076,.12,.052,gold);
  solid(0,.75,.22,.038,.071,.021,ice);
 }
-function dynamicGeometry(ray){const v=[];drawHeartWorld(v,ray);for(const e of (online.active?adventure.monsters:enemies)){const start=v.length;if(e.kind==='mane'){drawCrystalLion(v,e);inspectMesh(ray,v,start,'mob',e);continue}if(e.dead||e.hp<=0)continue;if(e.kind==='goblin'){drawForestGoblin(v,e);inspectMesh(ray,v,start,'mob',e);continue}let y=surface(e.x,e.z);let bob=Math.sin(gameTime*3+(e.phase||0))*.08;drawCube(v,e.x,y+bob,e.z,e.kind==='boss'?1.2:.65,e.kind==='boss'?1.4:.58,e.kind==='boss'?1.2:.65,e.kind==='boss'?[.79,.27,.54]:e.kind==='golem'?[.49,.53,.74]:[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);inspectMesh(ray,v,start,'mob',e)}
+function dynamicGeometry(ray,light){const v=[];drawHeartWorld(v,ray);for(const e of (online.active?adventure.monsters:enemies)){const start=v.length;if(e.kind==='mane'){drawCrystalLion(v,e);inspectMesh(ray,v,start,'mob',e);continue}if(e.dead||e.hp<=0)continue;if(e.kind==='goblin'){drawForestGoblin(v,e);inspectMesh(ray,v,start,'mob',e);continue}let y=surface(e.x,e.z);let bob=Math.sin(gameTime*3+(e.phase||0))*.08;drawCube(v,e.x,y+bob,e.z,e.kind==='boss'?1.2:.65,e.kind==='boss'?1.4:.58,e.kind==='boss'?1.2:.65,e.kind==='boss'?[.79,.27,.54]:e.kind==='golem'?[.49,.53,.74]:[.25,.78,.62]);drawCube(v,e.x-.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x+.17,y+.39+bob,e.z-.33,.12,.12,.07,[.97,.94,.96]);drawCube(v,e.x-.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);drawCube(v,e.x+.17,y+.39+bob,e.z-.38,.05,.06,.05,[.10,.18,.28]);inspectMesh(ray,v,start,'mob',e)}
 for(const a of critters){const start=v.length;let x=a.x+Math.sin(gameTime*.19+a.phase)*1.3,z=a.z+Math.cos(gameTime*.19+a.phase)*1.3,y=surface(x,z);drawCube(v,x,y,z,.42,.3,.53,[.86,.82,.72]);drawCube(v,x-.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);drawCube(v,x+.12,y+.27,z-.1,.12,.33,.13,[.94,.83,.76]);inspectMesh(ray,v,start,'rabbit')}
 for(const peer of online.peers.values()){
  const p=visiblePeer(peer,online.renderAt);
@@ -2886,6 +2891,8 @@ for(const peer of online.peers.values()){
  if(p.pet&&p.pet!=='none')drawPet(v,p.x+.84,y,p.z+.35,p.pet,ray);
 }
 if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet,ray)}
+// Visuals are appended only after model hit testing is complete.
+if(light)blockFx.draw(v,light,online.renderAt);
 return new Float32Array(v)}
 function drawEntities(dat){if(!dat.length)return;gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer);gl.bufferData(gl.ARRAY_BUFFER,dat,gl.DYNAMIC_DRAW);attach(entityBuffer);gl.drawArrays(gl.TRIANGLES,0,dat.length/6)}
 
@@ -3076,7 +3083,7 @@ function copyMenu(){
   if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
  };
 }
-function open(html){resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
+function open(html){blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
 function close(mode){$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
@@ -3870,7 +3877,7 @@ function raycast(distance=6){
  return null;
 }
 function nearbyTreasure(){let best=null,dMin=2.9,fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw);for(const [x,z] of TREASURE_SPOTS){let y=surface(x,z)-1;if(at(x,y,z)!==10)continue;if(online.active&&!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))continue;let dx=x+.5-player.x,dz=z+.5-player.z,d=Math.hypot(dx,dz);if(d>=dMin||d<.01)continue;if((dx*fX+dz*fZ)/d>.25){best={x,y,z};dMin=d}}return best}
-function openTreasureBlock(x,y,z){if(online.active){sendBlockOnline(x,y,z,0);return}let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;effects.play('gain');checkQuest();persist();toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
+function openTreasureBlock(x,y,z){if(online.active){sendBlockOnline(x,y,z,0);return}let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;blockFx.add(x,y,z,10,false,true,0);effects.play('gain');checkQuest();persist();toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
 // The depth limit comes from the same world ray as mining. Test the triangles
 // that were actually drawn, including animated shards, armour and pets.
 function sightRay(distance){
@@ -3898,8 +3905,9 @@ function inspectMesh(ray,v,start,type,obj){
 }
 function inspectWorld(draw){
  const block=raycast(18),ray=sightRay(block?.t??18);
- const dat=dynamicGeometry(ray);
- if(draw)drawEntities(dat);
+ const light=draw?[]:null;
+ const dat=dynamicGeometry(ray,light);
+ if(draw){drawEntities(dat);blockFx.glow(light)}
  const model=ray.hit;
  const h=block&&block.t<=6?block:null;
  const person=model?.type==='peer'?{peer:model.obj,t:model.t}:model?null:raycastPeer(h);
@@ -3960,8 +3968,8 @@ function mine(){
  if(a.mode==='aim')return;
  const h=a.h;
 
-if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;effects.mined(true);if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
-function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;effects.play('build');earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
+if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;blockFx.add(h.x,h.y,h.z,id,false,true,PICKUP_DELAY);effects.mined(true);if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
+function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;blockFx.add(p.x,p.y,p.z,selected,true,false,0);effects.play('build');earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
 function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -3990,6 +3998,134 @@ function resize(){
  gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
  updateResolution();
 }
+// Temporary geometry is drawn after all aim tests. It never writes to the world.
+blockFx=(()=>{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const bursts=[];
+ const shine=gl.createBuffer();
+ const gold=[1,.63,.12],ice=[.15,.97,.94],white=[1,1,.82];
+ function clear(){bursts.length=0}
+ reduced.addEventListener('change',clear);
+ function add(x,y,z,material,build,collected,delay){
+  if(reduced.matches||document.hidden||journeyPaused||!running||!inside(x,y,z))return;
+  const seed=idx(x,y,z);
+  const old=bursts.findIndex(b=>b.seed===seed);
+  if(old>=0)bursts.splice(old,1);
+  while(bursts.length>=(smoothGraphics?2:4))bursts.shift();
+  const b={x,y,z,seed,material,build,collected,delay,start:performance.now(),chips:[]};
+  // Scatter from the exposed side, towards the player and away from the reticle.
+  const dx=player.x-x-.5,dz=player.z-z-.5,len=Math.hypot(dx,dz)||1;
+  b.nx=dx/len;b.nz=dz/len;
+  if(!build){
+   const count=smoothGraphics?5:11;
+   for(let i=0;i<count;i++){
+    const u=rnd(seed,i*17),r=rnd(i,seed+7),side=(i%2?1:-1)*(.5+u*1.9),out=.8+r*1.7;
+    b.chips.push({
+     x:x+.5+b.nx*.37+b.nz*side*.08,y:y+.64+r*.31,z:z+.5+b.nz*.37-b.nx*side*.08,
+     vx:b.nx*out+b.nz*side,vy:1.55+3*r,vz:b.nz*out-b.nx*side,
+     size:.055+.066*r,spin:side*5,angle:i*2.4,color:material===1&&i%3===0?COLORS[2]:COLORS[material]||COLORS[3]
+    });
+   }
+  }
+  bursts.push(b);
+ }
+ function move(c,dt){
+  c.vy-=15*dt;
+  for(const axis of ['x','y','z']){
+   const speed='v'+axis;
+   const next=c[axis]+c[speed]*dt;
+   const x=axis==='x'?next:c.x,y=axis==='y'?next:c.y,z=axis==='z'?next:c.z;
+   if(at(Math.floor(x),Math.floor(y),Math.floor(z))){
+    c[speed]*=-.32;
+    if(axis==='y'){c.vx*=.74;c.vz*=.74}
+   }else c[axis]=next;
+  }
+  c.angle+=c.spin*dt;
+ }
+ function chip(v,c,t){
+  const r=c.size*Math.min(1,(.68-t)*5),a=c.angle,cs=Math.cos(a),sn=Math.sin(a);
+  const u=Math.cos(.7*a),w=Math.sin(.7*a);
+  function point(i,j,k,s){
+   const h=i*cs-j*sn,dy=i*sn+j*cs;
+   v.push(c.x+r*(h*u-k*w),c.y+r*dy,c.z+r*(h*w+k*u),c.color[0]*s,c.color[1]*s,c.color[2]*s);
+  }
+  // Facets with a broken, slanted top and a darker underside.
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4,xi=i===0||i===3?-1:1,zi=i<2?-.7:.7,xj=j===0||j===3?-1:1,zj=j<2?-.7:.7;
+   const s=[1.43,.97,1.15,.77][i];
+   point(-.38,1.22,.16,s);point(xi,0,zi,s);point(xj,0,zj,s);
+   point(.21,-.8,0,s*.65);point(xj,0,zj,s*.65);point(xi,0,zi,s*.65);
+  }
+ }
+ // Camera-facing light with a soft radial edge and four narrow rays.
+ function star(v,x,y,z,r,col,power){
+  const ca=Math.cos(player.yaw),sa=Math.sin(player.yaw),sp=Math.sin(player.pitch),cp=Math.cos(player.pitch);
+  function point(i,j,k){
+   v.push(x+r*(ca*i-sa*sp*j),y+r*cp*j,z+r*(sa*i+ca*sp*j),col[0]*k,col[1]*k,col[2]*k);
+  }
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,b=(i+1)*Math.PI/4;
+   const x1=Math.cos(a),y1=Math.sin(a),x2=Math.cos(b),y2=Math.sin(b);
+   point(0,0,.42*power);point(1.34*x1,1.34*y1,0);point(1.34*x2,1.34*y2,0);
+   const p=i%2 ? .15 : 1,q=i%2?1:.15;
+   point(0,0,1.9*power);point(x1*p*.8,y1*p*1.24,.6*power);point(x2*q*.8,y2*q*1.24,.6*power);
+  }
+ }
+ function sparks(v,b,t){
+  const f=(t-b.delay)/.54;
+  if(f<=0||f>=1)return;
+  const near=.47+.61*f,rise=.85+.88*f;
+  const count=smoothGraphics?3:7;
+  for(let i=0;i<count;i++){
+   const a=2*Math.PI*i/count+.55*f+.3;
+   const spread=(.24+.61*f)*Math.cos(a);
+   const scale=Math.sin(Math.PI*f)*(.085+.08*rnd(b.seed,i));
+   star(v,b.x+.5+near*b.nx+spread*b.nz,b.y+rise+(.18+.43*f)*Math.sin(a),b.z+.5+near*b.nz-spread*b.nx,scale,i%3?gold:ice,1);
+  }
+ }
+ function seat(v,light,b,t){
+  // The actual cell is already solid. A matching shell settles onto it once.
+  const p=Math.min(1,t/.36),bounce=.095*Math.sin(Math.PI*p)*(1-p);
+  if(p<1)drawCube(v,b.x+.5,b.y-.002,b.z+.5,1.006+bounce,1.005+2*bounce,1.006+bounce,COLORS[b.material]);
+  const f=Math.min(1,t/.46),height=b.y+.02+1.01*(1-(1-f)**2);
+  const span=.513+bounce*.55,thick=.032*(1-f)+.008;
+  for(const sign of [-1,1]){
+   const edge=ice.map(c=>c*(1-f)*.94);
+   drawCube(light,b.x+.5,height,b.z+.5+sign*span,2*span,thick,.012,edge);
+   drawCube(light,b.x+.5+sign*span,height,b.z+.5,.012,thick,2*span,edge);
+   for(const side of [-1,1]){
+    star(light,b.x+.5+sign*span,height,b.z+.5+side*span,.108*(1-f)+.04,white,1-f);
+   }
+  }
+ }
+ function draw(v,light,now){
+  if(!bursts.length)return;
+  for(let i=bursts.length-1;i>=0;i--){
+   const b=bursts[i],t=Math.max(0,(now-b.start)/1000);
+   if(t>=(b.build ? .46 : .68)){bursts.splice(i,1);continue}
+   if(b.build){seat(v,light,b,t);continue}
+   // Bound the integration step even when frames are dropped.
+   const elapsed=Math.max(0,t-(b.age||0)),steps=Math.ceil(elapsed*90);
+   b.age=t;
+   for(const c of b.chips){
+    for(let n=0;n<steps;n++)move(c,elapsed/steps);
+    chip(v,c,t);
+   }
+   if(b.collected)sparks(light,b,t);
+  }
+ }
+ function glow(light){
+  if(!light.length)return;
+  gl.bindBuffer(gl.ARRAY_BUFFER,shine);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(light),gl.DYNAMIC_DRAW);
+  attach(shine);
+  gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  gl.drawArrays(gl.TRIANGLES,0,light.length/6);
+  gl.disable(gl.BLEND);gl.depthMask(true);
+ }
+ return {add,draw,glow,clear};
+})();
+
 function updateResolution(){
  const output=$('#scenePixels');
  if(output)output.textContent=gl.drawingBufferWidth+' × '+gl.drawingBufferHeight;
@@ -4038,7 +4174,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.31';
+const labVersion='2.0-lab.32';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -4054,7 +4190,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 31</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 32</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -4124,6 +4260,7 @@ function techPanel(initial){
 function refreshTech(){if(!overlay.hidden)$('#techPanel')?.redraw()}
 for(const event of ['resize','online','offline'])window.addEventListener(event,refreshTech);
 // Browser and Android WebView share one audio bus. Unlock only on a user gesture.
+const PICKUP_DELAY=.13;
 const effects=(()=>{
  const key='blokoria_effects_v1',voices=new Set(),buffers=new Map();
  let volume=55,muted=false,context,bus,blocked=false;
@@ -4191,13 +4328,13 @@ const effects=(()=>{
  }
  function mined(gained){
   play('dig');
-  if(gained)play('gain',.13);
+  if(gained)play('gain',PICKUP_DELAY);
  }
  function settings(){
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 31</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 32</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
