@@ -79,6 +79,8 @@ async function checkBlocks(){
  await cli('restore');
  const blocks=async()=> (await target.pool.query('SELECT actor,target,label FROM blokoria_blocks')).rows;
  assert.deepEqual(await blocks(),[{actor:survivor,target:reborn,label:'Lis'}]);
+ await target.pool.query('DELETE FROM blokoria_blocks');
+ await assert.rejects(cli('verify'),/Restored data changed/);
  await action({type:'safety_unblock',id:live.safety.list(survivor)[0].id});
  await assert.rejects(cli('verify'),/Identity changes/);
  await action({type:'safety_block',id:peer.pid});
@@ -263,7 +265,7 @@ async function checkModeration(registry){
  await assert.rejects(cli('activate'),/Building reports changed/);
  await target.pool.query("DELETE FROM blokoria_reports WHERE id=$1",[undo.id]);
  await assert.rejects(cli('activate'),/Building reports changed/);
- await cli('verify');
+ await assert.rejects(cli('verify'),/Restored data changed/);
  file=previous;
  target=await fresh();
  console.log('PASS unchanged restriction expiry, appeal and lift fencing, preview exclusion, expiry and no replay of building actions');
@@ -355,6 +357,34 @@ async function checkClearance(otherTarget){
  assert.deepEqual(await read(),before);
  assert.deepEqual((await db.query('SELECT * FROM blokoria_reports ORDER BY id')).rows,decision);
  console.log('PASS activation gated before rotation, isolated approval, concurrent writes, changed map and plots, stale and repeated approvals');
+}
+
+async function checkIntegrity(){
+ const db=target.pool;
+ const run=async(sql,args=[])=>assert.equal((await db.query(sql,args)).rowCount,1);
+ const changed=/Restored data changed during quarantine/;
+ const lock=await db.connect();
+ try{
+  await lock.query('BEGIN');
+  await lock.query('UPDATE blokoria_player_progress SET revision=revision+1');
+  for(const action of ['verify','activate'])await assert.rejects(cli(action),/could not obtain lock/);
+ }finally{await lock.query('ROLLBACK');lock.release()}
+ await run("UPDATE blokoria_player_progress SET progress=jsonb_set(progress,'{coins}','421')");
+ for(const action of ['verify','activate'])await assert.rejects(cli(action),changed);
+ await run("UPDATE blokoria_player_progress SET progress=jsonb_set(progress,'{coins}','420')");
+ const extra=key();
+ await run('INSERT INTO blokoria_device_bindings VALUES ($1,$2,1)',[extra,survivor]);
+ await assert.rejects(cli('activate'),changed);
+ await run('DELETE FROM blokoria_device_bindings WHERE device_key=$1',[extra]);
+ await run("INSERT INTO blokoria_recovery_keys VALUES ($1,$2,'AAA001')",[survivor,key()]);
+ await assert.rejects(cli('verify'),changed);
+ await run('DELETE FROM blokoria_recovery_keys');
+ await run('INSERT INTO blokoria_link_codes VALUES ($1,$2,1)',[key(),survivor]);
+ await assert.rejects(cli('activate'),changed);
+ await run('DELETE FROM blokoria_link_codes');
+ await cli('verify');
+ await assert.rejects(guard.initialize(db),/quarantined/);
+ console.log('PASS quarantine detects concurrent wallet writes, changed coins, extra phone, recovery and pairing codes');
 }
 
 async function checkRestored(){
@@ -491,6 +521,7 @@ async function testDisaster(){
  const second=target;
  target=first;
  await checkClearance(second);
+ await checkIntegrity();
  // Registry commits the new origin before activation. Retry is safe
  // after losing the last acknowledgement from the target.
  await first.pool.query("CREATE FUNCTION stop_release() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$");
@@ -506,6 +537,7 @@ async function testDisaster(){
  await cli('activate');
  await assert.rejects(cli('activate'),/already activated/);
  assert.equal((await target.pool.query('SELECT * FROM blokoria_build_clearance')).rowCount,0);
+ assert.equal((await target.pool.query('SELECT * FROM blokoria_restore_integrity')).rowCount,0);
  await assert.rejects(reviewCli('audit'));
  restored=storage.createPostgresRoomStore(target.url);await restored.load();
  assert.equal((await restored.progressFor(await restored.resolveDeviceKey(newPhone))).coins,420);
@@ -554,9 +586,11 @@ try{
  await cli('verify');
  target=first;
  await checkClearance(delayed);
+ await checkIntegrity();
  await cli('activate');
  await assert.rejects(cli('activate'),/already activated/);
  assert.equal((await target.pool.query('SELECT * FROM blokoria_build_clearance')).rowCount,0);
+ assert.equal((await target.pool.query('SELECT * FROM blokoria_restore_integrity')).rowCount,0);
  await assert.rejects(reviewCli('audit'));
  console.log('PASS restore cannot be used by the game before separate, single-use activation');
  restored=storage.createPostgresRoomStore(target.url);await restored.load();

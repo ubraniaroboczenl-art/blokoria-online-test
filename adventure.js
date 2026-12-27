@@ -114,25 +114,33 @@ function reward(ws,send,coins,xp,title,role=null){
 }
 function mobAttack(ws,m,send){
   const a=ensure(ws.room), profile=ws.profile, now=Date.now();
-  if(!profile||now-profile.lastAttack<650)return true;
+  // The sequence number correlates a UI response only. Never trust client damage or timing.
+  const tagged=Number.isSafeInteger(m.swing)&&m.swing>0;
+  function result(outcome,message){
+    if(tagged)send(ws,{type:'adv_strike',swing:m.swing,outcome});
+    else if(message)sendNotice(ws,send,message);
+    return true;
+  }
+  if(!profile||now-profile.lastAttack<650)return result('wait');
   profile.lastAttack=now;
   const enemy=a.monsters.find(e=>e.id===m.id&&e.hp>0);
-  if(!enemy||near(ws.state,enemy)>3.45){sendNotice(ws,send,'Podejdź bliżej potwora');return true}
-  // W obozie nie można strzelać zza tarczy bezpieczeństwa.
-  if(inCamp(ws.state)){sendNotice(ws,send,'Najpierw wyjdź z bezpiecznego obozu');return true}
-  if(inArena(ws.state)){sendNotice(ws,send,'Wyjdź z areny, żeby walczyć z potworami');return true}
-  if(!combat.canHit(ws.room.world,ws.state,enemy,'mob')){sendNotice(ws,send,'Podejdź bliżej potwora i omiń przeszkodę');return true}
-  if(combat.aimScore(ws.state,enemy,'mob')<0){sendNotice(ws,send,'Obróć się w stronę potwora i wyceluj');return true}
+  if(!enemy)return result('gone','Podejdź bliżej potwora');
+  if(near(ws.state,enemy)>3.45)return result('far','Podejdź bliżej potwora');
+  if(inCamp(ws.state))return result('camp','Najpierw wyjdź z bezpiecznego obozu');
+  if(inArena(ws.state))return result('arena','Wyjdź z areny, żeby walczyć z potworami');
+  if(!combat.canHit(ws.room.world,ws.state,enemy,'mob'))return result('blocked','Podejdź bliżej potwora i omiń przeszkodę');
+  if(combat.aimScore(ws.state,enemy,'mob')<0)return result('miss','Obróć się w stronę potwora i wyceluj');
   if(enemy.kind==='mane'){
-    if(!ws.maneClient)return true;
+    if(!ws.maneClient)return result('gone');
     expireRoar(enemy,now);
-    if(enemy.roar)return true;
+    if(enemy.roar)return result('guard');
   }
   // Only a server-verified blow earns credit for this life of the monster.
   enemy.hits.set(ws.pid,now);
   const power=equipment.power(profile.progress,enemy.kind);enemy.hp=Math.max(0,enemy.hp-power);
   if(enemy.kind==='mane'){
     // A room-wide visual unlock, independent of mining rewards and spending.
+    result('hit');
     enemy.strikes=(enemy.strikes+1)%3;
     if(!enemy.hp){
       ws.room.maneWon=true;
@@ -143,6 +151,7 @@ function mobAttack(ws,m,send){
     return true;
   }
   for(const other of ws.room.members)if(!other.hides?.(ws.guestKey))send(other,{type:'adv_event',kind:'hit',power,x:enemy.x,z:enemy.z,who:ws.nick,monster:enemy.kind});
+  result('hit');
   if(!enemy.hp){
     enemy.respawnAt=now+(enemy.kind==='boss'?40000:20000);
     const fighters=participants(enemy,now),credited=[];
@@ -236,8 +245,8 @@ function handle(ws,m,send,broadcast){
     teleport(ws,send,dest,m.where);broadcast(ws.room,{type:'player',player:ws.state},ws);return true;
   }
   if(m.type==='adv_craft'){
-    const ok=economy.craft(p,m.recipe);
-    if(!ok){sendNotice(ws,send,'Brakuje surowców lub nieznana receptura');return true}
+    const error=economy.craftOrder(p,m.recipe);
+    if(error){sendNotice(ws,send,error);return true}
     send(ws,economy.state(p));
     sendNotice(ws,send,m.recipe==='planks'?'🔨 Wytworzono 4 deski':'✨ Wytworzono świetlny blok');
     return true;

@@ -6,7 +6,8 @@ from playwright.sync_api import sync_playwright
 FIXTURE = """
 const gob={id:'g',kind:'goblin',x:14.5,z:12.45,hp:3,maxHp:3};
 window.startHunt=()=>{
- online.active=true;
+ online.active=true;online.strikeFeedback=true;
+ window.testResult=outcome=>finishSwing(swingSerial,outcome);
  online.mission={complete:false,defeated:0,goals:{defeated:3}};
  online.id='tester';
  online.socket={readyState:1,send:packet=>sent.push(JSON.parse(packet).type)};
@@ -136,5 +137,11 @@ with sync_playwright() as pw:
     touch('End',[])
     final=frame()
     assert final['hits']==1 and not final['tracking'] and not errors,(final,errors)
+    assert 'Cios w drodze' in page.inner_text('#target')
+    page.evaluate("testResult('miss')")
+    assert frame()['hits']==1 and 'Chybienie' in page.inner_text('#target')
+    page.evaluate("testResult('hit')")
+    assert frame()['hits']==1 and 'Chybienie' in page.inner_text('#target')
+    print('PASS pending, miss and stale reply with no duplicate attack')
     print('PASS held compass, moving monster, release, obstacle, rotation, second-finger strike')
     browser.close()

@@ -185,6 +185,9 @@ def fight(page, requests, profiles, received, shot, restart, origin):
     assert [m['type'] for m in requests].count('block')==8
     swings=[m['id'] for m in requests if m['type']=='adv_mob_attack']
     assert len(swings)==2 and len(set(swings))==1
+    receipts=[(m['swing'],m['outcome']) for m in received if m['type']=='adv_strike']
+    expected=[(m['swing'],'hit') for m in requests if m['type']=='adv_mob_attack']
+    assert receipts==(expected[:1] if DROP=='hit' else expected),receipts
     shot('reward')
     if GUIDED:
         expect(page.locator('#tripHome')).to_be_visible(timeout=10000)
@@ -235,7 +238,7 @@ def play(page, origin, restart):
             message=json.loads(data)
             if message['type']=='welcome':
                 received.append(dict(type='welcome',code=message['code']))
-            elif message['type'] in ('adv_event','position_fix','adv_reward','battle_return'):
+            elif message['type'] in ('adv_event','adv_strike','position_fix','adv_reward','battle_return'):
                 received.append(message)
             if message['type']=='adv_progress':
                 profiles.append(message)

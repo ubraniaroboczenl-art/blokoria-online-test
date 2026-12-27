@@ -7,6 +7,7 @@ import safety from './safety.js';
 import safetyBackup from './safety-backup.js';
 import registry from './identity-registry.js';
 import guard from './restore-guard.js';
+import integrity from './restore-integrity.js';
 import {writeFileSync} from 'node:fs';
 import pg from 'pg';
 import recovery from './recovery.js';
@@ -71,7 +72,7 @@ async function run(){
   if(inspection){
    await beginCheck();
    await guard.verifyTarget(db,current,MODE==='activate');
-   console.log(MODE==='activate'?'PASS identity and building checks complete, target activated':'PASS identity generation unchanged since restore. Building clearance is checked separately at activation.');
+   console.log(MODE==='activate'?'PASS identity and building checks complete, target activated':'PASS identity generation and quarantined data unchanged since restore. Building clearance is checked separately at activation.');
    return;
   }
   if(process.env.BLOKORIA_RESTORE_CONFIRM!=='RESTORE_TO_EMPTY_DATABASE')
@@ -112,6 +113,7 @@ async function run(){
    }
    await moderation.insert(db,obj.reports);
    await moderation.prepare(db);
+   await integrity.prepare(db);
    // No pairing or recovery secrets. A concurrent deletion or device
    // change invalidates every write in the destination transaction.
    await guard.recheck(current,filtered.guard);

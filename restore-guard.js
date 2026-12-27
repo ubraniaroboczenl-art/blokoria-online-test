@@ -1,6 +1,7 @@
 'use strict';
 // The authority is either the live primary or its dedicated identity registry.
 const registry=require('./identity-registry');
+const integrity=require('./restore-integrity');
 // No list of deleted accounts, nicknames or device identifiers is retained.
 const {randomUUID,randomBytes}=require('node:crypto');
 const {validKey}=require('./device-links');
@@ -102,10 +103,9 @@ async function registerTarget(db,source){
  if(result.rowCount!==1)throw Error('Destination already initialized. Use a new empty database.');
 }
 async function verifyTarget(db,current,activate=false){
- if(!activate)return checkTarget(db,current,false);
  await db.query('BEGIN');
  try{
-  await checkTarget(db,current,true);
+  await checkTarget(db,current,activate);
   await db.query('COMMIT');
  }catch(err){
   await db.query('ROLLBACK').catch(()=>{});
@@ -113,18 +113,26 @@ async function verifyTarget(db,current,activate=false){
  }
 }
 async function checkTarget(db,current,activate){
- const {rows}=await db.query('SELECT registry_id AS registry,origin AS target,released,restored_from AS origin,restored_generation AS generation,generation AS local FROM blokoria_restore_guard WHERE singleton');
+ const {rows}=await db.query('SELECT registry_id AS registry,origin AS target,released,restored_from AS origin,restored_generation AS generation,generation AS local FROM blokoria_restore_guard WHERE singleton FOR UPDATE NOWAIT');
  if(rows.length!==1||!rows[0].origin||rows[0].local!=='0')throw Error('Expected an isolated restored target');
  const source=rows[0];
  if(activate&&source.released)throw Error('Target already activated or changed');
  const moderation=require('./moderation-backup');
- if(activate)await moderation.lockReview(db);
+ if(!activate&&source.released){
+  await recheck(current,source);
+  throw Error('Expected quarantined database');
+ }
+ await moderation.lockReview(db);
+ await integrity.lock(db);
+ async function authorize(retry=false){
+  if(activate)await moderation.requireClearance(db,retry);
+  await integrity.check(db,activate);
+ }
  if(activate&&source.registry&&!current){
-  await registry.rotate(db,source,{origin:source.target,generation:'0',registry:source.registry},
-   retry=>moderation.requireClearance(db,retry));
+  await registry.rotate(db,source,{origin:source.target,generation:'0',registry:source.registry},authorize);
  }else{
   await recheck(current,source);
-  if(activate)await moderation.requireClearance(db);
+  await authorize();
  }
  if(activate){
   const result=await db.query(`UPDATE blokoria_restore_guard SET released=true

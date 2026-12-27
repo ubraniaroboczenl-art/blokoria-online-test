@@ -5,6 +5,7 @@ const equipment=require('./equipment.js');
 // BLOKORIA 2.0 LAB: online currency/XP/inventory is server-authoritative.
 // Never accept coins, XP or inventory balances from WebSocket clients.
 const START_INV=Object.freeze({2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0});
+const STACK_CAP=10000;
 const QUEST_COINS=30,QUEST_XP=20;
 const GUARDIANS_BONUS=Object.freeze({coins:40,xp:25});
 const TASKS=Object.freeze([
@@ -21,7 +22,7 @@ function sanitizeProgress(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return freshProgress();
  const base=freshProgress();
  base.coins=count(raw.coins,energy.rules.balanceCap);base.xp=count(raw.xp);
- for(const id of Object.keys(START_INV))base.inv[id]=count(raw.inv?.[id],10000);
+ for(const id of Object.keys(START_INV))base.inv[id]=count(raw.inv?.[id],STACK_CAP);
  for(const k of STAT_KEYS)base.stats[k]=count(raw.stats?.[k]);
  base.questStep=count(raw.questStep,TASKS.length);
  const rewards=limits.sanitize(raw.rewards);
@@ -55,11 +56,11 @@ function mined(profile,blockId){
  if(blockId===10){
   if(!energy.spend(p,energy.rules.prize))return false;
   increase(p,35,18);
-  p.inv[6]=Math.min(10000,p.inv[6]+2);
+  p.inv[6]=Math.min(STACK_CAP,p.inv[6]+2);
   p.stats.treasures++;
  }else{
   const item=blockId===1?2:blockId;
-  if(Object.hasOwn(START_INV,item))p.inv[item]=Math.min(10000,p.inv[item]+1);
+  if(Object.hasOwn(START_INV,item))p.inv[item]=Math.min(STACK_CAP,p.inv[item]+1);
   p.stats.mined++;
   if(blockId===6)p.stats.crystals++;
   const gain=blockId===6?12:4;
@@ -86,22 +87,26 @@ function placed(profile,blockId,firstUseOfCell=true){
 function refundMaterial(profile,blockId){
  const p=ensure(profile),key=String(blockId);
  if(!Object.hasOwn(START_INV,key))return false;
- p.inv[key]=Math.min(10000,p.inv[key]+1);
+ p.inv[key]=Math.min(STACK_CAP,p.inv[key]+1);
  return true;
 }
-function craft(profile,recipe){
+// Deliver the whole recipe before charging energy or granting any progress.
+function craftOrder(profile,recipe){
  const p=ensure(profile);
  if(recipe==='planks'){
-  if(p.inv[4]<2)return false;
-  p.inv[4]-=2;p.inv[8]=Math.min(10000,p.inv[8]+4);
+  if(p.inv[8]+4>STACK_CAP)return 'Zrób miejsce na 4 deski. Limit to 10 000 desek.';
+  if(p.inv[4]<2)return 'Potrzebujesz 2 sztuk drewna.';
+  p.inv[4]-=2;p.inv[8]+=4;
   p.stats.crafted+=4;if(energy.spend(p,energy.rules.action))increase(p,1,4);
  }else if(recipe==='light'){
-  if(p.inv[6]<2||p.inv[8]<2)return false;
-  p.inv[6]-=2;p.inv[8]-=2;p.inv[9]=Math.min(10000,p.inv[9]+1);
+  if(p.inv[9]+1>STACK_CAP)return 'Zrób miejsce na świetlny blok. Limit to 10 000 sztuk.';
+  if(p.inv[6]<2||p.inv[8]<2)return 'Potrzebujesz 2 kryształów i 2 desek.';
+  p.inv[6]-=2;p.inv[8]-=2;p.inv[9]++;
   p.stats.crafted++;if(energy.spend(p,energy.rules.action))increase(p,2,6);
- }else return false;
- advance(p);return true;
+ }else return 'Nieznana receptura.';
+ advance(p);return null;
 }
+function craft(profile,recipe){return craftOrder(profile,recipe)===null}
 function settleBattle(profile,coins,xp,isMonster=true){
  const p=ensure(profile);
  const earned=energy.spend(p,energy.rules.prize);
@@ -124,4 +129,4 @@ function state(profile){
  return {type:'adv_progress',gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep,guardiansClaimed:!!p.guardiansClaimed};
 }
-module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,battleReward,settleBattle,state};
+module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,craftOrder,battleReward,settleBattle,state};
