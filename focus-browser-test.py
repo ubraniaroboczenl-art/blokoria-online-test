@@ -92,6 +92,8 @@ with sync_playwright() as pw:
     for w,h in [(390,844),(748,285),(320,568),(568,320),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.wait_for_timeout(120)
+        # Exercise two-line labels regardless of the runner's installed fonts.
+        page.evaluate("document.querySelector('.hud').dataset.size=innerWidth===320?'large':'standard'")
         for guided in [False,True]:
             frame(0,'on' if guided else 'off')
             check_layout(guided)
@@ -115,8 +117,8 @@ with sync_playwright() as pw:
     touch('Start',[aim])
     assert frame()['tracking']
     page.set_viewport_size(dict(width=748,height=320))
-    page.wait_for_timeout(250)
     assert not frame()['tracking']
+    page.wait_for_function("document.querySelector('.hud').classList.contains('tools-closed')",polling=50)
     touch('End',[])
     touch('Start',[aim])
     assert frame()['tracking']

@@ -66,7 +66,7 @@ const finger={button:0,pointerId:5};
 const goblin={x:20,z:20,hp:3,id:'mob1',kind:'goblin'};
 let clear=true;
 const scene={
-  player,guide,compass,performance:{now:()=>100},lookPointer:null,radarOpen:false,adventure:{monsters:[goblin]},gameTime:3,
+  player,guide,compass,innerWidth:390,innerHeight:844,performance:{now:()=>100},lookPointer:null,radarOpen:false,adventure:{monsters:[goblin]},gameTime:3,
   inSafeCamp:()=>false,isArena:()=>false,huntOpen:()=>true,
   visibleEnemy:()=>clear,surface:()=>4,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),
   reconnect:{locked:false},document:{hidden:false},running:true,checking:false
@@ -127,6 +127,7 @@ goblin.x-=.25;
 rejectTurn();
 for(const [stop,restore] of [
  [()=>clear=false,()=>clear=true],
+ [()=>scene.innerWidth=920,()=>scene.innerWidth=390],
  [()=>scene.document.hidden=true,()=>scene.document.hidden=false],
  [()=>scene.radarOpen=true,()=>scene.radarOpen=false],
  [()=>scene.reconnect.locked=true,()=>scene.reconnect.locked=false],

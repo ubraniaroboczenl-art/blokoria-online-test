@@ -766,6 +766,12 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  transition:opacity .15s
 }
 @media(orientation:portrait) and (max-height:680px){
+ /* Reserve two lines for wider Android fonts without covering the face. */
+ .hud.fighting:not(.duel) #huntCompass{padding:4px 6px;line-height:1.15}
+ .hud.fighting:not(.duel) #target.active-fight{
+  width:min(224px,calc(100vw - 130px));padding:3px 5px;line-height:1.15
+ }
+ .hud.fighting.guided:not(.duel) #target.active-fight{top:calc(var(--row) + 99px)}
  .hud.fighting:not(.duel) .toast{top:auto;bottom:calc(218px + env(safe-area-inset-bottom));max-width:80vw}
 }
 @media(orientation:landscape) and (max-height:550px){
@@ -1154,7 +1160,10 @@ function focusMonster(id){
  return true;
 }
 function updateFocus(now){
- if(!focusPress||now-focusPress.start<holdDelay)return;
+ if(!focusPress)return;
+ // A frame with the new viewport can arrive before the media-query event.
+ if(focusPress.landscape!==(innerWidth>innerHeight)){cancelFocus();return}
+ if(now-focusPress.start<holdDelay)return;
  if(!focusMonster(pressedMob)){cancelFocus();return}
  if(!focusPress.tracking){
   focusPress.tracking=true;
@@ -1164,7 +1173,7 @@ function updateFocus(now){
 compass.onpointerdown=e=>{
  if(focusPress||e.button!==0||guide.aimId==null||lookPointer)return;
  pressedMob=guide.aimId;
- focusPress={pointer:e.pointerId,start:performance.now(),tracking:false};
+ focusPress={pointer:e.pointerId,start:performance.now(),tracking:false,landscape:innerWidth>innerHeight};
  compass.setPointerCapture(e.pointerId);
 };
 compass.onpointermove=e=>{
@@ -1175,7 +1184,7 @@ compass.onpointermove=e=>{
 compass.onpointerup=e=>{
  if(e.pointerId!==focusPress?.pointer)return;
  // A held pointer already framed the monster. Do not turn again on click.
- const tap=!focusPress.tracking;
+ const tap=!focusPress.tracking&&focusPress.landscape===(innerWidth>innerHeight);
  const id=pressedMob;
  cancelFocus();
  if(tap&&focusMonster(id))guide.next=0;
@@ -4874,6 +4883,7 @@ actionKey.addEventListener('pointerup',e=>{
  const id=heldStrike.id;
  heldStrike.id=null;
  if(id==null||heldStrike.press!==focusPress||!focusPress?.tracking||pressedMob!==id||!running||checking||
+    focusPress.landscape!==(innerWidth>innerHeight)||
     document.hidden||reconnect.locked||!huntOpen()||inSafeCamp()||isArena())return;
  const box=actionKey.getBoundingClientRect();
  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)return;
