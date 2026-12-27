@@ -481,6 +481,43 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 .hud.tools-closed:not(.duel) #teamRadar{width:min(270px,calc(100vw - 30px))}
 #teamRadar *{touch-action:pan-y}
 .hud #teamRadar button{min-height:32px}
+#techOpen{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:12px;color:#c0f1e8;border-color:#70d7cf66;background:#194250}
+#panel:has(>#techPanel)>:not(#techPanel){display:none!important}
+#panel:has(>#techPanel){padding:0;max-height:min(730px,96%);text-align:left;background:#112838;overflow-anchor:none}
+#techPanel header{background:linear-gradient(112deg,#20534f,#183547);padding:17px 19px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #70d7cf40}
+#techPanel header svg{width:42px;flex-shrink:0}
+#techPanel header small{font-weight:750;color:#9cf4db;letter-spacing:1.6px;font-size:11px}
+#techPanel h2{margin:3px 0 0;font-size:22px;line-height:1.2}
+.tech-body{padding:14px 18px 0}
+#techPanel label,#techPanel legend{font-weight:700;font-size:14px;color:#e0f6ff;padding:0}
+#techPanel select{display:block;width:100%;min-height:45px;padding:8px;margin-top:6px;border:1px solid #659fa0;border-radius:11px;color:#f5fdff;background:#183c4d;font:inherit;font-size:16px}
+#techPanel fieldset{margin:13px 0;padding:0;border:0;min-width:0}
+#techPanel fieldset div{display:flex;gap:5px;margin-top:6px}
+#techPanel fieldset button{flex:1;min-height:44px;font-size:14px;padding:5px 2px;background:#1a3b4b;border:1px solid #48707f;border-radius:10px}
+#techPanel button[aria-pressed=true]{color:#102f3a;background:#95ebd6;border-color:#cbffeb;font-weight:750}
+#techPreview{box-sizing:border-box;display:block;width:100%;padding:12px;margin:6px 0 0;background:#0a1c2a;border:1px solid #528692;border-radius:12px;color:#d4edea;resize:none;font:14px/1.53 system-ui;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
+#techPanel p{font-size:13px;line-height:1.4;margin:8px 0}
+#techStatus{color:#aceedb}
+#techStatus[data-state=manual]{color:#ffdc93}
+#techPanel footer{position:sticky;bottom:0;display:flex;gap:9px;padding:12px 18px;background:#112838;border-top:1px solid #80babe35}
+#techPanel footer button{margin:0;padding:11px 12px;min-height:44px}
+#techCopy{flex:1}
+#techCopy:disabled{opacity:.55}
+@media(max-width:350px){.tech-body{padding:12px 12px 0}#techPanel header{padding:12px}#techPanel h2{font-size:19px}#techPanel footer{padding:9px 12px}}
+@media(orientation:landscape) and (max-height:520px){
+ #panel:has(>#techPanel){width:min(720px,100%);max-width:720px}
+ #techPanel header{padding:7px 14px}#techPanel header svg{width:30px}
+ #techPanel h2{display:inline;font-size:17px;margin-left:10px}
+ .tech-body{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;padding:9px 14px 0}
+ .tech-body section{min-width:0}
+ #techPanel footer{padding:7px 14px}
+ #techPanel fieldset button{font-size:13px}
+ #techPreview{padding:7px;line-height:1.32}
+ #techPanel header{padding-block:4px}
+ #techPanel p{margin:4px 0}
+ #techPanel footer{padding-block:4px}
+}
+@media(max-height:255px){#techPanel footer{position:static}}
 #screenOptions,#screenPanel>button{margin-top:10px;width:100%;padding:12px}
 #screenOptions{border:1px solid #7fc9ca8c;background:#11384b;color:#b8f0ed}
 .sizeChoices{display:flex;gap:6px}
@@ -1378,6 +1415,7 @@ function dataGuide(){
  Prywatność i zapisy</summary>
  <section><h3>Solo na tym urządzeniu</h3>
  <p>Świat i ekwipunek zostają tutaj. Aplikacja i przeglądarka mają osobne zapisy. W menu wybierz „Pobierz zapis”, aby zachować kopię. W „Zapisy solo i kopia” możesz przywrócić wcześniejszy świat. „Nowy świat” usuwa oba zapisy solo. Pobrany plik usuwasz osobno.</p></section>
+ <section><h3>Problem techniczny</h3><p>Opis problemu technicznego powstaje na urządzeniu. Zawiera wybrany objaw i częstotliwość, wersję gry, tryb, orientację ekranu, stan połączenia i ewentualne ostrzeżenie o zapisie. Przycisk „Kopiuj opis” kopiuje go do schowka. Gra nie wysyła opisu ani nie przechowuje historii zgłoszeń.</p></section>
  <section><h3>Postać online</h3>
  <p>Losowy identyfikator pozwala wrócić do postaci. Serwer LAB na Render zapisuje postępy, budowle, działki i powiązania urządzeń. Podczas gry przesyłasz też ruchy i działania postaci.</p>
  <p>Opcjonalny skrót do pokoju zapisuje na tym urządzeniu kod, pseudonim i znacznik zgodności postaci. W menu startowym wybierz „Zapomnij”, aby usunąć skrót.</p>
@@ -1867,7 +1905,7 @@ function confirmBattle(m){
 function showSaveDelay(delayed){
  const warning=$('#saveWarning');
  if(!delayed&&!warning.hidden)toast('✓ Zapis znów działa');
- warning.hidden=!delayed;
+ warning.hidden=!delayed;refreshTech();
 }
 function detachSocket(){
  $('#battleResult').hidden=true;
@@ -1897,7 +1935,8 @@ function returnPanel(title,detail,canRetry){
   ${canRetry&&reconnect.trial&&online.trialPause?'<p class="note">Gdy pokój zostaje pusty, masz do 90 sekund na automatyczny powrót do próby. Jeśli inni nadal grają, wyprawa trwa dalej.</p>':''}
   <p id="returnStatus" role="status">${safeHTML(detail)}</p>
   ${canRetry?'<p class="note">Po powrocie do obozu sprawdź saldo i wyposażenie. Gra nie powtórzy zakupów.</p><button class="primary" id="retryRoom">Połącz teraz</button>':''}
-  <button class="secondary" style="margin-top:12px" id="onlineReload">Wróć do menu</button>`);
+  <button class="secondary" style="margin-top:12px" id="onlineReload">Wróć do menu</button>${canRetry?techLink():''}`);
+ if(canRetry)$('#techOpen').onclick=()=>techPanel(3);
  $('#onlineReload').onclick=exitRoom;
  if(canRetry)$('#retryRoom').onclick=()=>{reconnect.tries=0;tryReturn()};
 }
@@ -1968,7 +2007,7 @@ function finishCheck(){
  if(!checking)return;
  clearTimeout(checking.timeout);
  clearTimeout(checking.hint);
- checking=null;
+ checking=null;refreshTech();
  $('#checkingRoom').hidden=true;
  overlay.inert=canvas.inert=$('.hud').inert=false;
 }
@@ -2047,7 +2086,8 @@ function leaveEntry(e,reason=''){
   open(`<div class="tag">BLOKORIA ONLINE</div><h2>${title}</h2>
    <p role="alert" id="entryError">${safeHTML(message)}</p>
    ${full?'<button class="primary" id="entryRetry">Spróbuj ponownie</button>':''}
-   <button class="secondary" id="entryBack">${e.pin?'Wróć do menu':missing?'Popraw kod':'Wróć do wyboru pokoju'}</button>`);
+   <button class="secondary" id="entryBack">${e.pin?'Wróć do menu':missing?'Popraw kod':'Wróć do wyboru pokoju'}</button>${techLink()}`);
+  $('#techOpen').onclick=()=>techPanel(full?1:missing?2:0);
   $('#entryBack').onclick=()=>restoreEntry(e);
   if(full)$('#entryRetry').onclick=()=>{
    restoreEntry(e);
@@ -2953,7 +2993,7 @@ function copyMenu(){
  };
 }
 function open(html){resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
-function close(mode){overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
+function close(mode){$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
 // from one bounded local step. No access to the actual world's block array.
@@ -3287,11 +3327,12 @@ function renderJourney(){
  if(html!==el.journeyHtml){el.innerHTML=html;el.journeyHtml=html}
 }
 
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 2.0 LAB</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p>${localOnly()?sparkLink():''}<details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details>${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran i wielkość napisów</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  roomShortcut();
  $('#screenOptions').onclick=screenOptions;
+ $('#techOpen').onclick=()=>techPanel();
  if($('#openTrip'))$('#openTrip').onclick=tripPanel;
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
@@ -3887,6 +3928,93 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
  setRadar(false);
 });
 arrangeHud();
+// Build the preview only from fixed choices and coarse local state. Never
+// append an error message, room or player record, device string or free text.
+const labVersion='2.0-lab.29';
+const techIssues=[
+ 'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
+ 'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
+ 'Napisy lub przyciski nachodzą na siebie','Problem z zapisem',
+ 'Problem z misją','Problem z walką','Problem z nagrodą','Problem z budowaniem','Inny problem'
+];
+const techRates=['Nie wiem','Raz','Czasami','Zawsze'];
+function techLink(){
+ return `<button id="techOpen" class="secondary"><svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 13h5l2-6 4 10 2-4h5"/></svg>Problem techniczny</button>`;
+}
+function techPanel(initial){
+ if(overlay.hidden||$('#techPanel'))return;
+ const scroll=panel.scrollTop;
+ panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
+  <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
+  <div><small>BLOKORIA · LAB 29</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div class="tech-body"><section>
+   <label for="techIssue">Co się stało?</label>
+   <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
+   <fieldset><legend>Jak często?</legend><div>${techRates.map((label,i)=>'<button aria-pressed="'+(i===0)+'">'+label+'</button>').join('')}</div></fieldset>
+  </section><section>
+   <label for="techPreview">Podgląd opisu</label>
+   <textarea id="techPreview" rows="6" readonly spellcheck="false"></textarea>
+   <p id="techStatus" role="status"></p>
+  </section></div>
+  <footer><button id="techBack" class="secondary">Wstecz</button><button id="techCopy" class="primary" disabled>Kopiuj opis</button></footer>
+ </article>`);
+ const box=$('#techPanel'),issue=$('#techIssue'),preview=$('#techPreview'),status=$('#techStatus'),copy=$('#techCopy');
+ const rates=box.querySelectorAll('fieldset button');
+ let rate=0,body='',busy=false;
+ if(initial!==undefined)issue.selectedIndex=initial+1;
+ function render(){
+  const problem=techIssues[issue.selectedIndex-1];
+  const mode=$('#entryError')?'Wejście do pokoju':reconnect.locked||online.active?'Online':'Solo';
+  const network=!navigator.onLine?'Brak sieci':reconnect.locked?'Utracono połączenie':
+   checking?'Sprawdzanie połączenia':online.active&&online.socket?.readyState===WebSocket.OPEN?'Połączono z pokojem':'Poza pokojem';
+  const view=innerWidth>innerHeight?'Poziomo':'Pionowo';
+  const platform=typeof window.blokoriaBack==='function'?'Android':'WWW';
+  const lines=['BLOKORIA '+labVersion+' · '+platform,'Problem · '+(problem||'—'),'Częstość · '+techRates[rate],
+   'Tryb · '+mode,'Ekran · '+view,'Sieć · '+network];
+  if(online.active&&!$('#saveWarning').hidden)lines.push('Serwer zgłasza opóźnienie zapisu');
+  if(mode==='Solo'&&(soloBlocked||soloProblem))lines.push('Ostrzeżenie o zapisie lokalnym');
+  const next=lines.join('\n');
+  if(next!==body){
+   preview.value=body=next;
+   status.dataset.state='';
+   status.textContent='Bez pseudonimu i kodu pokoju. Gra nie wysyła opisu.';
+  }
+  preview.style.height='auto';
+  preview.style.height=(preview.scrollHeight+3)+'px';
+  copy.disabled=!problem||busy;
+ }
+ box.redraw=render;
+ issue.onchange=render;
+ rates.forEach((button,i)=>button.onclick=()=>{
+  rate=i;
+  rates.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===rate)));
+  render();
+ });
+ copy.onclick=async()=>{
+  if(copy.disabled)return;
+  const text=body;
+  busy=copy.disabled=true;
+  try{
+   await navigator.clipboard.writeText(text);
+   if(!box.isConnected||text!==body)return;
+   status.dataset.state='done';
+   status.textContent='✓ Skopiowano. Możesz wkleić opis w wiadomości do opiekuna testów.';
+  }catch{
+   if(!box.isConnected||text!==body)return;
+   status.dataset.state='manual';
+   status.textContent='Przytrzymaj zaznaczony opis i wybierz „Kopiuj” lub użyj Ctrl+C.';
+   preview.focus();preview.select();
+  }finally{busy=false;copy.disabled=!issue.value}
+ };
+ $('#techBack').onclick=()=>{
+  box.remove();
+  $('#techOpen').focus({preventScroll:true});
+  panel.scrollTop=scroll;
+ };
+ render();panel.scrollTop=0;issue.focus({preventScroll:true});
+}
+function refreshTech(){if(!overlay.hidden)$('#techPanel')?.redraw()}
+for(const event of ['resize','online','offline'])window.addEventListener(event,refreshTech);
 function screenOptions(){
  open(`<section id="screenPanel"><div class="tag">BLOKORIA · EKRAN</div>
  <h2>Wielkość napisów</h2><p>Wybierz rozmiar podpisów, statystyk i przycisków podczas gry.</p>
@@ -4020,7 +4148,12 @@ canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerI
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
 $('#mine').onclick=mine;$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
-window.addEventListener('keydown',e=>{if(checking||document.hidden)return;if(!overlay.hidden&&$('#sparkCard')){
+window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
+if(!overlay.hidden&&$('#techPanel')){
+ if(e.code==='Escape'){e.preventDefault();$('#techBack').click()}
+ return;
+}
+if(!overlay.hidden&&$('#sparkCard')){
  if(e.code==='Escape'){e.preventDefault();menu(!hadSave)}
  return;
 }

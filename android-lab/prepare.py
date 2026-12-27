@@ -39,6 +39,7 @@ replace_section('  const blob=new Blob([data]', "\n}",
 replace_section('let hadSave=recover();', 'if(!hadSave)generate();', """
 document.addEventListener('freeze',persist);
 window.blokoriaBack=()=>{
+ if(!overlay.hidden&&$('#techBack')){$('#techBack').click();return true}
  if(checking||reconnect.locked||$('#activateRescue')||$('#recoverNow'))return true;
  if($('#erasePanel')){if(!eraseSent)$('#cancelErase').click();return true}
  if(entry){leaveEntry(entry);return true}

@@ -95,6 +95,12 @@ public final class LabTest extends Instrumentation {
                 click("soloCopies");
                 check("solo inventory in memory", "document.getElementById('soloPanel').innerText.includes('26') && document.getElementById('soloPanel').innerText.includes('4 XP')", 8);
                 click("copyBack");
+                click("techOpen");
+                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.29 · Android')", 10);
+                js("document.getElementById('techIssue').selectedIndex=6;document.getElementById('techIssue').dispatchEvent(new Event('change'))");
+                check("report privacy", "document.getElementById('techPreview').value.includes('Sterowanie') && !document.getElementById('techPreview').value.includes(localStorage.blokoria_lab_guest_token_v1)", 10);
+                runOnMainSync(app::onBackPressed);
+                check("back to menu after report", "!document.getElementById('techPanel') && document.getElementById('startGame')", 10);
                 click("dataSummary");
                 check("offline data guide", "document.getElementById('dataGuide').open && localStorage.getItem('blokoria_lab_guest_token_v1')==='cd'.repeat(32)", 5);
                 click("privacyPage");
