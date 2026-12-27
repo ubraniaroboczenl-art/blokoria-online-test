@@ -7,8 +7,8 @@ import terrain from './world-generator.js';
 // uncompressed triangles, including a world exceeding a single index batch.
 const {N,Y,createWorld,index}=terrain,blocks=createWorld();
 const html=readFileSync('index.html','utf8');
-const parts=['const COLORS=', 'function rnd(', 'function idx(', 'function inside(', 'function at(']
-  .map(prefix=>html.split('\n').find(line=>line.startsWith(prefix)));
+const parts=['const area61=', 'const COLORS=', 'function rnd(', 'function idx(', 'function inside(', 'function at(']
+  .map(prefix=>html.split('\n').find(line=>line.trimStart().startsWith(prefix)));
 parts.push(html.slice(html.indexOf('const FACES='),html.indexOf('function drawFoliage(')));
 const uploads={},drawn={},bound={},attrs={};
 let indexUploads=0;
@@ -40,7 +40,7 @@ const mesh=runInNewContext(parts.join('\n')+`
     drawTerrain(leafBuffer,leafFaces);
   }
   ({draw,at,FACES,COLORS,rnd})
-`,{gl,N,Y,blocks,STARTSEED:46211,dirty:true,solidFaces:0,leafFaces:0,
+`,{gl,N,Y,blocks,online:{active:true},STARTSEED:46211,dirty:true,solidFaces:0,leafFaces:0,
    buffer:'solid',leafBuffer:'leaf',aPos:'position',aColor:'color'});
 for(let i=0;i<uploads.indices.length;i++){
   assert.equal(uploads.indices[i],Math.floor(i/6)*4+[0,1,2,0,2,3][i%6]);

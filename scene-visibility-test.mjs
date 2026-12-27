@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm';
 
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const section=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to,html.indexOf(from)));
-const code=[section('const FACES=','\n'),section('function clamp(','\n'),
+const code=[section('const area61=', '\n'),section('const FACES=','\n'),section('function clamp(','\n'),
   section('function drawCube(','function drawEntities('),
   section('function perspective(','function makeHighlight('),
   section('function sightRay(distance)','function inspectWorld(')].join('\n');

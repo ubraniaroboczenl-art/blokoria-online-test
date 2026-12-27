@@ -8,7 +8,7 @@ const player = {x:.5, y:1.5, z:6.5, pitch:0, yaw:0};
 let wall = null, objects = [];
 const none = () => null;
 const env = {
-  player, online:{active:true, heart:{unlocked:false}}, inSafeCamp:()=>true,
+  player, journal61:{area:0}, online:{active:true, heart:{unlocked:false}}, inSafeCamp:()=>true,
   inside:()=>true, at:(x,y,z)=>z===wall?1:0, raycastPeer:none, nearestEnemy:none,
   nearestPvpOpponent:none, lostTarget:none, nearbyTreasure:none, alliedPeer:none, isArena:none,
   dynamicGeometry(ray) {
@@ -18,7 +18,7 @@ const env = {
     }
   }
 };
-const code = ['NAME','ICON','creatureNames'].map(name=>section('const '+name+'=', '\n')).join('\n')
+const code = ['NAME','ICON','creatureNames','area61','plot61','protected61'].map(name=>section('const '+name+'=', '\n')).join('\n')
   + '\n' + section('function raycast(distance=6)', 'function nearbyTreasure(')
   + section('function sightRay(distance)', 'function showAim(');
 runInNewContext(code, env);
