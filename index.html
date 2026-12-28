@@ -1179,7 +1179,7 @@ function campPractice(host,lang,finish){
  'Naciśnij W, żeby ruszyć do przodu. W grze poruszasz się klawiszami W A S D.|Press W to move forward. Use W A S D to move in the game.|Druk op W om vooruit te lopen. In het spel beweeg je met W A S D.',
  'Przytrzymaj lewy przycisk myszy i przeciągnij widok w prawo.|Hold the left mouse button and drag the view to the right.|Houd de linkermuisknop ingedrukt en sleep naar rechts.',
  'Naciśnij spację, żeby przeskoczyć przeszkodę.|Press Space to jump over the obstacle.|Druk op de spatiebalk om over het blok te springen.',
- 'Celownik jest na pniu. Kliknij lewym przyciskiem myszy lub naciśnij F.|The crosshair is on the trunk. Left-click or press F.|Het vizier staat op de stam. Klik met links of druk op F.',
+ 'Celownik jest na pniu. Kliknij lub przytrzymaj lewy przycisk myszy, by kopać.|The crosshair is on the trunk. Click or hold the left mouse button to mine.|Het vizier staat op de stam. Klik of houd de linkermuisknop ingedrukt om te graven.',
  'Naciśnij 1, aby wybrać drewno. W grze masz do wyboru klawisze 1–7.|Press 1 for wood. In the game, select materials with keys 1–7.|Druk op 1 voor hout. In het spel kies je materialen met 1–7.',
  'Kliknij prawym przyciskiem myszy lub naciśnij E, aby postawić blok.|Right-click or press E to place a block.|Klik met rechts of druk op E om een blok te plaatsen.',
  'Naciśnij R, by wrócić do obozu.|Press R to return to camp.|Druk op R om terug te gaan naar het kamp.'
@@ -3342,6 +3342,7 @@ function campSpot84(){
 // A second finger often has pointer events but no click. Handle a touch once,
 // on release, while keeping mouse and keyboard activation on the click path.
 const touchKeys85=new Map();
+let mouseDig87=null;
 const actionKey=$('#mine'),jumpKey=$('#jump');
 function stopTouch85(key){
  const press=touchKeys85.get(key);
@@ -3365,10 +3366,16 @@ function sameBlock85(a,b){
  return a&&b&&a.x===b.x&&a.y===b.y&&a.z===b.z;
 }
 function blockReply85(m){
- const press=touchKeys85.get(actionKey);
- if(!sameBlock85(press?.waiting,m))return;
- if(m.type==='block'&&m.own&&m.id===0)press.waiting=null;
- else stopTouch85(actionKey);
+ const touch=touchKeys85.get(actionKey);
+ if(sameBlock85(touch?.waiting,m)){
+  if(m.type==='block'&&m.own&&m.id===0)touch.waiting=null;
+  else stopTouch85(actionKey);
+ }
+ const mouse=mouseDig87;
+ if(sameBlock85(mouse?.waiting,m)){
+  if(m.type==='block'&&m.own&&m.id===0)mouse.waiting=null;
+  else stopMouseDig87();
+ }
 }
 function digAgain85(press){
  if(touchKeys85.get(actionKey)!==press)return;
@@ -3391,6 +3398,41 @@ function digAgain85(press){
  if(online.active){press.waiting=aim.h;press.sentAt=performance.now()}
  mineBlock(aim.h);
  if(touchKeys85.get(actionKey)===press)press.timer=setTimeout(()=>digAgain85(press),340);
+}
+// Desktop: short left click still acts once; hold repeats actual block mining.
+function stopMouseDig87(){
+ if(!mouseDig87)return;
+ clearTimeout(mouseDig87.timer);
+ mouseDig87=null;
+}
+function digAgainMouse87(press){
+ if(mouseDig87!==press)return;
+ if(!playable85()||press.landscape!==(innerWidth>innerHeight)||
+    press.online!==online.active||focusPress||tapLock)return stopMouseDig87();
+ if(press.waiting){
+  if(performance.now()-press.sentAt>2500)return stopMouseDig87();
+  press.timer=setTimeout(()=>digAgainMouse87(press),100);
+  return;
+ }
+ press.repeating=true;
+ const aim=inspectWorld(false);
+ if(aim.mode!=='mine'||!aim.h){
+  press.timer=setTimeout(()=>digAgainMouse87(press),120);
+  return;
+ }
+ if(online.active){press.waiting=aim.h;press.sentAt=performance.now()}
+ mineBlock(aim.h);
+ if(mouseDig87===press)press.timer=setTimeout(()=>digAgainMouse87(press),340);
+}
+function startMouseDig87(e){
+ if(e.pointerType!=='mouse'||e.button!==0||!playable85()||
+    mouseDig87||focusPress||tapLock)return;
+ const aim=inspectWorld(false);
+ if(aim.mode!=='mine'&&!aim.distantBlock)return;
+ const press={id:e.pointerId,landscape:innerWidth>innerHeight,
+  online:online.active,waiting:null,repeating:false,timer:null};
+ mouseDig87=press;
+ press.timer=setTimeout(()=>digAgainMouse87(press),380);
 }
 function touchAction85(press){
  if(press.focus){
@@ -4836,6 +4878,7 @@ window.addEventListener('offline',()=>{
 let checkId=0,checking=null;
 function resetControls(){
  resetTouch85();
+ stopMouseDig87();
  cancelFocus();touchedMob=shownMob=null;
  pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
  $('#joydot').style.transform='translate(0,0)';
@@ -7338,7 +7381,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.86';
+const labVersion='2.0-lab.87';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -7354,7 +7397,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 86</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 87</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -7498,7 +7541,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 86</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 87</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -7717,6 +7760,7 @@ canvas.addEventListener('pointerdown',e=>{
  cancelFocus();
  lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragged:false};
  canvas.setPointerCapture(e.pointerId);
+ startMouseDig87(e);
 });
 canvas.addEventListener('pointermove',e=>{
  const p=lookPointer;
@@ -7731,12 +7775,18 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerup',e=>{
  const p=lookPointer;
  if(p?.id!==e.pointerId)return;
+ const wasHeld=mouseDig87?.id===e.pointerId&&mouseDig87.repeating;
+ stopMouseDig87();
  lookPointer=null;
- if(running&&e.pointerType==='mouse'&&e.button===0&&!p.dragged&&
+ if(running&&e.pointerType==='mouse'&&e.button===0&&!wasHeld&&!p.dragged&&
     Math.hypot(e.clientX-p.startX,e.clientY-p.startY)<=4)mine();
 });
-canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
-canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
+canvas.addEventListener('lostpointercapture',e=>{
+ if(lookPointer?.id===e.pointerId){lookPointer=null;stopMouseDig87()}
+});
+canvas.addEventListener('pointercancel',e=>{
+ if(lookPointer?.id===e.pointerId){lookPointer=null;stopMouseDig87()}
+});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
 $('#place').onclick=place;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
