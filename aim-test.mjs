@@ -49,7 +49,17 @@ objects = [[7,'heart'],[2,'heart',null,2]];
 assert.equal(aim().mode,'mine');
 assert.equal(aim().h,null);
 wall=-5;
-assert.equal(aim().mode,'info'); // identification must not extend mining reach
+assert.equal(aim().mode,'mine');
+assert.equal(aim().h,null); // identification must not extend mining reach
+assert.match(aim().mineHint,/Za daleko/);
+wall=4;
+player.y=.5;
+assert.equal(aim().mode,'mine');
+assert.equal(aim().h,null);
+assert.match(aim().mineHint,/Niezniszczalne podłoże/);
+player.y=1.5;
+assert.equal(aim().mineHint,undefined);
+assert.equal(aim().h.y,1);
 for(let id=1; id<=10; id++){
   env.online.active=false;
   env.at=(_x,_y,z)=>z===4?id:0;

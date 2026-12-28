@@ -18,7 +18,7 @@ function campPractice(host,lang,finish){
  'Naciśnij W, żeby ruszyć do przodu. W grze poruszasz się klawiszami W A S D.|Press W to move forward. Use W A S D to move in the game.|Druk op W om vooruit te lopen. In het spel beweeg je met W A S D.',
  'Przytrzymaj lewy przycisk myszy i przeciągnij widok w prawo.|Hold the left mouse button and drag the view to the right.|Houd de linkermuisknop ingedrukt en sleep naar rechts.',
  'Naciśnij spację, żeby przeskoczyć przeszkodę.|Press Space to jump over the obstacle.|Druk op de spatiebalk om over het blok te springen.',
- 'Celownik jest na pniu. Kliknij lewym przyciskiem myszy lub naciśnij F.|The crosshair is on the trunk. Left-click or press F.|Het vizier staat op de stam. Klik met links of druk op F.',
+ 'Celownik jest na pniu. Kliknij lub przytrzymaj lewy przycisk myszy, by kopać.|The crosshair is on the trunk. Click or hold the left mouse button to mine.|Het vizier staat op de stam. Klik of houd de linkermuisknop ingedrukt om te graven.',
  'Naciśnij 1, aby wybrać drewno. W grze masz do wyboru klawisze 1–7.|Press 1 for wood. In the game, select materials with keys 1–7.|Druk op 1 voor hout. In het spel kies je materialen met 1–7.',
  'Kliknij prawym przyciskiem myszy lub naciśnij E, aby postawić blok.|Right-click or press E to place a block.|Klik met rechts of druk op E om een blok te plaatsen.',
  'Naciśnij R, by wrócić do obozu.|Press R to return to camp.|Druk op R om terug te gaan naar het kamp.'

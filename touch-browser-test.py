@@ -8,7 +8,7 @@ window.test85={
  start(){
   critters=[];enemies=[];
   Object.assign(player,{x:20.5,y:5.62,z:20.5,yaw:0,pitch:0,ground:true,vy:0});
-  for(let z=14;z<=21;z++)for(let y=4;y<Y;y++)put(20,y,z,y===5&&z<=18?3:0);
+  for(let z=14;z<=21;z++)for(let y=3;y<Y;y++)put(20,y,z,(y===3||y===5&&z<=18)?3:0);
  },
  step(){physics(.05);return player.z},
  state:()=>[stats.mined,joy.y,player.z,player.vy,inspectWorld(false).mode,touchKeys85.size],
@@ -23,6 +23,11 @@ window.test85={
   put(21,5,12,3);
   put(21,5,13,3);
   player.x=21.5;
+  return this.aim(0);
+ },
+ bedrock(){
+  Object.assign(player,{x:20.5,y:2.62,z:20.5,yaw:0,pitch:-1.22});
+  for(let z=18;z<=21;z++)for(let y=0;y<4;y++)put(20,y,z,y===0?3:0);
   return this.aim(0);
  },
  put,resetControls,
@@ -108,7 +113,9 @@ def run(p):
         n=state()[0]
         touch('Start',pick)
         p.wait_for_function(f'test85.state()[0]>={n+1}')
-        assert e('test85.gap()')==['info',False]
+        assert e('test85.gap()')==['mine',False]
+        assert 'KOP' in p.inner_text('#mine')
+        assert 'Za daleko' in p.inner_text('#target')
         p.wait_for_timeout(1150)
         assert state()[0]==n+1 and state()[5]==1,state()
         e('test85.put(21,5,18,3);test85.aim(0)')
@@ -123,6 +130,23 @@ def run(p):
         e('test85.put(21,5,16,3);test85.aim(0)')
         p.wait_for_timeout(440)
         assert state()[0]==n+3 and state()[5]==0,state()
+        assert not p.locator('.mine-hint').count()
+        assert e('test85.bedrock()')==['mine',False]
+        assert 'KOP' in p.inner_text('#mine')
+        assert 'Kamień · 2 m' in p.inner_text('#target')
+        touch('Start',pick)
+        p.wait_for_timeout(710)
+        assert state()[0]==n+3 and state()[5]==1,state()
+        assert p.inner_text('.mine-hint')=='Niezniszczalne podłoże'
+        assert p.locator('.mine-hint').is_visible()
+        if folder:=os.getenv('TOUCH_SHOTS'):
+            p.screenshot(path=Path(folder)/f'ground-{w}.png')
+        e('test85.start();test85.aim(0)')
+        assert not p.locator('.mine-hint').count()
+        p.wait_for_function(f'test85.state()[0]>={n+4}')
+        touch('End')
+        assert state()[5]==0,state()
+        print('PASS unbreakable stone at 2 m, persistent hint, resume with same finger',w,h)
         print('PASS hold through range and air gaps, release in air',w,h)
     e('test85.start()')
     n=state()[0]

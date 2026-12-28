@@ -14,6 +14,8 @@ const cases = [
   ["WYSPA UKOŃCZONA", "ISLAND COMPLETE", "EILAND VOLTOOID"],
   ['❤️ +3 serca', '❤️ +3 hearts', '❤️ +3 hartjes'],
   ['🌐 GRAJ ONLINE · 2–4 OSOBY', '🌐 PLAY ONLINE · 2–4 PLAYERS', '🌐 ONLINE · 2–4 SPELERS'],
+  ['Niezniszczalne podłoże', 'Unbreakable ground', 'Onbreekbare bodem'],
+  ['Za daleko · podejdź bliżej', 'Too far · move closer', 'Te ver · kom dichterbij'],
   ['🌐 UTWÓRZ POKÓJ', '🌐 CREATE ROOM', '🌐 KAMER MAKEN'],
   ['DOŁĄCZ DO POKOJU', 'JOIN ROOM', 'DEELNEMEN'],
   ['Następna osada przy 10', 'Next settlement at 10', 'Volgend dorp bij 10'],

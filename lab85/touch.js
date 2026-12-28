@@ -1,6 +1,7 @@
 // A second finger often has pointer events but no click. Handle a touch once,
 // on release, while keeping mouse and keyboard activation on the click path.
 const touchKeys85=new Map();
+let mouseDig87=null;
 const actionKey=$('#mine'),jumpKey=$('#jump');
 function stopTouch85(key){
  const press=touchKeys85.get(key);
@@ -24,10 +25,16 @@ function sameBlock85(a,b){
  return a&&b&&a.x===b.x&&a.y===b.y&&a.z===b.z;
 }
 function blockReply85(m){
- const press=touchKeys85.get(actionKey);
- if(!sameBlock85(press?.waiting,m))return;
- if(m.type==='block'&&m.own&&m.id===0)press.waiting=null;
- else stopTouch85(actionKey);
+ const touch=touchKeys85.get(actionKey);
+ if(sameBlock85(touch?.waiting,m)){
+  if(m.type==='block'&&m.own&&m.id===0)touch.waiting=null;
+  else stopTouch85(actionKey);
+ }
+ const mouse=mouseDig87;
+ if(sameBlock85(mouse?.waiting,m)){
+  if(m.type==='block'&&m.own&&m.id===0)mouse.waiting=null;
+  else stopMouseDig87();
+ }
 }
 function digAgain85(press){
  if(touchKeys85.get(actionKey)!==press)return;
@@ -50,6 +57,41 @@ function digAgain85(press){
  if(online.active){press.waiting=aim.h;press.sentAt=performance.now()}
  mineBlock(aim.h);
  if(touchKeys85.get(actionKey)===press)press.timer=setTimeout(()=>digAgain85(press),340);
+}
+// Desktop: short left click still acts once; hold repeats actual block mining.
+function stopMouseDig87(){
+ if(!mouseDig87)return;
+ clearTimeout(mouseDig87.timer);
+ mouseDig87=null;
+}
+function digAgainMouse87(press){
+ if(mouseDig87!==press)return;
+ if(!playable85()||press.landscape!==(innerWidth>innerHeight)||
+    press.online!==online.active||focusPress||tapLock)return stopMouseDig87();
+ if(press.waiting){
+  if(performance.now()-press.sentAt>2500)return stopMouseDig87();
+  press.timer=setTimeout(()=>digAgainMouse87(press),100);
+  return;
+ }
+ press.repeating=true;
+ const aim=inspectWorld(false);
+ if(aim.mode!=='mine'||!aim.h){
+  press.timer=setTimeout(()=>digAgainMouse87(press),120);
+  return;
+ }
+ if(online.active){press.waiting=aim.h;press.sentAt=performance.now()}
+ mineBlock(aim.h);
+ if(mouseDig87===press)press.timer=setTimeout(()=>digAgainMouse87(press),340);
+}
+function startMouseDig87(e){
+ if(e.pointerType!=='mouse'||e.button!==0||!playable85()||
+    mouseDig87||focusPress||tapLock)return;
+ const aim=inspectWorld(false);
+ if(aim.mode!=='mine')return;
+ const press={id:e.pointerId,landscape:innerWidth>innerHeight,
+  online:online.active,waiting:null,repeating:false,timer:null};
+ mouseDig87=press;
+ press.timer=setTimeout(()=>digAgainMouse87(press),380);
 }
 function touchAction85(press){
  if(press.focus){
@@ -89,7 +131,7 @@ function bindTouch85(key){
   }
   key.setPointerCapture(e.pointerId);
   touchKeys85.set(key,press);
-  if((press.aim?.mode==='mine'||press.aim?.distantBlock)&&press.mob==null&&!tapLock){
+  if(press.aim?.mode==='mine'&&press.mob==null&&!tapLock){
    press.timer=setTimeout(()=>digAgain85(press),380);
   }
  });
