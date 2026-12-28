@@ -31,6 +31,7 @@ function sanitizeProfile(p){
  delete base.progress.rewards;
  delete base.progress.expedition;
  delete base.progress.gear;
+ delete base.progress.wardrobe;
  delete base.progress.guardiansClaimed;
  // Time-sensitive fields are NOT restored: no stale attack cooldown or
  // indefinite protective shield survives a restart.

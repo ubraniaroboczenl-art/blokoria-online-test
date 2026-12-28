@@ -29,6 +29,13 @@ script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['terrain','rend
 modules=folder.parent/'lab85'
 css+='\n'+(modules/'style.css').read_text()
 script+='\n'+(modules/'touch.js').read_text()
+modules=folder.parent/'lab89'
+css+='\n'+(modules/'wardrobe.css').read_text()
+script+='\n'+(modules/'wardrobe.js').read_text()
+avatar=(modules/'model.js').read_text().replace('AVATAR_CATALOG',json.dumps(json.loads((modules/'catalog.json').read_text()),ensure_ascii=False,separators=(',',':')))
+assert '</script' not in avatar
+html,count=re.subn(r'/\* avatar89 \*/.*?/\* end avatar89 \*/',lambda _: '/* avatar89 */\n'+avatar+'/* end avatar89 */',html,flags=re.S)
+assert count==1
 assert '</script' not in script
 for name,body in [('style',css),('modules',script)]:
  pattern=f'/\\* lab55 {name} \\*/.*?/\\* end lab55 {name} \\*/'

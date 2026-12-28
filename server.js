@@ -19,6 +19,7 @@ const heart=require('./heart');
 const expedition=require('./expedition');
 const limits=require('./reward-limits.js');
 const energy=require('./expedition-energy.js');
+const wardrobe=require('./wardrobe');
 const equipment=require('./equipment.js');
 const combat=require('./combat-geometry.js');
 const movement=require('./movement');
@@ -200,6 +201,7 @@ async function enter(ws,room,nick,token,expectedTag,shortcut=false){
   if(paid)return sendAction(peer,data,ws.guardianTag?'sync':'play',recovered);
   send(peer,recovered?{...data,...recovered}:data);
  }
+ if(progress&&ws.wardrobeClient)wardrobe.initialize(progress,room);
  adventure.onEnter(ws,room,initialState,progress);
  if(receipt)send(ws,receipt);
  if(ws.heartClient)send(ws,heart.state(room));
@@ -386,6 +388,7 @@ wss.on('connection',ws=>{
   if((m.type==='join'||m.type==='create')&&!ws.room){
    if(safety&&!validToken(m.guestToken))return fail(ws,'Potrzebny jest identyfikator postaci. Włącz zapis lokalny.');
    ws.compact=m.compact===true;
+   ws.wardrobeClient=m.wardrobe89===true;
    ws.liveSafety=m.liveSafety===true;
    ws.bridgeClient=m.bridge80===true;
    ws.heartClient=m.heart===true;ws.maneClient=m.mane===true;
@@ -521,6 +524,20 @@ wss.on('connection',ws=>{
   if(m.type==='session_check'){
    if(ws.heartClient)send(ws,heart.state(ws.room));
    if(Number.isSafeInteger(m.id)&&m.id>0)send(ws,{type:'session_ok',id:m.id,code:ws.room.code,player:ws.pid});
+   return;
+  }
+  if(m.type==='wardrobe_change'){
+   const p=economy.ensure(ws.profile);
+   const error=!ws.guestKey||!p.wardrobe?'profile':roomStore.delayed?'delay':wardrobe.change(p,m,now);
+   if(error)send(ws,economy.state(ws.profile));
+   else{
+    roomStore.schedule(ws.room);
+    sendAction(ws,economy.state(ws.profile),m.price?'shop':'sync');
+    const changed=new Set([ws.room]);
+    for(const peer of wss.clients)if(peer.room&&peer.guestKey===ws.guestKey)changed.add(peer.room);
+    for(const room of changed)broadcast(room,adventure.snapshot(room));
+   }
+   send(ws,{type:'wardrobe_result',error});
    return;
   }
   if(m.type==='gear_upgrade'){

@@ -1,6 +1,7 @@
 'use strict';
 const limits=require('./reward-limits.js');
 const energy=require('./expedition-energy.js');
+const wardrobe=require('./wardrobe');
 const equipment=require('./equipment.js');
 // BLOKORIA 2.0 LAB: online currency/XP/inventory is server-authoritative.
 // Never accept coins, XP or inventory balances from WebSocket clients.
@@ -31,6 +32,8 @@ function sanitizeProgress(raw){
  if(expedition)base.expedition=expedition;
  const gear=equipment.sanitize(raw.gear);
  if(gear)base.gear=gear;
+ const clothes=wardrobe.sanitize(raw.wardrobe);
+ if(clothes)base.wardrobe=clothes;
  if(raw.guardiansClaimed===true)base.guardiansClaimed=true;
  return base;
 }
@@ -126,7 +129,7 @@ function battleReward(profile,coins,xp,isMonster=true){
 }
 function state(profile){
  const p=ensure(profile);
- return {type:'adv_progress',gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
+ return {type:'adv_progress',...(p.wardrobe?{wardrobe:p.wardrobe}:{}),gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep,guardiansClaimed:!!p.guardiansClaimed};
 }
 module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,craftOrder,battleReward,settleBattle,state};
