@@ -26,6 +26,9 @@ script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['story','room']
 modules=folder.parent/'lab83'
 css+='\n'+(modules/'style.css').read_text()
 script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['terrain','render','atlas','rescue'])
+modules=folder.parent/'lab85'
+css+='\n'+(modules/'style.css').read_text()
+script+='\n'+(modules/'touch.js').read_text()
 assert '</script' not in script
 for name,body in [('style',css),('modules',script)]:
  pattern=f'/\\* lab55 {name} \\*/.*?/\\* end lab55 {name} \\*/'

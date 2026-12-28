@@ -1113,6 +1113,9 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
 #panel:has(.sites83) #atlas61{margin-top:8px}
 .sites83 i{display:inline-block;font:800 16px/1 system-ui;color:#ffd565}
 
+#mine,#jump{-webkit-touch-callout:none}
+#mine.held85{outline:3px solid #ffdc81;outline-offset:2px;filter:brightness(1.12)}
+
 /* end lab55 style */
 </style>
 </head>
@@ -1230,7 +1233,7 @@ function campPractice(host,lang,finish){
  <button data-n="6"><b>⛺</b>${labels[6]}</button></div>
  <div class="foot"><button class="again">${t('Od początku|Restart|Opnieuw')}</button><button class="next"></button></div>
  <details><summary>${t('Ściąga ze sterowania|Controls at a glance|Alle knoppen')}</summary>
- <p>${t('Telefon · lewy drążek do ruchu, prawy kciuk do rozglądania. KOP zmienia się w przycisk akcji przy drzwiach i skrzyniach.|Phone · move with the left stick and look with your right thumb. DIG becomes an action button at doors and chests.|Telefoon · beweeg met de linker joystick en kijk met je rechterduim. Bij deuren en kisten verandert GRAAF in een actieknop.')}</p>
+ <p>${t('Telefon · lewy drążek do ruchu, prawy kciuk do rozglądania. Przytrzymaj KOP, żeby kopać podczas ruchu. KOP zmienia się w przycisk akcji przy drzwiach i skrzyniach.|Phone · move with the left stick and look with your right thumb. Hold DIG to keep mining while moving. DIG becomes an action button at doors and chests.|Telefoon · beweeg met de linker joystick en kijk met je rechterduim. Houd GRAAF ingedrukt om tijdens het lopen te graven. Bij deuren en kisten verandert GRAAF in een actieknop.')}</p>
  <p>${t('WASD · ruch, lewy Shift · bieg, spacja · skok. Przeciągnij lewym przyciskiem myszy, by się rozejrzeć.|WASD · move, left Shift · run, Space · jump. Hold the left mouse button and drag to look around.|WASD · lopen, linker Shift · rennen, spatie · springen. Sleep met de linkermuisknop om rond te kijken.')}</p>
  <p>${t('F lub lewy klik · kop, atakuj, otwieraj. E lub prawy klik · buduj. 1–7 · wybór materiału.|F or left-click · dig, attack, open. E or right-click · build. 1–7 · materials.|F of linkermuisknop · graaf, val aan, open. E of rechtermuisknop · bouw. 1–7 · materialen.')}</p>
  <p>${t('R · obóz, M · mapa, H · dom i krainy (solo), P · przygody, Esc · menu.|R · camp, M · map, H · home and realms (solo), P · adventures, Esc · menu.|R · kamp, M · kaart, H · huis en werelden (solo), P · avonturen, Esc · menu.')}</p></details>`;
@@ -1340,7 +1343,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 84</div>
+ <div class="lab55">LAB 85</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -2903,7 +2906,7 @@ function paintBridge80(){
  if(!r){el.textContent=t('Oczekiwanie na pokój…','Waiting for room…','Wachten op de kamer…');return}
  const runes=['✦','☾','❄'];
  el.innerHTML='<div class="spans80">'+Array.from({length:6},(_,i)=>'<i class="'+(i<r.step?'lit':'')+'"></i>').join('')+'</div><strong>'+r.step+'/6 · '+
- (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 84','Invite a second LAB 84 player','Nodig een tweede LAB 84-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
+ (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 85','Invite a second LAB 85 player','Nodig een tweede LAB 85-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
  if(r.step===6)return;
  el.innerHTML+='<div class="rune80">'+runes[r.index]+'</div><div class="tools80">'+[0,1,2].map(n=>{
   const i=(n+r.step)%3;
@@ -3335,6 +3338,123 @@ function campSpot84(){
  }
  return best
 }
+
+// A second finger often has pointer events but no click. Handle a touch once,
+// on release, while keeping mouse and keyboard activation on the click path.
+const touchKeys85=new Map();
+const actionKey=$('#mine'),jumpKey=$('#jump');
+function stopTouch85(key){
+ const press=touchKeys85.get(key);
+ if(!press)return;
+ clearTimeout(press.timer);
+ touchKeys85.delete(key);
+ key.classList.remove('held85');
+}
+function resetTouch85(){
+ stopTouch85(actionKey);
+ stopTouch85(jumpKey);
+}
+function playable85(){
+ return running&&overlay.hidden&&!document.hidden&&!checking&&!reconnect.locked&&!journeyPaused;
+}
+function insideKey85(key,e){
+ const b=key.getBoundingClientRect();
+ return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;
+}
+function sameBlock85(a,b){
+ return a&&b&&a.x===b.x&&a.y===b.y&&a.z===b.z;
+}
+function blockReply85(m){
+ const press=touchKeys85.get(actionKey);
+ if(!sameBlock85(press?.waiting,m))return;
+ if(m.type==='block'&&m.own&&m.id===0)press.waiting=null;
+ else stopTouch85(actionKey);
+}
+function digAgain85(press){
+ if(touchKeys85.get(actionKey)!==press)return;
+ if(!playable85()||press.landscape!==(innerWidth>innerHeight)||press.online!==online.active||
+    focusPress||tapLock)return stopTouch85(actionKey);
+ if(press.waiting){
+  if(performance.now()-press.sentAt>2500)return stopTouch85(actionKey);
+  press.timer=setTimeout(()=>digAgain85(press),100);
+  return;
+ }
+ // Only mine actual blocks. Never turn a held pick into an attack or an
+ // interaction with a chest, a door or another player.
+ const aim=inspectWorld(false);
+ if(aim.mode!=='mine'||!aim.h)return stopTouch85(actionKey);
+ press.repeating=true;
+ actionKey.classList.add('held85');
+ if(online.active){press.waiting=aim.h;press.sentAt=performance.now()}
+ mineBlock(aim.h);
+ if(touchKeys85.get(actionKey)===press)press.timer=setTimeout(()=>digAgain85(press),340);
+}
+function touchAction85(press){
+ if(press.focus){
+  // The tracking finger must still be holding the same live target.
+  const id=press.mob;
+  if(id==null||press.focus!==focusPress||!focusPress.tracking||pressedMob!==id||
+     !huntOpen()||inSafeCamp()||isArena())return;
+  if(!focusMonster(id)){cancelFocus();return}
+  const a=inspectWorld(false);
+  if(a.mode==='attack'&&a.enemy?.id===id)attack(a.enemy);
+  return;
+ }
+ mine(press.mob,press.aim);
+}
+function bindTouch85(key){
+ // Older WebViews may synthesize a plain MouseEvent after a touch.
+ let touched=false;
+ key.addEventListener('contextmenu',e=>e.preventDefault());
+ key.addEventListener('pointerdown',e=>{
+  touched=e.pointerType==='touch';
+  if(!touched){
+   if(key===actionKey)touchedMob=shownMob;
+   return;
+  }
+  e.preventDefault();
+  if(!playable85()||touchKeys85.has(key))return;
+  const press={id:e.pointerId,landscape:innerWidth>innerHeight,online:online.active};
+  if(key===actionKey){
+   if(focusPress){
+    if(!focusPress.tracking)return;
+    press.focus=focusPress;
+    press.mob=pressedMob;
+   }else{
+    press.mob=shownMob;
+    press.aim=inspectWorld(false);
+   }
+  }
+  key.setPointerCapture(e.pointerId);
+  touchKeys85.set(key,press);
+  if(press.aim?.mode==='mine'&&press.aim.h&&press.mob==null&&!tapLock){
+   press.timer=setTimeout(()=>digAgain85(press),380);
+  }
+ });
+ for(const type of ['pointermove','pointerup','pointercancel','lostpointercapture']){
+  key.addEventListener(type,e=>{
+   const press=touchKeys85.get(key);
+   if(!press||press.id!==e.pointerId)return;
+   if(type==='pointercancel'||type==='lostpointercapture'||!playable85()||
+      press.landscape!==(innerWidth>innerHeight)||press.online!==online.active||
+      !insideKey85(key,e))return stopTouch85(key);
+   if(type!=='pointerup')return;
+   stopTouch85(key);
+   if(key===jumpKey)jump();
+   else if(!press.repeating)touchAction85(press);
+  });
+ }
+ key.onclick=e=>{
+  if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
+     (touched&&!e.pointerType&&e.detail))return;
+  if(key===jumpKey)return jump();
+  const expected=e.detail?touchedMob:shownMob;
+  touchedMob=null;
+  mine(expected);
+ };
+}
+bindTouch85(actionKey);
+bindTouch85(jumpKey);
 
 /* end lab55 modules */
 const N=40,Y=19,SAVE_KEY='blokoria_save_v1', STARTSEED=46211;
@@ -4712,6 +4832,7 @@ window.addEventListener('offline',()=>{
 // Require a fresh reply from this room and socket, not an old queued update.
 let checkId=0,checking=null;
 function resetControls(){
+ resetTouch85();
  cancelFocus();touchedMob=shownMob=null;
  pressed={};joy={x:0,y:0};joyPointer=lookPointer=null;
  $('#joydot').style.transform='translate(0,0)';
@@ -5129,6 +5250,7 @@ function startRoomSocket(mode,nick,code,resuming){
    player.vy=0;player.ground=true;online.lastPosition=null;online.lastSend=performance.now();
    break}
   case 'teleported':{
+   resetTouch85();
    if(!Number.isFinite(m.x)||!Number.isFinite(m.z))break;
    online.focusUntil=0;guide.next=0;
    if(m.portal==='dolina'){player.yaw=Math.atan2(17.5-m.x,m.z-33.25);player.pitch=-.267;setGuide('off');if(!overlay.hidden&&$('#heartCard'))close()}
@@ -5147,7 +5269,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(!overlay.hidden&&$('#safeConfirm')?.dataset.person===m.id&&$('#safeSend')?.textContent!=='Zapisywanie…')safetyMenu('Gracz jest niedostępny.');
    toast('Gracz jest niedostępny.');
   }break;
-  case 'block':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){
+  case 'block':blockReply85(m);if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id)&&m.id>=0&&m.id<=10){
    const previous=at(m.x,m.y,m.z);
    put(m.x,m.y,m.z,m.id);
    if(m.own===true&&previous!==m.id){
@@ -5156,7 +5278,7 @@ function startRoomSocket(mode,nick,code,resuming){
     else effects.mined(m.collected===true);
    }
   }break;
-  case 'block_reject':if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
+  case 'block_reject':blockReply85(m);if(Number.isInteger(m.x)&&Number.isInteger(m.y)&&Number.isInteger(m.z)&&Number.isInteger(m.id))put(m.x,m.y,m.z,m.id);toast('Zmiana bloku odrzucona przez serwer');break;
   case 'error':
    if(entry?.mode==='join')entry.issue=m.issue;
    reason=m.message||'Połączenie odrzucone';
@@ -6786,6 +6908,7 @@ function inspectWorld(scene){
  return {mode:'mine',label,h};
 }
 function showAim(a){
+ if(a.mode!=='mine'&&touchKeys85.get(actionKey)?.aim?.mode==='mine')stopTouch85(actionKey);
  if(firstHome&&inSafeCamp()){firstHome=false;updateUI()}
  drawBlockGuide(a);
  drawGuide(a.enemy,a.person);drawManeHud(a.enemy);
@@ -6807,9 +6930,8 @@ function showAim(a){
  }
  if(a.h){attach(lineBuffer);gl.bufferData(gl.ARRAY_BUFFER,makeHighlight(a.h),gl.DYNAMIC_DRAW);gl.drawArrays(gl.LINES,0,24)}
 }
-function mine(expectedMob=null){
+function mine(expectedMob=null,touchAim=null){
  if(!running)return;
- clearBlockGuide();
  // Recheck the latest snapshot at input time, including between slow frames.
  if(tapLock){
   const id=tapLock.id;
@@ -6822,6 +6944,9 @@ function mine(expectedMob=null){
  if(expectedMob!=null&&a.enemy?.id!==expectedMob){
   cancelFocus();return toast('Cel poza zasięgiem · namierz ponownie');
  }
+ // Moving between touch-down and release may change what is under the crosshair.
+ if(touchAim&&(a.mode!==touchAim.mode||a.foe?.id!==touchAim.foe?.id||
+    (a.enemy?.id??a.enemy)!==(touchAim.enemy?.id??touchAim.enemy)))return;
  if(a.mode==='use61'&&a.lamp74!==undefined)return ignite74(a.lamp74);
  if(a.mode==='use61'&&a.life)return a.life==='vault'?act73('vault'):homePanel61(a.life);
  if(a.mode==='use61'&&a.fitting==='greet')return greet67();
@@ -6832,9 +6957,28 @@ function mine(expectedMob=null){
  if(a.chest)return openTreasureBlock(a.chest.x,a.chest.y,a.chest.z);
  if(a.detail)return toast(a.detail);
  if(a.mode==='aim')return;
- const h=a.h;
-
-if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(protected61(h.x,h.y,h.z))return homePanel61();if(h.y===0){toast('Podłoża nie można usunąć');return}let id=h.id;if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}if(id===10){openTreasureBlock(h.x,h.y,h.z);return}put(h.x,h.y,h.z,0);sendBlockOnline(h.x,h.y,h.z,0);let item=id===1?2:id;let reward=boostUntil>gameTime?2:1;inv[item]=(inv[item]||0)+reward;stats.mined++;work55();blockFx.add(h.x,h.y,h.z,id,false,true,PICKUP_DELAY);effects.mined(true);if(id===6)stats.crystals++;earn(id===6?12:4);persist();toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`)}
+ mineBlock(a.h);
+}
+function mineBlock(h){
+ clearBlockGuide();
+ if(!h){toast('Podejdź bliżej i wyceluj w blok');return}
+ if(protected61(h.x,h.y,h.z))return homePanel61();
+ if(h.y===0){toast('Podłoża nie można usunąć');return}
+ const id=h.id;
+ if(online.active){sendBlockOnline(h.x,h.y,h.z,0);return}
+ if(id===10){openTreasureBlock(h.x,h.y,h.z);return}
+ put(h.x,h.y,h.z,0);
+ const item=id===1?2:id,reward=boostUntil>gameTime?2:1;
+ inv[item]=(inv[item]||0)+reward;
+ stats.mined++;
+ work55();
+ blockFx.add(h.x,h.y,h.z,id,false,true,PICKUP_DELAY);
+ effects.mined(true);
+ if(id===6)stats.crystals++;
+ earn(id===6?12:4);
+ persist();
+ toast(`${ICON[id]||'🧱'} +${reward} ${NAME[item]}${id===6?'! 💎':''}`);
+}
 function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;
  if(protected61(p.x,p.y,p.z))return toast(choose('Tu obowiązuje plan domu i obozu.','Reserved for the house and camp.','Gereserveerd voor huis en kamp.'));
  if(area61()&&(!inside(p.x,p.y,p.z)||p.y>Y-2))return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;work55();blockFx.add(p.x,p.y,p.z,selected,true,false,0);effects.play('build');earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
@@ -7192,7 +7336,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.84';
+const labVersion='2.0-lab.85';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -7208,7 +7352,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 84</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 85</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -7352,7 +7496,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 84</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 85</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -7592,41 +7736,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('lostpointercapture',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('pointercancel',e=>{if(lookPointer?.id===e.pointerId)lookPointer=null});
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
-// Browsers can omit click entirely for a second finger. Accept a deliberate
-// second touch on ATAK only for the monster still held by the first finger.
-const actionKey=$('#mine');
-let heldStrike=null;
-actionKey.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='touch'||e.isPrimary){heldStrike=null;touchedMob=shownMob;return}
- if(!focusPress?.tracking)return;
- e.preventDefault();
- actionKey.setPointerCapture(e.pointerId);
- heldStrike={pointer:e.pointerId,id:pressedMob,press:focusPress};
-});
-actionKey.addEventListener('pointercancel',e=>{
- touchedMob=null;
- if(e.pointerId===heldStrike?.pointer)heldStrike=null;
-});
-actionKey.addEventListener('pointerup',e=>{
- if(e.pointerId!==heldStrike?.pointer)return;
- const id=heldStrike.id;
- heldStrike.id=null;
- if(id==null||heldStrike.press!==focusPress||!focusPress?.tracking||pressedMob!==id||!running||checking||
-    focusPress.landscape!==(innerWidth>innerHeight)||
-    document.hidden||reconnect.locked||!huntOpen()||inSafeCamp()||isArena())return;
- const box=actionKey.getBoundingClientRect();
- if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)return;
- if(!focusMonster(id)){cancelFocus();return}
- const aim=inspectWorld(false);
- if(aim.mode==='attack'&&aim.enemy?.id===id)attack(aim.enemy);
-});
-actionKey.onclick=e=>{
- const expected=e.detail?touchedMob:shownMob;
- touchedMob=null;
- if(heldStrike&&e.detail){heldStrike=null;return}
- mine(expected);
-};
-$('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
+$('#place').onclick=place;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
  if(!overlay.hidden&&$('#camera67')){if(e.code==='Escape')menu(!hadSave);return}
  if(!overlay.hidden&&$('#book61')&&e.target instanceof HTMLInputElement){if(e.code==='Escape')e.target.blur();return}
