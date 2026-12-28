@@ -1,5 +1,5 @@
 const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
- const protected61=(x,y,z)=>plot61(x,z)&&y>=3&&y<=11||area61()&&x===20&&(z===20||area61()===1&&z===25)&&y>=3;
+ const protected61=(x,y,z)=>area61()===1&&journal61.extra.terrace&&x>=17&&x<=23&&z>=18&&z<=19&&y>=3&&y<=6||plot61(x,z)&&y>=3&&y<=11||area61()&&x===20&&(z===20||area61()===1&&z===25)&&y>=3;
  const door61=(x,z)=>plot61(x,z)&&journal61.stage===4&&x===20&&z===17;
  const costs61=[{3:3},{4:4},{8:4},{7:2}];
  const furniture61=[{8:2},{4:2},{3:2,8:2},{6:1}];
@@ -59,6 +59,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
  }
  function interact61(what){
   if(!localOnly()||area61()!==1||journal61.stage<4)return;
+  if(what==='chest')return homePanel61('yard');
   if(what==='door'){
    if(door61(Math.floor(player.x),Math.floor(player.z))&&journal61.door){toast(choose('Odsuń się od drzwi.','Step away from the door.','Stap bij de deur vandaan.'));return}
    journal61.door=!journal61.door;effects.play('build');persist();return
@@ -84,6 +85,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
    return
   }
   if(journal61.stage<4)return;
+  drawDeck67(v,ray);
   // Window mullions and sills leave the panes see-through.
   for(const [x,z,side] of [[18.5,17.5],[22.5,17.5],[19.5,11.5],[20.5,11.5],[21.5,11.5],[17.5,14.5,1],[23.5,14.5,1]]){
    cube(x,5,z,.085,1,.085,blue);cube(x,5.5,z,side?.09:1,.08,side?1:.09,blue);

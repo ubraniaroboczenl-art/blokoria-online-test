@@ -23,7 +23,7 @@ function floor61(x,z,feet){
  }
  function inspect61(model){
   const id=model.obj;
-  const name=id==='door'?journal61.door?choose('Zamknij drzwi','Close door','Sluit deur'):choose('Otwórz drzwi','Open door','Open deur'):
+  const name=id==='chest'?names67().chest:id==='door'?journal61.door?choose('Zamknij drzwi','Close door','Sluit deur'):choose('Otwórz drzwi','Open door','Open deur'):
    [choose('Odpocznij','Rest','Rust uit'),choose('Warsztat','Workshop','Werkplaats'),choose('Poziomy','Levels','Niveaus'),guideName61()][id];
   return model.t<=4.2?{mode:'use61',fitting:id,label:'✦ '+name}:{mode:'info',label:name,detail:choose('Podejdź bliżej.','Move closer.','Kom dichterbij.')}
  }
@@ -31,5 +31,7 @@ function floor61(x,z,feet){
   if(!area61())return;
   ctx.font='bold 17px sans-serif';ctx.fillStyle='#ffda65';
   if(area61()===1){ctx.fillRect(17*8,11*8,56,56);ctx.fillStyle='#43342c';ctx.fillText('H',158,123)}
+  ctx.fillStyle='#ffcb6a';ctx.fillText('♥',180,177);
+  if(!enemies[0]?.dead){ctx.fillStyle='#ff665a';ctx.fillText('!',210,201)}
   ctx.fillStyle='#aeebff';ctx.fillText('◆',(area61()===1?8:20)*8-3,135)
  }

@@ -59,7 +59,7 @@ assert body.count('<h2>') == 6 and not any(x in body for x in ('`', '$'+'{', '<s
 body = body.replace('<h2>', '<h3>').replace('</h2>', '</h3>')
 replace_section('<a id="privacyPage"', '<small>Formularz otwiera',
                 '<details id="offlinePrivacy"><summary id="privacyPage">Jak korzystamy z danych?</summary>'
-                + body + '</details><a id="erasePage" href="/usun-postac.html" rel="noreferrer">Formularz usuwania postaci ↗</a>')
+                + '<div lang="pl" translate="no">' + body + '</div></details><a id="erasePage" href="/usun-postac.html" rel="noreferrer">Formularz usuwania postaci ↗</a>')
 assert 'navigator.serviceWorker.register' not in html
 assert 'blokoria:save' in html and 'window.blokoriaBack' in html
 (assets / 'index.html').write_text(html, encoding='utf-8')

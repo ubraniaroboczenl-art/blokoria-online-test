@@ -14,14 +14,16 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
  function homePanel61(tab=area61()===2?'atlas':'house'){
   if(!localOnly())return;
   const j=journal61,n=j.stage,l=level61();
-  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus')};
+  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras')};
   const go=(id,label,off=false)=>`<button class="primary" id="${id}" ${off?'disabled':''}>${label}</button>`;
   const detail=(a,b)=>`<div class="detail61"><strong>${a}</strong><p>${b}</p></div>`;
   const travel=(i,label)=>go('visit61-'+i,label,i===2&&l<2);
   const title=choose('Poziom','Level','Niveau');
   const progress=`<div class="xp61"><b>★ ${title} ${l}</b><progress value="${xp%45}" max="45"></progress><span>${xp%45} / 45 XP</span></div>`;
   let body='';
-  if(tab==='atlas'){
+  if(tab==='trails')body=trailPage67();
+  else if(tab==='yard')body=yardPage67();
+  else if(tab==='atlas'){
    const trails=[
     choose('Twoja pierwsza osada i obóz.','Your original settlement and camp.','Je eerste dorp en kamp.'),
     choose('Dom stoi na polanie. Szukaj oświetlonej bramy na lewo od domu, za sosnami.','Find the lit cave entrance left of the house, beyond the pines.','Zoek de verlichte ingang links van je huis, achter de dennen.'),
@@ -54,6 +56,7 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    <h2>${guideName61()}</h2>${progress}
    <nav>${Object.entries(tabs).map(([k,label])=>`<button data-tab61="${k}" aria-pressed="${k===tab}">${label}</button>`).join('')}</nav>
    ${body}<button class="secondary" id="return61">${choose('Wróć do gry','Return to game','Terug naar het spel')}</button></section>`);
+  bindBook67();
   for(const a of panel.querySelectorAll('[data-tab61]'))a.onclick=()=>homePanel61(a.dataset.tab61);
   for(let i=0;i<4;i++){
    const route=$('#visit61-'+i),object=$('#decor61-'+i);
