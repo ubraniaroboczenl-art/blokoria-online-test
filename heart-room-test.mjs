@@ -47,7 +47,7 @@ async function player(code,heart=true,mane=heart,resume=null){
  ws.on('message',raw=>all.push(JSON.parse(raw)));
  await once(ws,'open');
  const guestToken=resume?.guestToken??randomBytes(32).toString('hex');
- send({type:code?'join':'create',code,nick:'Tester',guestToken,heart,mane,trial:!!resume,resumeTag:resume?.tag});
+ send({type:code?'join':'create',code,nick:'Tester',guestToken,heart,mane,battleReceipt:mane,trial:!!resume,resumeTag:resume?.tag});
  async function get(type,test=()=>true){
   const matches=m=>m.type===type&&test(m);
   await until(()=>all.some(matches));
@@ -166,6 +166,11 @@ try{
   assert(!legacy.all.some(m=>m.type==='adv_state'&&lion(m)));
   assert(!other.all.some(m=>m.type==='adv_state'&&lion(m)));
   assert(!a.all.concat(b.all).some(m=>m.type==='adv_reward'));
+  for(const p of [a,b]){
+   assert.equal(p.all.filter(m=>m.crownCrystals===2).length,1);
+   assert.equal(p.all.filter(m=>m.type==='adv_progress').at(-1).inv[6],2);
+  }
+  assert(!legacy.all.some(m=>m.crownCrystals));
   return {a,portal,lion,fight};
  }
  const [{a,portal,lion,fight}]=await Promise.all([teamTest(),soloTest()]);

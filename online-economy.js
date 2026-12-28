@@ -110,6 +110,12 @@ function craftOrder(profile,recipe){
  advance(p);return null;
 }
 function craft(profile,recipe){return craftOrder(profile,recipe)===null}
+// Materials are independent of daily coin/XP energy. Call only for a verified victory.
+function trophy(p,amount){
+ const crystals=Math.min(amount,STACK_CAP-p.inv[6]);
+ p.inv[6]+=crystals;
+ return crystals;
+}
 function settleBattle(profile,coins,xp,isMonster=true){
  const p=ensure(profile);
  const earned=energy.spend(p,energy.rules.prize);
@@ -120,7 +126,7 @@ function settleBattle(profile,coins,xp,isMonster=true){
  }
  if(isMonster)p.stats.defeated++;
  // Capture the capped combat grant before any separate quest payout.
- const result={earned,coins:p.coins-before,xp:p.xp-previousXp};
+ const result={earned,crystals:isMonster?trophy(p,1):0,coins:p.coins-before,xp:p.xp-previousXp};
  advance(p);
  return result;
 }
@@ -132,4 +138,4 @@ function state(profile){
  return {type:'adv_progress',...(p.wardrobe?{wardrobe:p.wardrobe}:{}),gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep,guardiansClaimed:!!p.guardiansClaimed};
 }
-module.exports={GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,craftOrder,battleReward,settleBattle,state};
+module.exports={trophy,GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,craftOrder,battleReward,settleBattle,state};

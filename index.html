@@ -1190,6 +1190,71 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
 #brief90 #returnTitle{font-size:16px;margin:0 0 3px;color:#ffdd91}
 #brief90 #returnStatus{margin:0;font-size:13px;color:#def5ff}
 
+.hud{--mini91:104px}
+.hud #mini91{position:absolute;top:var(--row);right:var(--right);width:var(--mini91);height:var(--mini91);padding:3px;border-radius:16px;border:1px solid #9de8d4;background:#0a233a;box-shadow:0 3px 12px #05142366;overflow:hidden}
+#mini91 canvas{width:100%;height:100%;display:block;border-radius:12px;pointer-events:none}
+.hud #toolList{top:calc(var(--row) + var(--mini91) + 6px);max-height:calc(100dvh - var(--row) - var(--mini91) - 258px - env(safe-area-inset-bottom))}
+#bag91{border-radius:11px;width:44px;background:linear-gradient(145deg,#196674,#113852);border:1px solid #6be2cd;font-size:22px;padding:0;flex-shrink:0}
+#menuPack91{width:100%;color:#ffdc91;margin:4px 0}
+#panel:has(#pack91){width:min(450px,100%);padding:16px;background:linear-gradient(155deg,#143c53,#091e34 65%)}
+#pack91 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#pack91 h2{margin:0;color:#ffdd91;font-size:24px}
+#leave91,#mapClose91{border:1px solid #94bfd270;border-radius:12px;background:#0e293f;color:#cff7f2;font-size:19px;width:42px;height:42px}
+#mapClose91{float:right}
+#mapNote91,#pack91 p{color:#bbd3e2;font-size:13px;line-height:1.4;margin:8px 0}
+#pack91 h3{font-size:14px;text-align:left;color:#c3e6ee;margin:15px 0 8px}
+.wallet91,.gear91{font-size:14px;padding:10px 6px;background:#082137;border-radius:12px;color:#c1faf3;line-height:1.6}
+.wallet91{display:flex;justify-content:space-evenly;flex-wrap:wrap;font-size:16px}
+.wallet91 strong{color:#ffdb85}
+.items91{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:6px 0 12px}
+.items91 button{padding:9px 1px 6px;background:linear-gradient(#244e68,#17344d);border-radius:13px;border:1px solid #44718a;display:grid;justify-items:center;gap:2px;color:#f5fcff;align-content:start}
+.items91 button:disabled{opacity:.64;background:#112c43;cursor:default}
+.items91 [aria-pressed=true]{border:2px solid #ffd16a;padding-top:8px;background:linear-gradient(#6f5636,#473934)}
+.items91 span{font-size:26px;line-height:1.3}
+.items91 b{font-size:17px;color:#ffdf91}
+.items91 small{font-size:12px;font-weight:650;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.gear91+.gear91{margin-top:5px}
+#receipt91{font-weight:bold;font-size:15px;border:1px solid #48bba988;padding:8px;border-radius:12px;color:#ffdd8e;background:#13515480;margin-top:8px}
+#receipt91 b{font-size:13px;color:#86f1d8}
+#pack91 .buttons button{margin:2px 0;padding:10px 12px;min-height:44px;font-size:14px}
+@media(max-width:570px){
+ .hud{--mini91:clamp(72px,23vw,94px)}
+ .hud .slot,#bag91{width:min(calc((100vw - 49px)/8),44px)}
+ .hud #toolList{max-height:calc(100dvh - var(--row) - var(--mini91) - 242px - env(safe-area-inset-bottom))}
+ .hud #toolList button{padding:5px 7px;min-height:34px}
+}
+@media(max-width:360px){
+ #panel:has(#pack91){padding:10px}
+ .items91{gap:4px}
+ .items91 small{font-size:11px}
+ .gear91,#pack91 .buttons button{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .hud{--mini91:clamp(68px,21dvh,94px)}
+ .hud #toolList{top:var(--row);max-height:calc(100dvh - var(--row) - 109px - env(safe-area-inset-bottom))}
+ .hud:not(.tools-closed) #mini91{display:none}
+ .hud .slot,#bag91{width:clamp(25px,calc((100vw - 365px)/8),43px)}
+ #bag91{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:550px) and (max-width:640px){
+ .hud .slot,#bag91{width:min(calc((100vw - 315px)/8),39px)}
+}
+@media(orientation:portrait) and (max-width:570px) and (max-height:610px){
+ .hud{--mini91:68px}
+ .hud #toolList{gap:3px;max-height:calc(100dvh - var(--row) - var(--mini91) - 235px - env(safe-area-inset-bottom))}
+ .hud #toolList button{min-height:31px;padding-block:4px}
+ .hud:not(.tools-closed) .target:not(.active-fight){max-width:calc(100vw - 224px);font-size:11px;padding:4px}
+}
+@media(orientation:portrait) and (max-width:570px){
+ .hud:not(.tools-closed) #battleResult[data-defeat=false]:has(#guardianResult:empty){
+  left:var(--edge);top:calc(50% - 14px);transform:translateY(-100%);max-width:calc(100vw - 138px);padding:6px 5px;font-size:13px
+ }
+}
+#bag91.crystal91{border:2px solid #ffdc80;display:grid;place-content:center;font-size:17px}
+#bag91 small{font-weight:bold;font-size:10px;color:#c3f5ff;overflow-wrap:anywhere;line-height:1.2}
+#mapFriends button{max-width:100%;overflow-wrap:anywhere}
+body:has(#overlay:not([hidden])) #battleResult{visibility:hidden}
+
 /* end lab55 style */
 </style>
 </head>
@@ -1199,6 +1264,7 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
  <div class="top"><button id="campReturn" aria-label="Wróć do obozu" aria-keyshortcuts="R" title="Wróć do obozu (R)"><svg aria-hidden="true" viewBox="0 0 28 26"><path d="M2 22 14 4 26 22Z" fill="#ffc15d"/><path d="m14 4 5 18h7Z" fill="#f58940"/><path d="m8 22 5-10 4 10Z" fill="#15363f"/><path d="m11 1 4 6m2-6-4 6M1 22h26" fill="none" stroke="#fff1b5" stroke-width="2" stroke-linecap="round"/></svg><span><span class="wideCamp">Wróć </span>do obozu</span></button><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
  <div id="teamRadar" hidden aria-label="Znajomi w pokoju online"></div><div id="peerLabels" aria-hidden="true"></div><button id="onlineIndicator" aria-controls="teamRadar" aria-expanded="false" title="Znajomi w pokoju" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></button><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
  <button id="toolToggle" aria-controls="toolList" aria-expanded="true" aria-label="Pokaż lub schowaj narzędzia">•••</button>
+ <button id="mini91" translate="no"><canvas width="192" height="192" aria-hidden="true"></canvas></button>
  <div class="tool" id="toolList"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button><button id="openAdventures">⚔️ Przygody</button><button id="missionOpen" hidden></button></div>
  <button type="button" id="huntCompass" disabled hidden aria-label="Kompas wyprawy">
   <svg aria-hidden="true" viewBox="0 0 48 48">
@@ -1417,7 +1483,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 90 RC</div>
+ <div class="lab55">LAB 91 RC</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -1611,6 +1677,7 @@ function switch55(lang){
  watch55.disconnect();memo55.clear();
  locale55=['pl','en','nl'].includes(lang)?lang:'pl';
  document.documentElement.lang=locale55;
+ $('#mini91').setAttribute('aria-label',choose('Powiększ mapę','Expand map','Kaart vergroten'));
  document.title=choose('BLOKORIA · Odkrywcy Krain','BLOKORIA · Realm Explorers','BLOKORIA · Ontdekkingsreis');
  visit55(document.body);
  if(locale55!=='pl')watch55.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs55})
@@ -2586,13 +2653,13 @@ function strike73(e){
  shieldUntil=Math.min(gameTime,shieldUntil);
  const previous=e.hp;e.hp=Math.max(0,e.hp-sword);
  if(e.hp===0){
-  e.dead=true;life73().fallen=true;stats.defeated++;
+  e.dead=true;life73().fallen=true;stats.defeated++;inv[6]+=2;
   if(!persist()){
-   e.hp=previous;e.dead=false;life73().fallen=false;stats.defeated--;
+   e.hp=previous;e.dead=false;life73().fallen=false;stats.defeated--;inv[6]-=2;
    return toast(choose('Błąd zapisu. Spróbuj ponownie.','Save failed. Try again.','Opslaan mislukt. Probeer opnieuw.'))
   }
   effects.play('gain');updateUI();
-  toast(choose('Smok pokonany! Skarbiec w głębi jaskini.','Dragon defeated! Vault at the back of the cave.','Draak verslagen! Schatkamer achter in de grot.'))
+  soloLoot91(2,0,0,choose('Smok pokonany! Skarbiec w głębi jaskini.','Dragon defeated! Vault at the back of the cave.','Draak verslagen! Schatkamer achter in de grot.'))
  }else toast('🐉 '+bossName73()+' · '+e.hp+'/12 ♥')
 }
 function pulse73(e){
@@ -2980,7 +3047,7 @@ function paintBridge80(){
  if(!r){el.textContent=t('Oczekiwanie na pokój…','Waiting for room…','Wachten op de kamer…');return}
  const runes=['✦','☾','❄'];
  el.innerHTML='<div class="spans80">'+Array.from({length:6},(_,i)=>'<i class="'+(i<r.step?'lit':'')+'"></i>').join('')+'</div><strong>'+r.step+'/6 · '+
- (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 90 RC','Invite a second LAB 90 RC player','Nodig een tweede LAB 90 RC-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
+ (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 91 RC','Invite a second LAB 91 RC player','Nodig een tweede LAB 91 RC-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
  if(r.step===6)return;
  el.innerHTML+='<div class="rune80">'+runes[r.index]+'</div><div class="tools80">'+[0,1,2].map(n=>{
   const i=(n+r.step)%3;
@@ -3843,6 +3910,221 @@ function tapChest90(c){
  }
  if(online.active&&!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))return toast(chestReason90('reach'));
  openTreasureBlock(x,y,z);
+}
+
+// The bag is a view of the existing save or the latest server snapshot.
+// Receipts only describe rewards. Reading them never changes the inventory.
+const bagName91=()=>choose('Plecak','Backpack','Rugzak');
+let lastLoot91=null;
+function bag91(){
+ const t=choose;
+ open(`<section id="pack91" translate="no">
+  <header><h2>🎒 ${bagName91()}</h2><button id="leave91" aria-label="${t('Wróć do gry','Return to game','Terug naar spel')}">✕</button></header>
+  <div id="contents91"></div>
+  <div class="buttons"><button class="secondary" id="work91">🔨 ${t('Warsztat','Workshop','Werkplaats')}</button>
+  <button class="primary" id="back91">${t('Wróć do gry','Resume','Verder')}</button></div>
+ </section>`);
+ $('#leave91').onclick=$('#back91').onclick=close;
+ $('#work91').onclick=()=>craftMenu(true);
+ refreshBag91();
+}
+function refreshBag91(){
+ const box=$('#contents91');
+ if(!box||overlay.hidden)return;
+ const t=choose;
+ if(online.active&&!online.progressReady){
+  box.textContent=t('Wczytuję zasoby…','Loading items…','Voorraad laden…');return
+ }
+ const farm=localOnly()?life73():null;
+ const loot=lastLoot91;
+ const title=t('Wybierz materiał do budowania','Pick a building material','Kies een bouwmateriaal');
+ const material=id=>{
+  const n=inv[id]||0;
+  const name=[null,null,t('Ziemia','Dirt','Aarde'),t('Kamień','Stone','Steen'),t('Drewno','Wood','Hout'),
+   t('Liście','Leaves','Bladeren'),t('Kryształ','Crystal','Kristal'),t('Piasek','Sand','Zand'),
+   t('Deski','Planks','Planken'),t('Świetlny blok','Light block','Lichtblok')][id];
+  return `<button data-block91="${id}" ${n?'':'disabled'} aria-pressed="${selected===id}">
+   <span aria-hidden="true">${ICON[id]}</span><b>${n}</b><small>${name}</small></button>`
+ };
+ const html=`<div class="wallet91"><strong>🪙 ${coins}</strong><b>⭐ ${xp} XP</b>${online.energy&&online.active?'<b>⚡ '+online.energy.left+'</b>':''}</div>
+  ${loot?'<div id="receipt91"><b>'+t('Ostatnia walka','Last battle','Laatste gevecht')+' · '+safeHTML(loot.title)+'</b><br>'+safeHTML(loot.value)+'</div>':''}
+  <h3>${title}</h3>
+  <div class="items91">${[...hotKeys,6].map(material).join('')}</div>
+  <div class="gear91">⚔️ ${t('Miecz','Sword','Zwaard')} · ${online.active?1+(online.gear?.blade||0):sword}
+    ${online.active?'　🛡️ '+t('Zbroja','Armor','Pantser')+' · '+(online.gear?.armor||0):''}
+   　🏆 ${t('Pokonano','Defeated','Verslagen')} · ${stats.defeated||0}</div>
+  ${farm?`<div class="gear91">🌾 ${t('Ziarno','Grain','Graan')} · ${farm.grain}　🥕 ${t('Korzenie','Roots','Wortels')} · ${farm.roots}　🥚 ${t('Jaja','Eggs','Eieren')} · ${farm.eggs}</div>`:''}
+  <p>${t('Dwa kryształy i dwie deski wystarczą na świetlny blok w warsztacie.','Craft a light block with two crystals and two planks in the workshop.','Maak een lichtblok met twee kristallen en twee planken in de werkplaats.')}</p>`;
+ if(box.cached91===html)return;
+ box.innerHTML=box.cached91=html;
+ for(const b of box.querySelectorAll('button[data-block91]'))b.onclick=()=>{
+  const id=Number(b.dataset.block91);
+  if(!inv[id])return refreshBag91();
+  selected=id;close();toast(ICON[id]+' '+local55(NAME[id])+' · '+inv[id]);
+ };
+}
+function lootCard91(title,value,note){
+ lastLoot91={title,value};
+ const card=$('#battleResult');
+ if(card.hidden||card.dataset.defeat==='true')$('#guardianResult').replaceChildren();
+ card.dataset.defeat='false';
+ card.querySelector('b').textContent=title;
+ card.querySelector('span').textContent=value;
+ card.querySelector('small').textContent=note;
+ $('#toast').classList.remove('visible');
+ displayResult(card);refreshBag91();
+}
+function lootValue91(crystals,gold,points){
+ const parts=[];
+ if(crystals!=null)parts.push(crystals?'+'+crystals+' 💎':choose('Limit kryształów','Crystal limit','Kristallimiet'));
+ if(gold)parts.push('+'+gold+' 🪙');
+ if(points)parts.push('+'+points+' XP');
+ return parts.join('   ·   ');
+}
+function soloLoot91(crystals,gold,points,note){
+ lootCard91(choose('🏆 Zwycięstwo','🏆 Victory','🏆 Gewonnen'),lootValue91(crystals,gold,points),note||'🎒 '+bagName91());
+}
+function onlineLoot91(m){
+ const h=m.hunt,t=choose;
+ if(!h)return lootCard91(t('👑 Korona zdobyta','👑 Crown won','👑 Kroon gewonnen'),lootValue91(m.crownCrystals),t('Strażnik Doliny','Valley guardian','Wachter van de vallei'));
+ const role=h.role==='assist'?t('🤝 Asysta','🤝 Assist','🤝 Assist'):h.role==='finish'?t('🏆 Ostatni cios','🏆 Final strike','🏆 Laatste klap'):t('🏆 Zwycięstwo','🏆 Victory','🏆 Gewonnen');
+ const note=h.cost?'−'+h.cost+' ⚡  ·  '+t('Ryzyko','At risk','Risico')+' '+h.risk+' 🪙':
+  t('Monety i XP wymagają 5 energii','Coins and XP need 5 energy','Munten en XP kosten 5 energie');
+ lootCard91((m.type==='battle_return'?'✓ ':'')+role,lootValue91(h.crystals,h.coins,h.xp),note);
+}
+
+// North is up on both maps. The local view samples loaded terrain only.
+// For the unexplored outer ring, use the same height field as the atlas.
+const radar91={next:0,stamp:'',tiles:document.createElement('canvas'),expires:0};
+function terrain91(ctx,x0,z0,size,scale){
+ const realm=area61();
+ for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+  const x=col+x0,z=row+z0;
+  let colour='#0c2434';
+  if(online.active?core83(x,z):within83(x,z)){
+   let id,h;
+   if(outer83(x,z)&&!cells83.has(tile83(x,z))){
+    const cell=column83(x,z,realm);id=cell.pool<=1?0:cell.top;h=cell.h;
+   }else{
+    h=surface(x,z);id=at(x,Math.max(0,h-1),z);
+   }
+   colour=id===0?'#26618b':id===3?'#617585':id===4||id===5?'#165247':
+    id===7?(realm===2?'#8aaec8':'#b89058'):id===8?'#966848':h>5?'#508265':h>3?'#31765e':'#23624e';
+  }
+  ctx.fillStyle=colour;ctx.fillRect(col*scale,row*scale,scale,scale);
+ }
+}
+function marks91(ctx,size,scale,x0,z0,mini){
+ const pos=p=>[(p.x-x0)*scale,(p.z-z0)*scale];
+ const center=size/2;
+ const [px,py]=pos(player);
+ const occupied=[[px,py]];
+ function mark(p,color,r,kind){
+  if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return;
+  let [x,y]=pos(p);
+  const a=x-center,b=y-center;
+  const factor=Math.max(Math.abs(a),Math.abs(b))/(center-r-4);
+  const atX=center+a/Math.max(1,factor),atY=center+b/Math.max(1,factor);
+  ctx.save();
+  x=atX;y=atY;
+  if(kind==='friend'||(kind==='foe'&&Math.hypot(x-px,y-py)<18)){
+   // Keep the exact position at the start of a short leader when icons overlap.
+   const clear=()=>occupied.every(([u,v])=>Math.hypot(x-u,y-v)>=20);
+   if(!clear()){
+    const angle=Math.atan2(y-py,x-px);
+    for(let i=0;i<16;i++){
+     const turn=angle+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8;
+     x=atX+24*Math.cos(turn);y=atY+24*Math.sin(turn);
+     if(x>=11&&y>=11&&x<=size-11&&y<=size-11&&clear())break;
+     x=atX;y=atY;
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(atX,atY);ctx.lineTo(x,y);ctx.stroke()
+   }
+  }
+  if(kind==='friend'||kind==='foe')occupied.push([x,y]);
+  ctx.translate(x,y);
+  ctx.beginPath();
+  if(factor>1&&mini){
+   ctx.rotate(Math.atan2(b,a));ctx.moveTo(r,0);ctx.lineTo(-r,-r);ctx.lineTo(-r,r);ctx.closePath();
+  }else if(kind==='gem'){
+   ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath();
+  }else if(kind==='foe')ctx.rect(-r*.84,-r*.84,r*1.68,r*1.68);
+  else ctx.arc(0,0,r,0,Math.PI*2);
+  ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#071f32';ctx.lineWidth=mini?3:2;ctx.stroke();
+  if(kind==='friend'&&!mini){
+   ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillStyle='#002839';ctx.fillText(String(p.number),0,0);
+  }
+  ctx.restore()
+ }
+ const camp={x:CAMP_X,z:CAMP_Z};
+ const [cx,cz]=pos(camp);
+ ctx.save();ctx.strokeStyle='#bcffdf88';ctx.lineWidth=2;ctx.beginPath();
+ ctx.arc(cx,cz,CAMP_RADIUS*scale,0,2*Math.PI);ctx.stroke();ctx.restore();
+ mark(camp,'#dcfff0',6,'gem');
+ if(!mini)for(const [x,z] of TREASURE_SPOTS){
+  for(let y=1;y<Y;y++)if(at(x,y,z)===10){mark({x:x+.5,z:z+.5},'#ffbc52',6,'gem');break}
+ }
+ for(const p of (online.active?adventure.monsters:enemies)){
+  if(p.hp>0&&!p.dead)mark(p,'#ff616c',p.kind==='boss'||p.kind==='dragon73'?10:7,'foe');
+ }
+ let number=0;
+ if(online.active)for(const p of online.peers.values())mark({...p,number:++number},'#43eaff',mini?8:9,'friend');
+ ctx.save();ctx.translate(px,py);ctx.rotate(player.yaw);
+ const r=mini?13:10;
+ ctx.beginPath();ctx.moveTo(0,-r*1.2);ctx.lineTo(r*.8,r);ctx.lineTo(0,r*.58);ctx.lineTo(-r*.8,r);ctx.closePath();
+ ctx.fillStyle='#ffdf59';ctx.strokeStyle='#0c2338';ctx.lineWidth=3;ctx.fill();ctx.stroke();ctx.restore();
+}
+function drawMini91(now){
+ if(now<radar91.next)return;
+ radar91.next=now+(saver55?240:120);
+ const size=36,scale=6,x=Math.floor(player.x)-18,z=Math.floor(player.z)-18;
+ const stamp=[x,z,online.active,area61()].join('/');
+ const tiles=radar91.tiles;
+ if(stamp!==radar91.stamp||radar91.expires<now){
+  if(tiles.width!==size*scale)tiles.width=tiles.height=size*scale;
+  terrain91(tiles.getContext('2d'),x,z,size,scale);
+  radar91.stamp=stamp;radar91.expires=now+1200
+ }
+ const ctx=$('#mini91 canvas').getContext('2d');
+ const x0=player.x-16,z0=player.z-16;
+ ctx.drawImage(tiles,Math.round((x-x0)*scale),Math.round((z-z0)*scale));
+ ctx.fillStyle='#041e3240';ctx.fillRect(0,0,192,192);
+ ctx.strokeStyle='#e3f6ed25';ctx.lineWidth=1;
+ for(let i=24;i<192;i+=24){
+  ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,192);ctx.moveTo(0,i);ctx.lineTo(192,i);ctx.stroke()
+ }
+ ctx.font='bold 20px system-ui';ctx.fillStyle='#ffffff';ctx.fillText('N',89,21);
+ marks91(ctx,192,scale,x0,z0,true);
+}
+function paintRoom91(){
+ const ctx=$('#mapCanvas').getContext('2d');
+ terrain91(ctx,0,0,N,8);
+ marks91(ctx,320,8,0,0,false);
+ let n=0;
+ for(const b of document.querySelectorAll('#mapFriends [data-peer91]')){
+  const p=online.peers.get(b.dataset.peer91);
+  if(!p)continue;
+  const label=(++n)+' · ⚡ '+(p.nick||choose('Gracz','Player','Speler'))+' ('+Math.round(peerDistance(p))+' m)';
+  if(b.textContent!==label)b.textContent=label;
+ }
+}
+function setupMap91(c){
+ const t=choose;
+ if(online.active){
+  const legend=c.previousElementSibling;
+  legend.translate=false;
+  legend.textContent=t('▲ Ty · 🔵 Gracze · 🟥 Potwory · ◆ Skarby · ◇ Obóz','▲ You · 🔵 Players · 🟥 Monsters · ◆ Treasure · ◇ Camp','▲ Jij · 🔵 Spelers · 🟥 Monsters · ◆ Schat · ◇ Kamp');
+  paintRoom91();
+  c.after($('#mapFriends'));
+ }
+ const line=document.createElement('div');line.id='mapNote91';line.translate=false;
+ line.textContent=t('Na minimapie strzałka pokazuje, gdzie patrzysz. Trójkąty na brzegu wskazują dalsze cele.','The minimap arrow shows where you look. Edge markers point to distant targets.','De pijl op de minikaart toont je kijkrichting. Driehoeken aan de rand wijzen naar verre doelen.');
+ if(online.active)$('#mapFriends').after(line);else c.after(line);
+ const back=document.createElement('button');back.id='mapClose91';back.textContent='✕';
+ back.setAttribute('aria-label',t('Zamknij mapę','Close map','Kaart sluiten'));back.onclick=close;
+ panel.prepend(back);
 }
 
 /* end lab55 modules */
@@ -5070,7 +5352,7 @@ function redeemDeviceLink(recovering){
 // the authoritative world and progress even if a purchase reply was lost.
 const reconnect={mission:null,locked:false,tries:0,timer:null,token:null,tag:null,lastSeen:0};
 let lastBattleId=null,battleTimer;
-function groupHunt(m){return m.hunt?.role==='assist'||m.hunt?.role==='finish'}
+
 function displayResult(result){
  result.hidden=false;
  clearTimeout(battleTimer);
@@ -5099,7 +5381,9 @@ function confirmBattle(m){
  if(lastBattleId===m.battleId)return;
  lastBattleId=m.battleId;
  const loss=m.defeat;
- if(m.type!=='battle_return'&&!loss&&!groupHunt(m))return;
+ if(loss)lastLoot91=null;
+ if(m.hunt||m.crownCrystals!=null)return onlineLoot91(m);
+ if(m.type!=='battle_return'&&!loss)return;
  const result=$('#battleResult');
  $('#toast').classList.remove('visible');
  if(result.hidden||m.type!=='battle_return')$('#guardianResult').replaceChildren();
@@ -5110,14 +5394,6 @@ function confirmBattle(m){
   'Strata po porażce  −'+loss.loss+' 🪙':'Bez straty monet';
  result.querySelector('small').textContent=!loss?'':!loss.engaged?'Brak trafienia w ostatnich 20 s':
   'Łup '+loss.loot+(loss.loss?' → '+(loss.loot-loss.loss):'')+' 🪙  ·  Saldo po walce '+loss.balance+' 🪙';
- if(groupHunt(m)){
-  const h=m.hunt;
-  result.querySelector('b').textContent=(m.type==='battle_return'?'✓ Połączono':'Wspólne polowanie')+
-    (h.role==='assist'?' · Asysta':' · Ostatni cios');
-  result.querySelector('span').textContent=h.cost?'+'+h.coins+' monet   ·   +'+h.xp+' XP':'Za mało energii na nagrodę';
-  result.querySelector('small').textContent=h.cost?
-    'Energia −'+h.cost+' ⚡  ·  Ryzyko po walce '+h.risk+' 🪙':'Potrzebujesz 5 energii';
- }
  displayResult(result);
 }
 function showSaveDelay(delayed){
@@ -5537,7 +5813,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(!resuming){
     clearTimeout(online.joinTimeout);
     stopEntry();
-    online.wasOnline=true;
+    online.wasOnline=true;lastLoot91=null;selected=4;
    }
    gearOffer=null;gearNotice='';offer=null;potionConfirming=false;
    resetSwing();online.strikeFeedback=m.strikeFeedback===true;
@@ -5657,7 +5933,7 @@ function startRoomSocket(mode,nick,code,resuming){
    break;
   }
   case 'battle_return':confirmBattle(m);break;
-  case 'adv_reward':confirmBattle(m);online.focusUntil=0;if(!groupHunt(m))toast(m.message||'🏆 Nagroda z przygody!');break;
+  case 'adv_reward':confirmBattle(m);online.focusUntil=0;if(!m.hunt)toast(m.message||'🏆 Nagroda z przygody!');break;
   case 'adv_strike':finishSwing(m.swing,m.outcome);break;
   case 'adv_event':if(m.kind==='blocked')toast('🛡️ Zbroja zablokowała cios potwora!');else if(m.kind==='hurt')toast('💔 Potwór Cię zaatakował!');else if(m.kind==='hit')toast('⚔️ '+(m.who||'Gracz')+' uderza potwora!'+(m.power>1?' −'+m.power+' ♥':''));else if(m.kind==='pvp')toast('⚔️ '+(m.who||'Gracz')+' trafia '+(m.target||'przeciwnika'));break;
   case 'joined':if(m.player&&m.player.id!==online.id){online.peers.set(m.player.id,applyPeerProfile(m.player));onlineLabel();refreshRoster();toast('👋 Dołączył gracz: '+m.player.nick)}break;
@@ -5682,7 +5958,7 @@ function startRoomSocket(mode,nick,code,resuming){
    player.x=clamp(m.x,.6,N-.6);player.z=clamp(m.z,.6,N-.6);player.y=surface(player.x,player.z)+1.62;
    player.vy=0;player.ground=true;shieldUntil=Math.max(shieldUntil,gameTime+8);
    updateHeart();renderTrip();sendPlayerOnline(true);updateTeamRadar();toast(m.message||'⚡ Teleportacja zakończona!');break}
-  case 'notice':confirmBattle(m);if(!m.defeat&&!groupHunt(m))toast(m.message||'Wiadomość serwera');break;
+  case 'notice':confirmBattle(m);if(!m.defeat&&!m.hunt&&m.crownCrystals==null)toast(m.message||'Wiadomość serwera');break;
   case 'left':if(online.peers.delete(m.id)){
    adventure.profiles.delete(m.id);
    for(const label of $('#peerLabels').children)if(label.dataset.pid===m.id)label.remove();
@@ -5773,6 +6049,7 @@ function nearestEnemy(exact=null){
  return aimedTarget(exact?[exact]:online.active?adventure.monsters:enemies,'mob',e=>(online.active?e.hp>0:!e.dead)&&visibleEnemy(e));
 }
 function attack(e){
+ if(e?.dead||e?.hp<=0)return;
  if(online.active){
   const now=performance.now();
   if(e?.roar)return useTrialShield(e.roar);
@@ -5781,7 +6058,20 @@ function attack(e){
   tapLock=null;sendPlayerOnline(true);sendSwing(e.id);return;
  }
  if(e?.kind==='dragon73')return strike73(e);
- if(gameTime-attackTime<.5)return;attackTime=gameTime;if(!e){toast('Podejdź do strażnika i celuj w niego');return}e.hp-=sword;toast('⚔️ Trafienie! '+(e.hp>0?'Jeszcze '+e.hp+' życia.':'Strażnik pokonany!'));if(e.hp<=0){e.dead=true;if(e.kind==='ice67'||e.kind==='boar67')journal61.extra.wins|=area61();stats.defeated++;coins+=14;inv[6]=(inv[6]||0)+1;earn(12);persist();toast(e.kind?'🏆 '+wildName67(e.kind)+' · +14 🪙 +1 💎':'🏆 Strażnik pokonany! +14 monet i kryształ 💎')}updateUI()}
+ if(gameTime-attackTime<.5)return;
+ attackTime=gameTime;
+ if(!e)return toast('Podejdź do strażnika i celuj w niego');
+ e.hp-=sword;
+ if(e.hp>0)return toast('⚔️ Trafienie! Jeszcze '+e.hp+' życia.');
+ e.dead=true;
+ if(e.kind==='ice67'||e.kind==='boar67')journal61.extra.wins|=area61();
+ const beforeCoins=coins,beforeXp=xp;
+ stats.defeated++;coins+=14;inv[6]++;earn(12);
+ const saved=persist();
+ effects.play('gain');
+ soloLoot91(1,coins-beforeCoins,xp-beforeXp,saved?'':choose('Nie zapisano gry','Save failed','Opslaan mislukt'));
+ updateUI()
+}
 function animateCreatures(dt){
   if(online.active)return; // przeciwnikami online steruje serwer; żadnej lokalnej symulacji walki
   if(area61()&&critters.length)companion73(critters[0],dt);
@@ -6431,7 +6721,7 @@ function copyMenu(){
  };
 }
 function open(html){cancelSave90();if(sample80)sample80.last=0;exitPractice();disposeSecret();clearBlockGuide();blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
-function close(mode){cancelSave90();exitPractice();disposeSecret();$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
+function close(mode){radar91.next=0;radar91.expires=0;cancelSave90();exitPractice();disposeSecret();$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
 // from one bounded local step. No access to the actual world's block array.
@@ -6780,11 +7070,11 @@ function renderJourney(){
 
 function menu(isNew){
  document.body.classList.toggle('familySolo',familyOnly());
- open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':localOnly()&&hadSave?choose('Kontynuuj solo','Continue solo','Solo verder'):'WRÓĆ DO GRY'} ▶</button>${saveMenu90()}${door89()}${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE · 2–4 OSOBY'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+ open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':localOnly()&&hadSave?choose('Kontynuuj solo','Continue solo','Solo verder'):'WRÓĆ DO GRY'} ▶</button>${saveMenu90()}<button id="menuPack91" class="secondary" translate="no">🎒 ${bagName91()}</button>${door89()}${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE · 2–4 OSOBY'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="meter80" translate="no">${meterTitle80()} · 30 s</button><button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  menu55();roomShortcut();
- $('#saveGame90').onclick=saveGame90;
+ $('#saveGame90').onclick=saveGame90;$('#menuPack91').onclick=bag91;
  if($('#dress89'))$('#dress89').onclick=()=>openWardrobe89(()=>menu(false));
  if($('#campaign80'))$('#campaign80').onclick=()=>homePanel61('story');
  if($('#meter80'))$('#meter80').onclick=meter80;
@@ -7126,25 +7416,19 @@ function renderEnergy(){
 function shopMenu(){if(online.active)return energyMenu();const skinChoices=[['emerald','🌿','Leśny styl','Darmowy'],['amber','🟠','Złoty styl','40 monet'],['purple','🟣','Kosmiczny styl','100 monet']];open(`<div class="tag">SKLEP TESTOWY</div><h2>🛍️ Sklep w grze</h2><p>Monety zdobywasz za misje. Prawdziwe płatności i reklamy nie są jeszcze podłączone.</p><div class="pill" style="display:inline-block">🪙 ${coins} monet</div><div class="products">${skinChoices.map(([id,emoji,label,cost])=>`<div class="product"><span>${emoji}</span><strong>${label}</strong><small>${cost}</small><button data-skin="${id}">${skin===id?'Wybrany':'Wybierz / kup'}</button></div>`).join('')}<div class="product"><span>⚡</span><strong>Bonus 2× surowce</strong><small>50 monet • 3 min gry</small><button id="getBoost">Kup za monety</button></div><div class="product"><span>❤️</span><strong>Eliksir życia</strong><small>20 monet • +3 serca</small><button id="healPotion">Kup za monety</button></div><div class="product"><span>⚔️</span><strong>Wzmocnij miecz</strong><small>100 monet • stały bonus do ataku</small><button id="getSword">Ulepsz</button></div><div class="product"><span>👟</span><strong>Szybszy bieg</strong><small>80 monet • stałe przyspieszenie</small><button id="getSpeed">Ulepsz</button></div></div><div class="divider"></div><p class="note">💳 PAKIETY ZA EURO: w przygotowaniu • 📺 REKLAMY Z NAGRODĄ: w przygotowaniu.<br>W tej wersji nie pobieramy pieniędzy ani nie wyświetlamy reklam. Ulepszenia bojowe działają tylko solo; w online serwer kontroluje obrażenia.</p><button class="primary" id="back">WRÓĆ DO GRY</button>`);document.querySelectorAll('[data-skin]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.skin;let cost=id==='amber'?40:id==='purple'?100:0;let unlocked=JSON.parse(localStorage.getItem('blokoria_skins')||'["emerald"]');if(online.active&&cost>0){toast('Skórki za monety są na razie dostępne tylko solo');return}if(!unlocked.includes(id)){if(coins<cost){toast('Za mało monet!');return}coins-=cost;unlocked.push(id);localStorage.setItem('blokoria_skins',JSON.stringify(unlocked))}skin=id;updateUI();shopMenu();toast('Nowy wygląd aktywny!')});$('#getBoost').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<50){toast('Zbierz jeszcze trochę monet');return}coins-=50;boostUntil=gameTime+180;updateUI();shopMenu();toast('⚡ Bonus aktywny przez 3 minuty!')};$('#healPotion').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<20){toast('Za mało monet');return}if(hp>=maxHp){toast('Masz komplet serc');return}coins-=20;hp=Math.min(maxHp,hp+3);updateUI();shopMenu();persist();toast('❤️ Odnowiono zdrowie!')};$('#getSword').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(sword>=3){toast('Miecz jest już maksymalnie ulepszony');return}if(coins<100){toast('Za mało monet');return}coins-=100;sword++;updateUI();shopMenu();persist();toast('⚔️ Miecz poziom '+sword)};$('#getSpeed').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(travelSpeed>=1.55){toast('Bieg już ulepszony');return}if(coins<80){toast('Za mało monet');return}coins-=80;travelSpeed=1.55;updateUI();shopMenu();persist();toast('👟 Teraz poruszasz się szybciej!')};$('#back').onclick=close}
 function mapMenu(){const t=townState();const progress=t.max?100:Math.max(0,Math.min(100,(t.current-t.prev)/(t.next-t.prev)*100));open(`<div class="tag">ODKRYWAJ I BUDUJ</div><h2>🧭 Mapa świata</h2><p style="margin-bottom:3px">🟡 Ty · 🔵 Znajomi · 🎁 Skarby · 🔴 Strażnicy</p><canvas id="mapCanvas" class="mapcanvas" width="320" height="320" aria-label="Mapa świata"></canvas><h2 style="font-size:19px;margin-top:8px">🏰 ${t.name}</h2><p>Postawione bloki: <strong>${t.current}</strong>${t.max?' · Maksymalny poziom':` · Następna osada przy ${t.next} blokach`}</p><div class="realmprogress"><i style="width:${progress}%"></i></div><div id="mapFriends" style="margin-top:10px"></div><div class="buttons" style="margin-top:14px"><button class="secondary" id="goTasks">🎯 Misje</button><button class="primary" id="mapBack">WRÓĆ DO GRY</button></div>`);
 const c=$('#mapCanvas'),cx=c.getContext('2d');
-if(localOnly())atlas83(c,cx);else{
-cx.fillStyle='#132b35';cx.fillRect(0,0,320,320);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=surface(x,z),id=at(x,Math.max(0,h-1),z);cx.fillStyle=id===5?'#356f46':id===7?'#c5ad70':id===3?'#7c8793':id===4?'#746044':'#47764b';cx.fillRect(x*8,z*8,8,8)}
-map61(cx);for(let i=0;i<treasures61().length;i++){if(openedChests.includes(i))continue;const [x,z]=treasures61()[i];if(area61()&&Math.hypot(player.x-x-.5,player.z-z-.5)>5)continue;cx.fillStyle='#ffe39c';cx.fillRect(x*8-2,z*8-2,12,12);cx.fillStyle='#4b2c10';cx.fillRect(x*8+2,z*8+1,4,4)}for(const e of (online.active?adventure.monsters:enemies)){if(e.dead||e.hp<=0)continue;cx.fillStyle='#ff5364';cx.beginPath();cx.arc(e.x*8,e.z*8,4,0,Math.PI*2);cx.fill()}cx.fillStyle='#ffef85';cx.beginPath();cx.arc(player.x*8,player.z*8,5,0,Math.PI*2);cx.fill();cx.strokeStyle='#25343b';cx.lineWidth=2;cx.stroke();
-}
-// Na mapie wyraźnie zaznaczamy niebieskie postacie znajomych.
+if(localOnly())atlas83(c,cx);
 if(online.active){
  const friends=$('#mapFriends');
  for(const [id,p] of online.peers){
   if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;
-  cx.fillStyle='#22e4ff';cx.beginPath();cx.arc(p.x*8,p.z*8,6,0,Math.PI*2);cx.fill();
-  cx.lineWidth=2;cx.strokeStyle='#143445';cx.stroke();
-  const b=document.createElement('button');b.className='secondary';b.style.margin='4px';b.translate=false;b.textContent=`⚡ ${p.nick||'Gracz'} (${Math.round(peerDistance(p))} m)`;b.onclick=()=>{close();teleportToPeer(id)};friends.append(b);
+  const b=document.createElement('button');b.className='secondary';b.style.margin='4px';b.translate=false;b.dataset.peer91=id;b.textContent=`⚡ ${p.nick||'Gracz'} (${Math.round(peerDistance(p))} m)`;b.onclick=()=>{close();teleportToPeer(id)};friends.append(b);
  }
  const home=document.createElement('button');home.className='secondary';home.textContent='🏕️ Wróć do obozu';home.onclick=()=>{close();returnToCamp()};friends.append(home);
 }
 if(localOnly()){
  const nav=document.createElement('button');nav.id='atlas61';nav.className='secondary';nav.translate=false;nav.textContent='✦ '+guideName61();nav.onclick=()=>homePanel61('atlas');c.before(nav)
 }
-$('#mapBack').onclick=close;$('#goTasks').onclick=()=>{let completed=TASKS.map((a,i)=>`<p style="text-align:left;margin:7px 0;color:${i<questStep?'#a2edbe':'#e9f4f3'}">${i<questStep?'✅':'🎯'} ${a.name} · ${Math.min(stats[a.key]||0,a.goal)}/${a.goal}</p>`).join('');open(`<div class="tag">TWOJE WYZWANIA</div><h2>🎯 Misje</h2>${completed}<button id="tasksBack" class="primary">WRÓĆ DO GRY</button>`);$('#tasksBack').onclick=close}}
+setupMap91(c);$('#mapBack').onclick=close;$('#goTasks').onclick=()=>{let completed=TASKS.map((a,i)=>`<p style="text-align:left;margin:7px 0;color:${i<questStep?'#a2edbe':'#e9f4f3'}">${i<questStep?'✅':'🎯'} ${a.name} · ${Math.min(stats[a.key]||0,a.goal)}/${a.goal}</p>`).join('');open(`<div class="tag">TWOJE WYZWANIA</div><h2>🎯 Misje</h2>${completed}<button id="tasksBack" class="primary">WRÓĆ DO GRY</button>`);$('#tasksBack').onclick=close}}
 function earn(n){if(online.active)return;xp+=n;coins+=Math.max(1,Math.floor(n/3));checkQuest()}
 const TASKS=[{name:'Zbierz 8 surowców',goal:8,key:'mined'},{name:'Postaw 6 bloków',goal:6,key:'placed'},{name:'Odkryj 3 kryształy',goal:3,key:'crystals'},{name:'Wytwórz 8 desek w warsztacie',goal:8,key:'crafted'},{name:'Otwórz 2 skrzynie skarbów',goal:2,key:'treasures'},{name:'Pokonaj 2 strażników',goal:2,key:'defeated'},{name:'Zbuduj osadę – 30 bloków',goal:30,key:'placed'}];
 function checkQuest(){if(online.active)return;let prev=questStep;while(questStep<TASKS.length&&(stats[TASKS[questStep].key]||0)>=TASKS[questStep].goal){questStep++;coins+=30;xp+=20}if(prev!==questStep){toast('🏆 Misja ukończona! +30 monet');persist()}updateUI()}
@@ -7254,7 +7538,7 @@ function renderTrip(){
   action='forge';button='Otwórz warsztat';
  }else if(stage===2){
   detail=`<p>Wyjdź z obozu i podejdź do potwora. Dotknij <b>Namierz</b>, żeby krótko śledzić cel. Przytrzymaj, żeby śledzić dłużej. Cios zadajesz przyciskiem <b>ATAK</b>. Aby wrócić, dotknij namiotu w lewym górnym rogu lub naciśnij R.</p>`;
-  if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Masz za mało energii na nagrodę za walkę. Nadal możesz pokonać potwora.':'Nagroda za zwycięstwo zużywa '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
+  if(e)detail+=`<div class="trip-cost"><span>Energia</span><b>${e.left} ⚡</b></div><p>${e.left<e.rules.prize?'Za zwycięstwo możesz zdobyć kryształ. Monety i XP wymagają 5 energii.':'Kryształ za wygraną. Monety i XP kosztują '+e.rules.prize+' energii.'} ${e.risk?'Ryzyko utraty monet z łupów przy porażce · '+e.risk:'Przy porażce nie stracisz teraz monet.'}</p>`;
   if(huntOpen()&&!isArena()){action='hunt';button='Włącz kompas do potwora'}
   else{action='map';button='Zobacz mapę'}
  }else{
@@ -7318,7 +7602,7 @@ function aimAtSurface(cells){
  player.yaw=yaw;player.pitch=pitch;return false;
 }
 
-function updateUI(){if(!gl)return;$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+(Math.floor(xp/45)+1);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';tripBadge();badge61();$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('');document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);toast(NAME[selected]+' · '+(inv[selected]||0));updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
+function updateUI(){if(!gl)return;refreshBag91();$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+(Math.floor(xp/45)+1);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';tripBadge();badge61();$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('')+'<button id="bag91" class="'+(selected===6?'crystal91':'')+'" translate="no" aria-label="'+bagName91()+'" title="'+bagName91()+' (B)">🎒'+(selected===6?'<small>💎'+(inv[6]||0)+'</small>':'')+'</button>';$('#bag91').onclick=bag91;document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);toast(NAME[selected]+' · '+(inv[selected]||0));updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
 // Walk grid boundaries so even a thin exposed edge occludes a floating model.
 function raycast(distance=6){
  const ray=sightRay(distance),dir=[ray.x,ray.y,ray.z],pos=[player.x,player.y,player.z];
@@ -7855,7 +8139,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.90-rc';
+const labVersion='2.0-lab.91-rc';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -7871,7 +8155,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 90 RC</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 91 RC</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -8026,7 +8310,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 90 RC</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 91 RC</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -8148,7 +8432,7 @@ function updatePeerLabels(vp){
  if(!online.active||!running){host.hidden=true;return}
  host.hidden=false;
  const ids=new Set(online.peers.keys());
- const occupied=ids.size?[...document.querySelectorAll('.top,.tool,#quest,#teamRadar,#onlineIndicator,#target,#huntCompass,#maneHud,.joystick,.actions,.hotbar,.toast.visible')].map(n=>n.getBoundingClientRect()).filter(r=>r.height):[];
+ const occupied=ids.size?[...document.querySelectorAll('.top,.tool,#mini91,#quest,#teamRadar,#onlineIndicator,#target,#huntCompass,#maneHud,.joystick,.actions,.hotbar,.toast.visible')].map(n=>n.getBoundingClientRect()).filter(r=>r.height):[];
  for(const el of [...host.children])if(!ids.has(el.dataset.pid))el.remove();
  for(const [id,peer] of online.peers){
   const p=visiblePeer(peer,online.renderAt);
@@ -8228,11 +8512,12 @@ function frame(t){
  const dt=Math.min(.05,(t-lastTime)/1000||.016);
  lastTime=t;
  if(running&&!checking&&!document.hidden&&!journeyPaused){
-  physics(dt);updateFocus(t);sendPlayerOnline();
+  physics(dt);updateFocus(t);sendPlayerOnline();drawMini91(t);
   if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}
   if(!saver55||t-lastScene55>=32){render();sampleFrame80(t);lastScene55=t}
   if(t-lastSave>5000){lastSave=t;persist()}
  }else if(!runes&&!document.hidden&&t-lastScene55>=180){
+  if(online.active&&!overlay.hidden&&$('#mapCanvas'))paintRoom91();
   render();lastScene55=t;
  }
  requestAnimationFrame(frame);
@@ -8273,7 +8558,7 @@ canvas.addEventListener('pointercancel',e=>{
  if(lookPointer?.id===e.pointerId){lookPointer=null;stopMouseDig87()}
 });
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!checking&&!document.hidden)place()});
-$('#place').onclick=place;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
+$('#place').onclick=place;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#mini91').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
  if(!overlay.hidden&&$('#camera67')){if(e.code==='Escape')menu(!hadSave);return}
  if(!overlay.hidden&&$('#book61')&&e.target instanceof HTMLInputElement){if(e.code==='Escape')e.target.blur();return}
@@ -8296,7 +8581,7 @@ if(!overlay.hidden&&$('#sparkCard')){
  if(e.code==='Escape'){e.preventDefault();menu(!hadSave)}
  return;
 }
-if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){quickCamp();return}pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){quickCamp();return}pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyB'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(running)bag91();else if($('#pack91'))close()}if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 })();
 

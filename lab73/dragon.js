@@ -8,13 +8,13 @@ function strike73(e){
  shieldUntil=Math.min(gameTime,shieldUntil);
  const previous=e.hp;e.hp=Math.max(0,e.hp-sword);
  if(e.hp===0){
-  e.dead=true;life73().fallen=true;stats.defeated++;
+  e.dead=true;life73().fallen=true;stats.defeated++;inv[6]+=2;
   if(!persist()){
-   e.hp=previous;e.dead=false;life73().fallen=false;stats.defeated--;
+   e.hp=previous;e.dead=false;life73().fallen=false;stats.defeated--;inv[6]-=2;
    return toast(choose('Błąd zapisu. Spróbuj ponownie.','Save failed. Try again.','Opslaan mislukt. Probeer opnieuw.'))
   }
   effects.play('gain');updateUI();
-  toast(choose('Smok pokonany! Skarbiec w głębi jaskini.','Dragon defeated! Vault at the back of the cave.','Draak verslagen! Schatkamer achter in de grot.'))
+  soloLoot91(2,0,0,choose('Smok pokonany! Skarbiec w głębi jaskini.','Dragon defeated! Vault at the back of the cave.','Draak verslagen! Schatkamer achter in de grot.'))
  }else toast('🐉 '+bossName73()+' · '+e.hp+'/12 ♥')
 }
 function pulse73(e){

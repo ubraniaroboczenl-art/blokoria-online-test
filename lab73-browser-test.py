@@ -144,10 +144,12 @@ with sync_playwright() as pw:
     assert page.evaluate('!!lab.pulse()[1]')
     advance(1.7)
     assert page.evaluate('lab.pulse()[0]')==4
+    crystals=state()[4]["6"]
     for _ in range(12):
         advance(.55)
         act(x,y+.80,z)
     assert life()['fallen'],page.evaluate('lab.foe()')
+    assert state()[4]['6']==crystals+2
     page.evaluate('lab.cave()')
     act(20.5,4.7,4.5)
     assert life()['crown']

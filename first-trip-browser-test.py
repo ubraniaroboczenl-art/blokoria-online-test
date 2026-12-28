@@ -150,7 +150,8 @@ def fight(page, requests, profiles, received, shot, restart, origin):
             assert not any(m['type']=='adv_reward' for m in received)
             result=page.locator('#battleResult')
             expect(result).to_be_visible(timeout=22000)
-            expect(result).to_contain_text('Pokonano potwora! +12 monet, +9 XP')
+            for amount in ('+1 💎','+12 🪙','+9 XP'):
+                expect(result).to_contain_text(amount)
             assert profiles[-1]['stats']['defeated']==1
             print('Return message:',result.inner_text(),flush=True)
             shot('restored')

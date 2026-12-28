@@ -183,6 +183,7 @@ async def main():
         saved=json.loads((Path(directory)/'player-progress.json').read_text())
         result=sorted((p['coins'],p['xp'],p['expedition']['left'],p['stats']['defeated']) for p in saved.values())
         assert result==([(77,34,95,1),(120,86,75,1)] if GUARDIANS else [(37,9,95,1),(80,61,75,1)]),result
+        assert len(saved)==2 and all(p['inv']['6']==1 for p in saved.values())
         assert all(bool(player.get('guardiansClaimed'))==GUARDIANS for player in saved.values())
         print('PASS two hunters, two reconnects, one settlement per player',result)
 asyncio.run(main())

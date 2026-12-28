@@ -99,11 +99,12 @@ function reward(ws,send,coins,xp,title,role=null){
  const {coins:before,xp:previousXp}=economy.ensure(ws.profile);
  const grant=economy.settleBattle(ws.profile,coins,xp,isMonster);
  const state=economy.state(ws.profile);
- const summary=!grant.earned?'Wygrana! Poniżej 5 energii walka nie daje monet ani XP.':
+ let summary=!grant.earned?'Wygrana! Poniżej 5 energii walka nie daje monet ani XP.':
    isMonster?title+' +'+grant.coins+' monet, +'+grant.xp+' XP':title;
+ if(isMonster)summary+=grant.crystals?' · +1 💎':' · Limit kryształów';
  // Include a quest paid by the same progress update in the journey totals,
  // but show only the actual combat grant in the combat notification.
- const hunt={role,coins:grant.coins,xp:grant.xp,cost:grant.earned?energy.rules.prize:0,
+ const hunt={role,crystals:grant.crystals,coins:grant.coins,xp:grant.xp,cost:grant.earned?energy.rules.prize:0,
   totalCoins:state.coins-before,totalXp:state.xp-previousXp,day:state.energy.day,risk:state.energy.risk};
  const receipt=isMonster?battleReceipt.record(ws.battleTag,summary,{hunt}):{};
  send(ws,state,'play',receipt.battleId?{huntId:receipt.battleId,hunt}:null);
@@ -139,11 +140,25 @@ function mobAttack(ws,m,send){
   enemy.hits.set(ws.pid,now);
   const power=equipment.power(profile.progress,enemy.kind);enemy.hp=Math.max(0,enemy.hp-power);
   if(enemy.kind==='mane'){
-    // A room-wide visual unlock, independent of mining rewards and spending.
+    // The room keeps the crown. Each active fighter can also earn a daily crystal drop.
     result('hit');
     enemy.strikes=(enemy.strikes+1)%3;
     if(!enemy.hp){
       ws.room.maneWon=true;
+      const fighters=participants(enemy,now);
+      for(const member of ws.room.members){
+        if(!fighters.includes(member.pid)||!member.profile||near(member.state,enemy)>=REWARD_RADIUS)continue;
+        const p=economy.ensure(member.profile);
+        if(!limits.claimFight(p,'mane',now,86400000)){
+          sendNotice(member,send,'Korona zdobyta! Kryształy za tę walkę można otrzymać raz na 24 godziny.');
+          continue;
+        }
+        const crystals=economy.trophy(p,2);
+        const message='👑 Korona zdobyta! '+(crystals?'+'+crystals+' 💎':'Limit kryształów');
+        const receipt=battleReceipt.record(member.battleTag,message,{crownCrystals:crystals});
+        send(member,economy.state(member.profile));
+        send(member,{type:'notice',message,...receipt});
+      }
       enemy.hits.clear();
       enemy.strikes=0;
     }else if(!enemy.strikes)enemy.roar=now+ROAR_MS;

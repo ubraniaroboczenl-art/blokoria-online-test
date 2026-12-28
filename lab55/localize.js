@@ -55,6 +55,7 @@ function switch55(lang){
  watch55.disconnect();memo55.clear();
  locale55=['pl','en','nl'].includes(lang)?lang:'pl';
  document.documentElement.lang=locale55;
+ $('#mini91').setAttribute('aria-label',choose('Powiększ mapę','Expand map','Kaart vergroten'));
  document.title=choose('BLOKORIA · Odkrywcy Krain','BLOKORIA · Realm Explorers','BLOKORIA · Ontdekkingsreis');
  visit55(document.body);
  if(locale55!=='pl')watch55.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs55})

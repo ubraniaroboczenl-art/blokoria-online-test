@@ -36,6 +36,9 @@ avatar=(modules/'model.js').read_text().replace('AVATAR_CATALOG',json.dumps(json
 modules=folder.parent/'lab90'
 css+='\n'+(modules/'fixes.css').read_text()
 script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['save','treasure'])
+modules=folder.parent/'lab91'
+css+='\n'+(modules/'field.css').read_text()
+script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['pack','map'])
 assert '</script' not in avatar
 html,count=re.subn(r'/\* avatar89 \*/.*?/\* end avatar89 \*/',lambda _: '/* avatar89 */\n'+avatar+'/* end avatar89 */',html,flags=re.S)
 assert count==1

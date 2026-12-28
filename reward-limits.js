@@ -29,7 +29,7 @@ function sanitize(raw) {
   if (!Number.isSafeInteger(raw?.day) || raw.day < 0) return undefined;
   const next = {};
   for (const [key, until] of Object.entries(raw.next || {})) {
-    if (/^(mob[0-4]|pvp)$/.test(key) && Number.isSafeInteger(until) && until > 0) next[key] = until;
+    if (/^(mob[0-4]|mane|pvp)$/.test(key) && Number.isSafeInteger(until) && until > 0) next[key] = until;
   }
   // Do not expire on read: old backups must still validate on a later day.
   return { day: raw.day, mined: words(raw.mined), placed: words(raw.placed), next };

@@ -84,6 +84,7 @@ function strike(player, enemy, type = 'adv_mob_attack') {
     strike(a, goblin.id);
     assert.equal(goblin.hp, 0);
     assert.equal(shared.coins, 37);
+    assert.equal(shared.inv[6],1);
     assert.equal(shared.xp, 9);
     assert.equal(shared.stats.defeated, 1);
     assert.equal(a.profile.mobKills, repeat ? 0 : 1);
@@ -189,6 +190,18 @@ for (const low of [false,true]) {
   assert.equal(p.coins,low?25:1000000);
   assert.equal(p.xp,low?0:1000000);
 }
+{
+ const p=economy.freshProgress();
+ p.inv[6]=9999;
+ assert.equal(economy.trophy(p,2),1);
+ assert.equal(economy.settleBattle({progress:p},12,9).crystals,0);
+ assert.equal(p.inv[6],10000);
+ p.inv[6]=0;
+ assert.equal(economy.settleBattle({progress:p},20,20,false).crystals,0);
+ assert.equal(p.inv[6],0);
+ assert.ok(limits.claimFight(p,'mane',day,day));
+ assert.ok(!limits.claimFight(economy.sanitizeProgress(p),'mane',day+500,day));
+}
 console.log('PASS truthful battle results at balance caps and without energy');
 
 // A separate wallet, eligibility, receipt and energy budget for each hunter.
@@ -204,6 +217,7 @@ for(const exhausted of [false,true]){
   strike(a,g.id);strike(b,g.id);
   const ar=receipt.onEntry(a.battleTag,true),br=receipt.onEntry(b.battleTag,true);
   assert.notEqual(ar.battleId,br.battleId);
+  assert.deepEqual([ar.hunt.crystals,br.hunt.crystals,pa.inv[6],pb.inv[6]],[1,1,1,1]);
   assert.equal(ar.hunt.role,'assist');
   assert.equal(br.hunt.role,'finish');
   assert.equal(ar.hunt.cost,exhausted?0:5);
