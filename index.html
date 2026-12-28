@@ -1042,6 +1042,22 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
 #camera67 input[type=range]{width:100%;height:34px}
 #camera67 .primary{width:100%}
 
+#book61 nav button[data-tab61=trails]{grid-column:auto}
+#book61 nav button[data-tab61=farm],#book61 nav button[data-tab61=village],#book61 nav button[data-tab61=pets],#book61 nav button[data-tab61=aurora]{color:#ffdc91}
+#book61 nav button[aria-pressed=true]{color:#0a2335}
+#book61 .season73{padding:10px 12px;color:#ffe69d;background:linear-gradient(110deg,#3a546d,#26355a);border-radius:11px}
+#book61 .stock73,.row73{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:9px 0}
+#book61 .stock73 span{background:#0b253c;border-radius:9px;padding:7px}
+#book61 .card73{background:linear-gradient(115deg,#113c49,#0d293e);border-color:#52baae69}
+#book61 .card73 strong{display:block;color:#ffdfa1;font-size:17px}
+#book61 [data-verb73]{display:block;width:100%;margin:9px 0 0;min-height:44px;background:#67e7c8;color:#082439}
+#book61 [data-verb73]:disabled{color:#b4cadb;background:#29455a}
+#book61 .row73 button{flex:1;min-width:76px}
+#book61 .card73 input{display:block;width:100%;padding:10px;border:1px solid #61bead;background:#091d30;color:white;border-radius:8px;font-size:16px}
+#book61 .card73 label{display:block;margin:10px 0}
+#book61 nav{row-gap:2px}
+@media(max-width:360px){#book61 nav button{font-size:12px}#book61 .stock73{font-size:13px}}
+
 /* end lab55 style */
 </style>
 </head>
@@ -1269,7 +1285,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 67</div>
+ <div class="lab55">LAB 73</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -1474,7 +1490,7 @@ switch55(locationLang||pref('blokoria_language55','pl'));
 
 // Keep the active region in the original save fields. Two inactive voxel arrays
  // fit in the Android export envelope with room for player data and the ledger.
- const fresh61=()=>({area:0,maps:[null,null,null],stage:0,door:false,decor:[],rest:0,extra:fresh67()});
+ const fresh61=()=>({area:0,maps:[null,null,null],stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
  let journal61=fresh61();
  const area61=()=>online.active||online.wasOnline?0:journal61.area;
  const level61=()=>1+Math.floor(xp/45);
@@ -1610,7 +1626,7 @@ switch55(locationLang||pref('blokoria_language55','pl'));
  }
 
 const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
- const protected61=(x,y,z)=>area61()===1&&journal61.extra.terrace&&x>=17&&x<=23&&z>=18&&z<=19&&y>=3&&y<=6||plot61(x,z)&&y>=3&&y<=11||area61()&&x===20&&(z===20||area61()===1&&z===25)&&y>=3;
+ const protected61=(x,y,z)=>area61()&&reserved73(x,y,z)||area61()===1&&journal61.extra.terrace&&x>=17&&x<=23&&z>=18&&z<=19&&y>=3&&y<=6||plot61(x,z)&&y>=3&&y<=11||area61()&&x===20&&(z===20||area61()===1&&z===25)&&y>=3;
  const door61=(x,z)=>plot61(x,z)&&journal61.stage===4&&x===20&&z===17;
  const costs61=[{3:3},{4:4},{8:4},{7:2}];
  const furniture61=[{8:2},{4:2},{3:2,8:2},{6:1}];
@@ -1756,6 +1772,7 @@ function floor61(x,z,feet){
  }
  function canWalk61(x,z,feet){
   const cellX=Math.floor(x),cellZ=Math.floor(z);
+  if(area61()===1&&field73(cellX,cellZ))return false;
   if(door61(cellX,cellZ)&&!journal61.door)return false;
   const ground=floor61(x,z,feet);
   return ground>0&&ground<=feet+1.12&&ceiling61(x,z,Math.max(ground,feet))>=Math.max(ground,feet)+1.78
@@ -1772,6 +1789,9 @@ function floor61(x,z,feet){
   if(area61()===1){ctx.fillRect(17*8,11*8,56,56);ctx.fillStyle='#43342c';ctx.fillText('H',158,123)}
   ctx.fillStyle='#ffcb6a';ctx.fillText('♥',180,177);
   if(!enemies[0]?.dead){ctx.fillStyle='#ff665a';ctx.fillText('!',210,201)}
+  if(area61()===1){ctx.fillStyle='#76faca';ctx.fillText('V',179,202)}
+  else if(!life73().fallen){ctx.fillStyle='#ff777a';ctx.fillText('⚔',110,202)}
+  else if(!life73().crown){ctx.fillStyle='#ffd755';ctx.fillText('★',157,45)}
   ctx.fillStyle='#aeebff';ctx.fillText('◆',(area61()===1?8:20)*8-3,135)
  }
 
@@ -1791,14 +1811,15 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
  function homePanel61(tab=area61()===2?'atlas':'house'){
   if(!localOnly())return;
   const j=journal61,n=j.stage,l=level61();
-  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras')};
+  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73()};
   const go=(id,label,off=false)=>`<button class="primary" id="${id}" ${off?'disabled':''}>${label}</button>`;
   const detail=(a,b)=>`<div class="detail61"><strong>${a}</strong><p>${b}</p></div>`;
   const travel=(i,label)=>go('visit61-'+i,label,i===2&&l<2);
   const title=choose('Poziom','Level','Niveau');
   const progress=`<div class="xp61"><b>★ ${title} ${l}</b><progress value="${xp%45}" max="45"></progress><span>${xp%45} / 45 XP</span></div>`;
   let body='';
-  if(tab==='trails')body=trailPage67();
+  if(Object.prototype.hasOwnProperty.call(tabs73(),tab))body=page73(tab);
+  else if(tab==='trails')body=trailPage67();
   else if(tab==='yard')body=yardPage67();
   else if(tab==='atlas'){
    const trails=[
@@ -1833,7 +1854,7 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    <h2>${guideName61()}</h2>${progress}
    <nav>${Object.entries(tabs).map(([k,label])=>`<button data-tab61="${k}" aria-pressed="${k===tab}">${label}</button>`).join('')}</nav>
    ${body}<button class="secondary" id="return61">${choose('Wróć do gry','Return to game','Terug naar het spel')}</button></section>`);
-  bindBook67();
+  bind73();bindBook67();
   for(const a of panel.querySelectorAll('[data-tab61]'))a.onclick=()=>homePanel61(a.dataset.tab61);
   for(let i=0;i<4;i++){
    const route=$('#visit61-'+i),object=$('#decor61-'+i);
@@ -1972,6 +1993,7 @@ function drawDeck67(v,ray){
 function seed67(){
  const winter=area61()===2;
  enemies=[{kind:winter?'ice67':'boar67',x:26.5,z:24.5,homeX:26.5,homeZ:24.5,hp:winter?4:3,dead:false,phase:0,cooldown:0}];
+ if(winter)enemies.push(dragon73());
  critters=[{kind:winter?'penguin67':'fawn67',x:23.1,z:21.95,phase:0}]
 }
 function wildName67(kind){
@@ -1982,9 +2004,10 @@ function wildName67(kind){
 }
 function greet67(){
  if(!area61())return;
- const flag=area61(),name=wildName67(critters[0].kind);
+ const flag=area61(),name=petName73(flag-1);
+ if(journal61.extra.seen&flag)return homePanel61('pets');
  if(!(journal61.extra.seen&flag)&&!change67(a=>{a.seen|=flag}))return;
- toast('♥ '+name+' · '+choose('Przyjaciel','Friend','Vriend')+' ✓')
+ toast('♥ '+name+' · H → '+tabs73().pets+' ✓')
 }
 // Each creature has a local forward axis. Turn the head and body toward the player.
 function drawAnimal67(v,ray,a,visible,foe){
@@ -2046,7 +2069,7 @@ function controls67(){
  <label><input id="invert67" type="checkbox" ${prefs67.invert?'checked':''}> ${choose('Odwróć ruch w pionie','Invert vertical look','Verticaal kijken omkeren')}</label>
  <label><input id="steady67" type="checkbox" ${prefs67.steady?'checked':''}> ${choose('Ignoruj drobne ruchy joysticka','Ignore small joystick movements','Kleine joystickbewegingen negeren')}</label>
  <p>${choose('Telefon · Lewy joystick służy do chodzenia. Przeciągnij po prawej stronie, żeby się rozejrzeć.','Phone · Walk with the left stick. Drag on the right to look around.','Telefoon · Loop met de linker joystick. Veeg rechts om rond te kijken.')}</p>
- <p>${choose('Komputer · WASD lub ↑ ↓ chodzenie, ← → obrót, PgUp / PgDn widok w pionie, kółko myszy zmienia materiał. F akcja, E budowanie, H dom, J misje solo.', 'Computer · WASD or ↑ ↓ to walk, ← → to turn, PgUp / PgDn to look up or down. Scroll to change material. F action, E build, H home, J solo missions.', 'Computer · WASD of ↑ ↓ om te lopen, ← → om te draaien, PgUp / PgDn om omhoog of omlaag te kijken. Scroll om materiaal te wisselen. F actie, E bouwen, H huis, J solomissies.')}</p>
+ <p>${choose('Komputer · WASD lub ↑ ↓ chodzenie, ← → obrót, PgUp / PgDn widok w pionie, kółko myszy zmienia materiał. F akcja, E budowanie, H dom i krainy, J misje solo, V wioska.', 'Computer · WASD or ↑ ↓ to walk, ← → to turn, PgUp / PgDn to look up or down. Scroll to change material. F action, E build, H home and realms, J solo missions, V village.', 'Computer · WASD of ↑ ↓ om te lopen, ← → om te draaien, PgUp / PgDn om omhoog of omlaag te kijken. Scroll om materiaal te wisselen. F actie, E bouwen, H huis en werelden, J solomissies, V dorp.')}</p>
  <button class="primary" id="apply67">${choose('Zapisz','Save','Opslaan')}</button>
  <button class="secondary" id="reset67">${choose('Domyślne','Defaults','Standaard')}</button></section>`);
  const slider=$('#speed67'),invert=$('#invert67'),steady=$('#steady67');
@@ -2070,6 +2093,411 @@ window.addEventListener('wheel',e=>{
  const now=performance.now();if(now-wheelAt67<100)return;
  wheelAt67=now;selected=hotKeys[(hotKeys.indexOf(selected)+Math.sign(e.deltaY)+hotKeys.length)%hotKeys.length];updateUI()
 },{passive:false})
+
+function fresh73(){
+ return {beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
+  pets:[0,0],names:['',''],follow:0,fallen:false,crown:false}
+}
+function valid73(a,t){
+ const count=(v,n=1e6)=>Number.isInteger(v)&&v>=0&&v<=n;
+ const clock=(v,d)=>v===null||Number.isFinite(v)&&v>=0&&v<=t+d+.01;
+ const pair=(arr,f)=>Array.isArray(arr)&&arr.length===2&&arr.every(f);
+ return !!a&&[a.market,a.lodge,a.fallen,a.crown].every(x=>typeof x==='boolean')&&(!a.lodge||a.market)&&(!a.crown||a.fallen)&&
+  [a.grain,a.roots,a.eggs].every(n=>count(n))&&count(a.birds,4)&&clock(a.lay,45)&&clock(a.hatch,60)&&
+  (!a.lay||a.birds>0)&&(!a.hatch||a.birds>0&&a.birds<4)&&
+  Array.isArray(a.beds)&&a.beds.length===3&&a.beds.every(b=>b===null||b&&[0,1].includes(b.kind)&&Number.isFinite(b.ready)&&clock(b.ready,60))&&
+  pair(a.pets,n=>count(n,2))&&pair(a.names,s=>typeof s==='string'&&s.length<=16&&/^[\p{L}\p{M} \-]*$/u.test(s))&&
+  count(a.follow,2)&&(!a.follow||a.pets[a.follow-1]===2)
+}
+const life73=()=>journal61.life;
+const valley73=()=>area61()===1;
+const zones73={beds:[17,19,21,21],birds:[17,19,23,24],market:[24,25,22,23],lodge:[21,23,24,25]};
+function insideZone73(k,x,z){
+ const [x0,x1,z0,z1]=zones73[k];
+ return x>=x0&&x<=x1&&z>=z0&&z<=z1
+}
+function reserved73(x,y,z){
+ if(area61()===2)return life73().fallen&&!life73().crown&&x===20&&z===4&&y>=3&&y<=6;
+ if(!valley73()||y<3||y>8)return false;
+ const a=life73();
+ return (z===21&&x>=17&&x<=19&&!!a.beds[x-17])||a.birds&&insideZone73('birds',x,z)||a.market&&insideZone73('market',x,z)||a.lodge&&insideZone73('lodge',x,z)
+}
+function space73(k,i){
+ const [lo,hi,z0,z1]=zones73[k];
+ for(let x=lo;x<=hi;x++)for(let z=z0;z<=z1;z++){
+  if(k==='beds'&&x!==17+i)continue;
+  if(![1,2].includes(at(x,3,z)))return false;
+  for(let y=4;y<=8;y++)if(at(x,y,z))return false;
+  if(k!=='beds'&&Math.floor(player.x)===x&&Math.floor(player.z)===z)return false
+ }
+ return true
+}
+function field73(x,z){
+ const a=life73();
+ return a.market&&insideZone73('market',x,z)||a.lodge&&insideZone73('lodge',x,z)
+}
+// The payload is small. Copy only the village and the fields an action can change.
+function change73(edit,page){
+ if(!localOnly()||soloBlocked)return false;
+ const old=life73(),next=JSON.parse(JSON.stringify(old)),bag={...inv},balance=coins,points=xp;
+ if(!edit(next))return false;
+ journal61.life=next;
+ if(!persist()){
+  journal61.life=old;inv=bag;coins=balance;xp=points;
+  toast(choose('Nie zapisano. Cofnięto zmianę.','Save failed. Change undone.','Opslaan mislukt. Wijziging teruggedraaid.'));return false
+ }
+ effects.play('gain');updateUI();
+ if(page)homePanel61(page);
+ return true
+}
+function matured73(at){return at!==null&&gameTime>=at}
+function act73(action,i){
+ if(!valley73()&&action!=='rename'&&action!=='follow'&&action!=='feed'&&action!=='vault')return;
+ const view=['rename','follow','feed'].includes(action)?'pets':action==='vault'?null:['market','lodge','sell','buy','supply'].includes(action)?'village':'farm';
+ const success=change73(a=>{
+  const pay=cost=>{
+   if(!canPay61(cost))return false;
+   for(const [k,n] of Object.entries(cost))inv[k]-=n;
+   return true
+  };
+  if(action==='plant'||action==='root'){
+   if(![0,1,2].includes(i)||a.beds[i]||!space73('beds',i)||!pay({2:1}))return false;
+   a.beds[i]={kind:+(action==='root'),ready:gameTime+(action==='root'?60:40)}
+  }else if(action==='harvest'){
+   const b=a.beds[i];if(!b||!matured73(b.ready))return false;
+   a[b.kind?'roots':'grain']+=3;a.beds[i]=null;inv[2]=(inv[2]||0)+1;xp+=4
+  }else if(action==='coop'){
+   if(a.birds||!space73('birds')||!pay({4:2}))return false;
+   a.birds=1
+  }else if(action==='lay'){
+   if(!a.birds||a.lay!==null||!a.grain)return false;
+   a.grain--;a.lay=gameTime+45
+  }else if(action==='collect'){
+   if(!matured73(a.lay))return false;
+   a.lay=null;a.eggs+=a.birds;xp+=3
+  }else if(action==='hatch'){
+   if(a.hatch!==null||!a.eggs||!a.birds||a.birds>=4)return false;
+   a.eggs--;a.hatch=gameTime+60
+  }else if(action==='chick'){
+   if(!matured73(a.hatch)||a.birds>=4)return false;
+   a.birds++;a.hatch=null;xp+=8
+  }else if(action==='market'){
+   if(a.market||!space73(action)||!pay({4:2,3:1}))return false;
+   a.market=true;xp+=8
+  }else if(action==='lodge'){
+   if(a.lodge||!a.market||!space73(action)||!pay({8:4,3:2}))return false;
+   a.lodge=true;xp+=12
+  }else if(action==='sell'){
+   const item=['grain','roots','eggs'][i];
+   if(!a.market||!item||!a[item])return false;
+   a[item]--;coins+=[2,3,6][i]
+  }else if(action==='buy'||action==='supply'){
+   const supply=action==='supply',cost=supply?6:9;
+   if(!a.market||coins<cost||!supply&&!a.lodge)return false;
+   coins-=cost;
+   if(supply)inv[4]=(inv[4]||0)+2;else inv[6]=(inv[6]||0)+1
+  }else if(action==='vault'){
+   if(area61()!==2||!a.fallen||a.crown||Math.hypot(player.x-20.5,player.z-4.5)>4.4||player.y>8)return false;
+   a.crown=true;coins+=45;xp+=60;inv[6]=(inv[6]||0)+3
+  }else{
+   if(![0,1].includes(i)||!(journal61.extra.seen&(1<<i)))return false;
+   if(action==='feed'){
+    if(a.pets[i]===2||area61()!==i+1)return false;
+    const food=i?'grain':'roots';if(!a[food])return false;
+    a[food]--;a.pets[i]++;if(a.pets[i]===2){a.follow=i+1;xp+=10}
+   }else if(action==='rename'&&a.pets[i]===2){
+    const value=$('#name73-'+i)?.value.trim().normalize('NFC');
+    if(!value||value.length>16||!/^\p{L}[\p{L}\p{M} \-]*$/u.test(value)){
+     toast(choose('Wpisz imię literami.','Use letters for names.','Gebruik letters voor namen.'));return false
+    }
+    a.names[i]=value
+   }else if(action==='follow'&&a.pets[i]===2&&area61()===i+1){
+    a.follow=a.follow===i+1?0:i+1
+   }else return false
+  }
+  return true
+ },view);
+ if(success&&action==='follow'&&!life73().follow&&critters[0])Object.assign(critters[0],{x:23.1,z:21.95});
+ if(success&&action==='vault')toast('👑 '+choose('Korona zorzy','Aurora Crown','Poollichtkroon')+' · +45 🪙 · +60 XP · +3 💎')
+}
+
+const tabs73=()=>({farm:choose('Ogród','Garden','Tuin'),pets:choose('Zwierzęta','Animals','Dieren'),village:choose('Wioska','Village','Dorp'),aurora:choose('Zorza','Aurora','Poollicht')});
+const produce73=()=>[choose('Zboże','Grain','Graan'),choose('Marchew','Carrots','Wortels'),choose('Jajka','Eggs','Eieren')];
+const icon73=['🌾','🥕','🥚'];
+const petName73=i=>life73().names[i]||wildName67(i?'penguin67':'fawn67');
+const bossName73=()=>choose('Smok zorzy','Aurora dragon','Poollichtdraak');
+const card73=(title,body)=>`<article class="card73"><strong>${title}</strong>${body}</article>`;
+const button73=(id,title,disabled=false)=>`<button data-verb73="${id}" id="do73-${id}" ${disabled?'disabled':''}>${title}</button>`;
+const timer73=at=>`<p>⏳ ${Math.ceil(at-gameTime)} s · ${choose('Wróć do gry, aby czas płynął.','Resume play to advance time.','Speel verder om de tijd te laten lopen.')}</p>`;
+function inventory73(){
+ const a=life73();
+ return `<div class="stock73">${['grain','roots','eggs'].map((k,i)=>`<span title="${produce73()[i]}">${icon73[i]} ${a[k]}</span>`).join('')}<span>🪙 ${coins}</span></div>`
+}
+function weatherLabel73(w=sky73()){
+ const h=Math.floor(w.hour);
+ return `${w.snow?'❄️':w.rain?'🌧️':w.alt<0?'🌙':'☀️'} ${String(h).padStart(2,'0')}:${String(Math.floor(60*(w.hour-h))).padStart(2,'0')} · ${w.snow?choose('Śnieg','Snow','Sneeuw'):w.rain?choose('Deszcz','Rain','Regen'):w.alt<0?choose('Noc','Night','Nacht'):w.sunset?choose('Zachód słońca','Sunset','Zonsondergang'):choose('Pogodnie','Clear','Helder')}`
+}
+function page73(tab){
+ const a=life73(),v=valley73(),b=button73,c=card73,t=choose;
+ const go=i=>b('visit-'+i,'➜ '+region61(i),i===2&&level61()<2);
+ const blocked='<p>'+t('Zwolnij miejsce i wyrównaj ziemię. Własne bloki zostaną zachowane.','Step away, clear the site and level it with soil. Your blocks are preserved.','Ga opzij en maak de grond vrij en vlak. Je blokken blijven behouden.')+'</p>';
+ const head=`<div class="season73">${weatherLabel73()}${a.crown?' · 👑':''}</div>`+inventory73();
+ if(tab==='aurora'){
+  const beast=area61()===2&&enemies.find(e=>e.kind==='dragon73');
+  return head+c('🐉 '+bossName73()+(beast&&!a.fallen?' · '+beast.hp+' ♥':''),
+   `<p>${a.crown?t('Skarbiec otwarty. Korona zorzy ozdabia Twój dom.','Vault opened. The Aurora Crown adorns your house.','De schatkamer is open. De Poollichtkroon siert je huis.'):a.fallen?t('Wejdź do jaskini pod belką z latarniami. Idź prosto do tylnej ściany. Wyceluj w złotą skrzynię i użyj F lub UŻYJ.','Enter the cave under the lantern arch. Walk straight to the back wall. Aim at the gold chest and press F or tap USE.','Ga onder de lantaarns de grot in. Loop rechtdoor tot de achterwand. Richt op de gouden kist en druk op F of tik op GEBRUIK.'):t('Poziom 2 · Na Grzbiecie odwróć się w obozie i idź w prawo na południowy zachód. Atakuj z bliska. Gdy pojawi się czerwony krąg, wycofaj się przed uderzeniem.','Level 2 · On the ridge, turn around at camp and head right towards the southwest. Attack up close. Step out of the red circle before the strike.','Niveau 2 · Draai je bij het kamp op de Saffierrug om en ga rechts naar het zuidwesten. Val van dichtbij aan. Stap voor de klap uit de rode cirkel.')}</p>
+   <div class="prize67">${a.crown?'✓ ':''}👑 · 45 🪙 · 60 XP · 3 💎</div>`+(area61()!==2&&!a.crown?go(2):''))
+ }
+ if(tab==='pets'){
+  return head+`<p>${t('Znajdź zwierzę na wschód od obozu. Przywitaj je przyciskiem UŻYJ lub F. Nakarm dwa razy w jego krainie, aby Ci towarzyszyło.','Find the animal east of camp. Greet it with USE or F. Feed it twice in its realm to gain a companion.','Zoek het dier ten oosten van het kamp. Begroet het met GEBRUIK of F. Voer het twee keer in zijn eigen wereld om een maatje te krijgen.')}</p>`+
+  a.pets.map((n,i)=>{
+   const here=area61()===i+1,friend=!!(journal61.extra.seen&(1<<i));
+   let body=`<p>${region61(i+1)} · ${i?t('Poziom 2','Level 2','Niveau 2')+' · ':''}♥ ${n}/2</p>`;
+   if(!here)body+=go(i+1);
+   if(n<2&&here)body+=friend?b('feed-'+i,t('Nakarm','Feed','Voer')+' · '+icon73[1-i]+' 1',!(i?a.grain:a.roots)):'<p>'+t('Najpierw się przywitaj.','Say hello first.','Begroet het dier eerst.')+'</p>';
+   if(n===2)body+=`<label>${t('Imię','Name','Naam')}<input type="text" autocomplete="off" id="name73-${i}" maxlength="16" value="${safeHTML(a.names[i])}"></label>`+b('rename-'+i,t('Zapisz imię','Save name','Naam opslaan'))+(here?b('follow-'+i,a.follow===i+1?t('Zostań w obozie','Stay in camp','Blijf in het kamp'):t('Chodź ze mną','Follow me','Volg mij')):'');
+   return c((i?'🐧 ':'🦌 ')+safeHTML(petName73(i)),body)
+  }).join('')+b('tab-farm','🌾 '+tabs73().farm)
+ }
+ if(!v)return head+c('🌲 '+region61(1),`<p>${t('Ogród i wioska są w dolinie za obozem.','Your garden and village are behind the camp in the valley.','Je tuin en dorp liggen achter het kamp in de vallei.')}</p>`+go(1));
+ if(tab==='farm'){
+  const beds=a.beds.map((bed,i)=>{
+   const ready=bed&&matured73(bed.ready);
+   const actions=bed?(ready?b('harvest-'+i,t('Zbierz','Harvest','Oogst')+' ×3'):timer73(bed.ready)):
+    space73('beds',i)?`<div class="row73">${b('plant-'+i,'🌾 40 s',!inv[2])}${b('root-'+i,'🥕 60 s',!inv[2])}</div>`:blocked;
+   return c(t('Grządka','Bed','Bed')+' '+(i+1)+(bed?' · '+icon73[bed.kind]+' '+produce73()[bed.kind]:''),actions)
+  }).join('');
+  let coop='';
+  if(!a.birds)coop=space73('birds')?`<p>${cost61({4:2})}</p>`+b('coop',t('Postaw kurnik','Build coop','Bouw kippenhok'),!canPay61({4:2})):blocked;
+  else{
+   coop+=a.lay===null?b('lay',t('Nakarm kury','Feed hens','Voer kippen')+' · 1 🌾',!a.grain):matured73(a.lay)?b('collect',t('Zbierz jajka','Collect eggs','Raap eieren')+' ×'+a.birds):timer73(a.lay);
+   if(a.birds<4)coop+=a.hatch===null?b('hatch',t('Wysiaduj','Incubate','Broed uit')+' · 1 🥚',!a.eggs):matured73(a.hatch)?b('chick',t('Przyjmij pisklę','Welcome chick','Verwelkom kuiken')):timer73(a.hatch)
+  }
+  return head+`<p>${t('Wybierz roślinę. Ziemia wraca po zbiorach. Czas płynie podczas gry solo.','Pick a crop. Harvesting returns the soil. Time advances during solo play.','Kies een gewas. Na de oogst krijg je de grond terug. De tijd loopt tijdens het solospel.')}</p><p>${cost61({2:1})}</p>`+beds+c('🐔 '+t('Kurnik','Henhouse','Kippenhok')+' · '+a.birds+'/4',coop)
+ }
+ const stand=a.market?produce73().map((p,i)=>b('sell-'+i,`${icon73[i]} ${p} → ${[2,3,6][i]} 🪙`,![a.grain,a.roots,a.eggs][i])).join('')+b('supply','6 🪙 → 2 🪵',coins<6):space73('market')?`<p>${cost61({4:2,3:1})}</p>`+b('market',t('Postaw stragan','Build stall','Bouw kraam'),!canPay61({4:2,3:1})):blocked;
+ const inn=a.lodge?b('buy','9 🪙 → 1 💎',coins<9):!a.market?`<p>${t('Najpierw postaw stragan.','Build the stall first.','Bouw eerst de kraam.')}</p>`:space73('lodge')?`<p>${cost61({8:4,3:2})}</p>`+b('lodge',t('Zbuduj chatę','Build cottage','Bouw huisje'),!canPay61({8:4,3:2})):blocked;
+ return head+`<p>${t('Rozbuduj osadę za obozem. Sprzedawaj plony i kupuj materiały za monety z gry.','Expand behind camp. Sell your harvest and buy materials with game coins.','Breid je dorp achter het kamp uit. Verkoop je oogst en koop materialen met spelmunten.')}</p>`+c('🧺 Mira · '+t('Targ','Market','Markt'),stand)+c('⚒ Teo · '+t('Chata jubilera','Jeweller’s cottage','Huis van de juwelier'),inn)
+}
+function bind73(){
+ const host=$('#book61');
+ for(const el of host.querySelectorAll('[data-verb73]'))el.onclick=()=>{
+  const [action,i]=el.dataset.verb73.split('-');
+  if(action==='visit')return travel61(+i);
+  if(action==='tab')return homePanel61(i);
+  const old=panel.scrollTop;
+  act73(action,+i);
+  if(host!==$('#book61'))panel.scrollTop=old
+ }
+}
+
+const oak73=[.44,.22,.11],honey73=[.91,.54,.24],gold73=[1,.79,.18],leaf73=[.23,.7,.21],white73=[1,.95,.8],mint73=[.05,.63,.55],rose73=[.93,.19,.16],navy73=[.1,.14,.24];
+function village73(v,ray,visible){
+ const a=life73(),b=(...p)=>drawCube(v,...p),oak=oak73,gold=gold73,honey=honey73,pale=white73;
+ const hit=(start,id,label)=>inspectMesh(ray,v,start,'life73',{id,label});
+ if(a.crown&&journal61.stage===4&&visible(20.5,7,18,1)){
+  b(20.5,7.19,18.05,1.42,.22,.16,gold);
+  for(const s of [-1,0,1]){b(20.5+s*.58,7.38,18.05,.25,s ? .31:.58,.16,gold);b(20.5+s*.58,s?7.68:7.94,18.06,.22,.17,.19,mint73)}
+ }
+ for(let i=0;i<3;i++){
+  const crop=a.beds[i],x=17.5+i;
+  if(!crop||!visible(x,4.4,21.5,1.1))continue;
+  const start=v.length,root=crop.kind,ready=matured73(crop.ready),size=clamp(1-(crop.ready-gameTime)/(root?60:40),.08,1);
+  b(x,4.02,21.5,.98,.12,.98,oak);
+  for(const s of [-1,1])for(const d of [-1,1]){
+   const u=x+s*.22,z=21.5+d*.22,h=size*(root ? .43:.76);
+   b(u,4.14,z,.07,h,.08,ready&&!root?honey:leaf73);
+   b(u+.05*s,4.13+h*.55,z,.19,.07,.07,leaf73);
+   b(u,root?4.12:4.14+h,z,.18*size,.19*size,.18*size,ready?root?[1,.38,.04]:gold:leaf73)
+  }
+  hit(start,'farm',produce73()[root]+(ready?' ✓':''))
+ }
+ if(a.birds&&visible(18.5,4.7,24,2.4)){
+  const start=v.length;
+  for(const x of [17.12,19.88])for(const z of [23.12,24.88])b(x,4,z,.15,.79,.15,oak);
+  for(const z of [23.12,24.88])b(18.5,4.42,z,2.8,.12,.09,honey);
+  for(const x of [17.12,19.88])b(x,4.42,24,.09,.12,1.75,honey);
+  b(17.69,4.04,24.32,1,.95,.9,honey);b(17.69,4.04,23.84,.5,.68,.1,oak);
+  for(let j=0;j<3;j++)b(17.69,4.98+.15*j,24.32,1.27-j*.33,.16,1.12,rose73);
+  for(let j=0;j<a.birds;j++){
+   const x=18.65+j%2*.68+.13*Math.sin(gameTime+j),z=23.65+Math.floor(j/2)*.73;
+   const h=.035*Math.cos(gameTime*4+j);
+   for(const s of [-1,1])b(x+s*.09,4,z,.06,.26,.06,gold);
+   b(x,4.16+h,z,.39,.29,.4,j?pale:[1,1,1]);b(x,4.36+h,z-.19,.28,.29,.24,pale);
+   b(x,4.61+h,z-.19,.07,.14,.2,rose73);b(x,4.43+h,z-.34,.13,.09,.12,gold);
+   for(const s of [-1,1])b(x+s*.08,4.53+h,z-.315,.045,.045,.035,navy73)
+  }
+  hit(start,'farm',choose('Kurnik','Henhouse','Kippenhok'))
+ }
+ function trader(x,z,color){
+  const step=Math.sin(gameTime*2+x)*.1;
+  for(const s of [-1,1]){
+   b(x+s*.145,4,z,.22,.53,.27,navy73);
+   b(x+s*.36,4.68+s*step,z-.05,.17,.46,.24,color);
+   b(x+s*.36,4.51+s*step,z-.05,.17,.18,.22,honey)
+  }
+  b(x,4.5,z,.56,.67,.41,color);b(x,4.68,z,.58,.09,.43,oak);
+  b(x,5.17,z,.49,.5,.47,[.93,.65,.42]);b(x,5.61,z,.64,.1,.59,oak);b(x,5.69,z,.48,.16,.47,color);
+  for(const s of [-1,1])b(x+s*.119,5.39,z-.24,.069,.085,.04,navy73)
+ }
+ if(a.market&&visible(25,5.1,23,2.2)){
+  const start=v.length;
+  for(const s of [-1,1])b(25+s*.85,4,23.33,.16,2.17,.16,oak);
+  for(let i=0;i<7;i++){
+   const x=24.1+i*.30,col=i%2?pale:rose73;
+   b(x,6.11,23,.301,.13,1.86,col);b(x,5.85,22.09,.301,.31,.16,col)
+  }
+  b(25,4,22.4,1.98,.71,.55,honey);b(25,4.71,22.4,2,.09,.65,oak);
+  for(let i=0;i<6;i++)b(24.23+.307*i,4.8,22.4,.22,.19,.23,[rose73,gold,leaf73][i%3]);
+  trader(25+.25*Math.sin(gameTime*.8),23.31,mint73);hit(start,'village','Mira')
+ }
+ if(a.lodge&&visible(22.5,5.4,25,2.7)){
+  const start=v.length;
+  b(22.5,4,25.25,2.88,2.15,1.46,pale);
+  for(const s of [-1,1]){
+   b(22.5+s*1.35,4,24.49,.18,2.23,.21,oak);b(22.5+s*.85,5,24.49,.55,.64,.08,gold);
+   b(22.5+s*.85,5,24.43,.07,.64,.07,oak)
+  }
+  b(22.5,4,24.47,.84,1.78,.13,oak);
+  for(let i=0;i<4;i++)b(22.5,6.15+i*.23,25.14,3.21-.64*i,.25,1.93,mint73);
+  b(23.41,6.21,25.55,.38,1.03,.43,oak);
+  trader(22.5+.62*Math.sin(gameTime*.52),24.11,[.31,.38,.91]);hit(start,'village','Teo')
+ }
+}
+function inspect73(model){
+ const {id,label}=model.obj;
+ return model.t<=4.2?{mode:'use61',life:id,label:'✦ '+label}:{mode:'info',label,detail:choose('Podejdź bliżej.','Move closer.','Kom dichterbij.')}
+}
+function companion73(a,dt){
+ if(life73().follow!==area61())return;
+ // Follow on open ground only. Return to camp on entering a tunnel.
+ if(player.y<surface(player.x,player.z)+.9){a.x=23.1;a.z=21.95;return}
+ const x=player.x-a.x,z=player.z-a.z,d=Math.hypot(x,z);
+ if(d<1.6)return;
+ const step=Math.min(d-1.6,4.4*dt);
+ const nx=a.x+x/d*step,nz=a.z+z/d*step;
+ if(Math.abs(surface(nx,nz)-surface(a.x,a.z))<=1){a.x=nx;a.z=nz}
+ else if(d>5){
+  const px=player.x-1.6*Math.sin(player.yaw),pz=player.z+1.6*Math.cos(player.yaw);
+  if(Math.abs(surface(px,pz)-surface(player.x,player.z))<=1){a.x=px;a.z=pz}
+ }
+}
+
+// One cycle takes eight minutes of active play. Every region shares the same clock.
+function sky73(){
+ const hour=(gameTime/20+9)%24,angle=(hour-6)*Math.PI/12,alt=Math.sin(angle);
+ const wet=(gameTime+60)%160>=120,snow=wet&&area61()===2,rain=wet&&!snow;
+ const day=clamp(.45+alt*1.6,0,1),dusk=Math.max(0,1-Math.abs(alt)/.38);
+ const sunset=hour>=16&&hour<19;
+ const mix=(x,y,n)=>x.map((v,i)=>v+(y[i]-v)*n);
+ const fog=mix(mix([.065,.104,.23],area61()===2?[.39,.51,.77]:[.42,.74,.92],day),[.99,.45,.24],dusk*.94);
+ const sky=wet?mix(fog,snow?[.69,.75,.88]:[.34,.46,.61],.36+.32*day):fog;
+ const light=mix([.48,.57,.83],[1,1,1],day).map((v,i)=>v*(wet ? .84:1)*(1-dusk*[0,.17,.29][i]));
+ return {hour,angle,alt,snow,rain,sunset,sky,light}
+}
+let skyBuffer73;
+function drawSky73(w){
+ const y=player.yaw,p=player.pitch,sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p);
+ const h=Math.tan(sceneFov/2),r=h*innerWidth/Math.max(1,innerHeight);
+ const vs=[];
+ for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+  vs.push(x,z,0,sy*cp+x*r*cy-z*h*sy*sp,sp+z*h*cp,-cy*cp+x*r*sy+z*h*cy*sp)
+ }
+ skyBuffer73??=gl.createBuffer();
+ attach(skyBuffer73);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vs),gl.DYNAMIC_DRAW);
+ gl.uniform3f(uSky73,Math.cos(w.angle),w.alt,w.rain||w.snow ? .63:1);
+ gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.DEPTH_TEST);
+ gl.uniform3f(uSky73,0,0,0)
+}
+const drops73=Array.from({length:110},(_,i)=>[i*1.324717%1,i*.638713%1,i*.211324%1]);
+function showers73(v,visible,w){
+ if(!w.rain&&!w.snow)return;
+ const t=gameTime,s=w.snow,n=saver55?38:110;
+ const c=s?[.97,1,1]:[.52,.72,.92],size=s ? .063:.019,height=s ? .063:.35;
+ const dx=Math.cos(player.yaw)*size,dz=Math.sin(player.yaw)*size;
+ const bx=Math.floor(player.x/12)*12,bz=Math.floor(player.z/12)*12;
+ for(let i=0;i<n;i++){
+  const [u,q,h]=drops73[i];
+  const x=bx+12*u+Math.round((player.x-bx)/12-u)*12+(s ? .23*Math.sin(t+i):0);
+  const z=bz+12*q+Math.round((player.z-bz)/12-q)*12;
+  const y=Math.floor(player.y)+5-((h+t*(s ? .19:1.55))%1)*7;
+  if(!visible(x,y,z,.48)||y<surface(x,z))continue;
+  const d=s?0:.057;
+  v.push(x,y,z,...c,x+dx,y,z+dz,...c,x+dx+d,y+height,z+dz,...c,
+   x,y,z,...c,x+dx+d,y+height,z+dz,...c,x+d,y+height,z,...c)
+ }
+}
+
+function dragon73(){
+ return {kind:'dragon73',homeX:14.5,homeZ:24.5,x:14.5,z:24.5,hp:life73().fallen?0:12,dead:life73().fallen,phase:0,cooldown:0}
+}
+function strike73(e){
+ if(!localOnly()||e.dead||gameTime-attackTime<.5||inSafeCamp()||!visibleEnemy(e))return;
+ attackTime=gameTime;
+ const previous=e.hp;e.hp=Math.max(0,e.hp-sword);
+ if(e.hp===0){
+  e.dead=true;life73().fallen=true;stats.defeated++;
+  if(!persist()){
+   e.hp=previous;e.dead=false;life73().fallen=false;stats.defeated--;
+   return toast(choose('Błąd zapisu. Spróbuj ponownie.','Save failed. Try again.','Opslaan mislukt. Probeer opnieuw.'))
+  }
+  effects.play('gain');updateUI();
+  toast(choose('Smok pokonany! Skarbiec w głębi jaskini.','Dragon defeated! Vault at the back of the cave.','Draak verslagen! Schatkamer achter in de grot.'))
+ }else toast('🐉 '+bossName73()+' · '+e.hp+'/12 ♥')
+}
+function pulse73(e){
+ if(e.charge){
+  if(e.charge.until<=gameTime){
+   const {x,z}=e.charge;e.charge=null;
+   if(Math.hypot(player.x-x,player.z-z)<1.9&&visibleEnemy(e))damage(1)
+  }
+  return
+ }
+ if(!inSafeCamp()&&gameTime>=shieldUntil&&gameTime>=e.cooldown&&Math.hypot(player.x-e.x,player.z-e.z)<4.4&&visibleEnemy(e)){
+  e.charge={x:player.x,z:player.z,until:gameTime+1.6};
+  e.cooldown=gameTime+(e.hp<=6?3.5:5);
+  toast(choose('🐉 Uskocz poza czerwony krąg!','🐉 Dodge the red circle!','🐉 Ontwijk de rode cirkel!'))
+ }
+}
+function drawDragon73(v,ray,e,visible,draw){
+ const y=surface(e.x,e.z),t=gameTime;
+ if(draw&&e.charge){
+  const {x,z}=e.charge;
+  for(let i=0;i<24;i++){
+   const u=x+1.9*Math.sin(i*Math.PI/12),w=z+1.9*Math.cos(i*Math.PI/12);
+   drawCube(v,u,surface(u,w)+.04,w,.38,.07,.38,[1,.12,.08])
+  }
+ }
+ if(!visible(e.x,y+1.1,e.z,3.2))return;
+ const start=v.length,dx=player.x-e.x,dz=player.z-e.z,side=Math.abs(dx)>Math.abs(dz),dir=Math.sign(side?dx:dz)||1;
+ const flutter=Math.sin(t*3.2),h=y+.26+.1*flutter;
+ const b=(u,k,f,w,l,d,c)=>drawCube(v,e.x+(side?f:u)*dir,h+k,e.z+(side?u:f)*dir,side?d:w,l,side?w:d,c);
+ const dark=[.12,.13,.33],purple=[.4,.22,.71],glow=e.charge?rose73:[.23,1,.85];
+ b(0,0,0,1.05,1,1.22,purple);b(0,.1,.59,.65,.76,.14,glow);
+ b(0,.73,.6,.92,.72,.84,dark);b(0,.71,1.08,.7,.33,.41,purple);
+ for(let i=0;i<4;i++)b(Math.sin(t+i*.4)*i*.12,.21+i*.09,-.71-i*.34,.47-.08*i,.44-.06*i,.48,i===3?glow:purple);
+ for(const s of [-1,1]){
+  b(s*.27,1.13,1.04,.21,.17,.07,glow);b(s*.21,.92,1.29,.1,.06,.05,dark);
+  b(s*.32,1.41,.4,.19,.39,.2,gold73);b(s*.4,.04,.48,.29,.26,.56,dark);
+  b(s*.22,.59,1.19,.1,.17,.09,white73);
+  for(let i=0;i<5;i++){
+   const u=s*(.64+.31*i),k=.86+i*(.17+.13*flutter);
+   b(u,k,-.16,.33,.17,.38,glow);b(u,k-.44-i*.06,-.25,.33,.45+i*.06,.24,i%2?purple:dark)
+  }
+ }
+ inspectMesh(ray,v,start,'mob',e)
+}
+function vault73(v,ray,visible){
+ if(!life73().fallen||!visible(20.5,5,4.5,1.6))return;
+ const start=v.length,b=(...args)=>drawCube(v,...args),open=life73().crown;
+ b(20.5,4,4.5,1.36,.74,.92,navy73);b(20.5,4.75,open?4.05:4.5,1.45,open ? .78:.19,open ? .17:1,gold73);
+ for(const s of [-1,1])b(20.5+s*.43,4,4.5,.11,.76,.98,gold73);
+ if(!open){
+  b(20.5,4.48,5,.3,.28,.16,mint73);
+  b(20.5,5.19+Math.sin(gameTime*3)*.10,4.5,.34,.34,.34,gold73);
+  inspectMesh(ray,v,start,'life73',{id:'vault',label:choose('Skarbiec zorzy','Aurora vault','Poollichtschatkamer')})
+ }
+}
 
 /* end lab55 modules */
 const N=40,Y=19,SAVE_KEY='blokoria_save_v1', STARTSEED=46211;
@@ -2105,7 +2533,7 @@ function applyAdventureState(m){
  if(m.arena)adventure.arena=m.arena;
  for(const p of online.peers.values())applyPeerProfile(p);
  const mine=ownProfile();const beforeHp=hp,beforeMax=maxHp;if(mine){hp=mine.hp;maxHp=mine.maxHp;online.protectedUntil=performance.now()+(mine.shieldMs||0)}
- const w=$('#weather');if(w)w.textContent=online.active?adventure.weather:'☀️ Przyroda';
+ const w=$('#weather');if(w){w.translate=true;w.textContent=online.active?adventure.weather:'☀️ Przyroda'}
  if(hp!==beforeHp||maxHp!==beforeMax){updateUI();refreshPotion()}
 }
 // The cursor must hit a player's 3D body before it can hit a block behind them.
@@ -3970,11 +4398,14 @@ function attack(e){
   online.nextSwing=now+650;online.focusYaw=player.yaw;online.focusUntil=now+1900;
   tapLock=null;sendPlayerOnline(true);sendSwing(e.id);return;
  }
+ if(e?.kind==='dragon73')return strike73(e);
  if(gameTime-attackTime<.5)return;attackTime=gameTime;if(!e){toast('Podejdź do strażnika i celuj w niego');return}e.hp-=sword;toast('⚔️ Trafienie! '+(e.hp>0?'Jeszcze '+e.hp+' życia.':'Strażnik pokonany!'));if(e.hp<=0){e.dead=true;if(e.kind==='ice67'||e.kind==='boar67')journal61.extra.wins|=area61();stats.defeated++;coins+=14;inv[6]=(inv[6]||0)+1;earn(12);persist();toast(e.kind?'🏆 '+wildName67(e.kind)+' · +14 🪙 +1 💎':'🏆 Strażnik pokonany! +14 monet i kryształ 💎')}updateUI()}
 function animateCreatures(dt){
   if(online.active)return; // przeciwnikami online steruje serwer; żadnej lokalnej symulacji walki
+  if(area61()&&critters.length)companion73(critters[0],dt);
   for(const e of enemies){
     if(e.dead)continue;
+    if(e.kind==='dragon73'){pulse73(e);continue}
     const dx=player.x-e.x,dz=player.z-e.z,dist=Math.hypot(dx,dz);
     // Strażnik atakuje tylko gracza, którego rzeczywiście widzi. Nie wkracza do obozu.
     const seesPlayer=!inSafeCamp()&&dist<5.8&&visibleEnemy(e);
@@ -4242,14 +4673,16 @@ function modelVisibility(ray,draw){
   return Math.abs(side)<=depth*slopeX+r*marginX && Math.abs(up)<=depth*slopeY+r*marginY;
  };
 }
-function dynamicGeometry(ray,light){
+function dynamicGeometry(ray,light,climate){
  const v=[],visible=modelVisibility(ray,!!light);
  drawHeartWorld(v,ray,visible);
- if(area61()===1)drawHouse61(v,ray,visible);
+ if(area61()===1){drawHouse61(v,ray,visible);village73(v,ray,visible)}
+ if(area61()===2)vault73(v,ray,visible);
  for(const e of (online.active?adventure.monsters:enemies)){
   if(e.kind!=='mane'&&(e.dead||e.hp<=0))continue;
   const y=surface(e.x,e.z),start=v.length;
   if(!visible(e.x,y+1,e.z,e.kind==='mane'?2.2:1.6))continue;
+  if(e.kind==='dragon73'){drawDragon73(v,ray,e,visible,!!light);continue}
   if(e.kind==='ice67'||e.kind==='boar67'){drawAnimal67(v,ray,e,visible,true);continue}
   if(e.kind==='mane'){drawCrystalLion(v,e);inspectMesh(ray,v,start,'mob',e);continue}
   if(e.kind==='goblin'){drawForestGoblin(v,e);inspectMesh(ray,v,start,'mob',e);continue}
@@ -4310,6 +4743,7 @@ for(const peer of online.peers.values()){
 }
 if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet,ray,visible)}
 // Visuals are appended only after model hit testing is complete.
+if(climate)showers73(v,visible,climate);
 if(light)blockFx.draw(v,light,online.renderAt);
 return light?new Float32Array(v):null}
 function drawEntities(dat){if(!dat.length)return;gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer);gl.bufferData(gl.ARRAY_BUFFER,dat,gl.DYNAMIC_DRAW);attach(entityBuffer);gl.drawArrays(gl.TRIANGLES,0,dat.length/6)}
@@ -4361,7 +4795,7 @@ function readSolo(text){
  try{
   const d=JSON.parse(text),object=v=>v&&typeof v==='object'&&!Array.isArray(v);
   const count=n=>Number.isSafeInteger(n)&&n>=0;
-  if(!object(d)||d.version!==1||![undefined,1,2,3,4].includes(d.contentVersion)||
+  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5].includes(d.contentVersion)||
     typeof d.w!=='string'||d.w.length!==40536||!object(d.player)||
     !['x','y','z','yaw','pitch'].every(k=>Number.isFinite(d.player[k]))||
     !object(d.inv)||!object(d.stats)||!Object.values(d.inv).every(count)||!Object.values(d.stats).every(count)||
@@ -4370,7 +4804,7 @@ function readSolo(text){
   for(const k of ['hp','maxHp','sword','travelSpeed','boostUntil','gameTime','savedAt']){
    if(d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<0))return null;
   }
-  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion===4&&!valid67(d.journal61)))return null;
+  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion===5&&!valid73(d.journal61.life,d.gameTime||0)))return null;
   if(d.openedChests!==undefined&&(!Array.isArray(d.openedChests)||!d.openedChests.every(count)))return null;
   if(d.enemies!==undefined&&(!Array.isArray(d.enemies)||d.enemies.some(e=>!object(e)||!Number.isFinite(e.hp))))return null;
   if(d.skin!==undefined&&!['emerald','amber','purple'].includes(d.skin))return null;
@@ -4382,10 +4816,10 @@ function readSolo(text){
 function soloData(){
  let raw='';
  for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
- return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:4,savedAt:Date.now()});
+ return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:5,savedAt:Date.now()});
 }
 function newerSave(raw){
- try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>4}catch{return false}
+ try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>5}catch{return false}
 }
 function currentPrimary(){
  const current=localStorage.getItem(SAVE_KEY);
@@ -4453,6 +4887,7 @@ function recover(){
  }
  const {d,raw}=value;awards55=readAwards(d.awards55);journal61=d.contentVersion>=3?d.journal61:fresh61();
  if(d.contentVersion===3)journal61.extra=fresh67();
+ if(d.contentVersion===3||d.contentVersion===4)journal61.life=fresh73();
  for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
  player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;
  inv={...inv,...d.inv};selected=d.selected;coins=d.coins;xp=d.xp;stats={...stats,...d.stats};questStep=d.questStep;
@@ -5444,7 +5879,7 @@ function inspectMesh(ray,v,start,type,obj){
 function inspectWorld(scene){
  const block=raycast(18),ray=sightRay(block?.t??18);
  const light=scene?[]:null;
- const dat=dynamicGeometry(ray,light);
+ const dat=dynamicGeometry(ray,light,scene?.climate);
  if(scene){scene.dat=dat;scene.light=light}
  const model=ray.hit;
  const h=block&&block.t<=6?block:null;
@@ -5453,7 +5888,8 @@ function inspectWorld(scene){
   const ally=alliedPeer(person.peer),foe=ally?null:nearestPvpOpponent(person);
   return {person,foe,mode:ally?'ally':foe?'attack':'info',label:(ally?'🛡️ Sojusznik':foe?'⚔️ Rywal':'👤 Gracz')+' · '+person.peer.nick,detail:ally?'To członek Twojej drużyny.':isArena()?'Podejdź i wyceluj na arenie.':'Pojedynki są dostępne na arenie.'};
  }
- if(model?.type==='wild67')return {mode:model.t<=4.2?'use61':'info',fitting:'greet',label:'♥ '+wildName67(model.obj.kind),detail:choose('Podejdź bliżej.','Move closer.','Kom dichterbij.')};
+ if(model?.type==='life73')return inspect73(model);
+ if(model?.type==='wild67')return {mode:model.t<=4.2?'use61':'info',fitting:'greet',label:'♥ '+petName73(area61()-1),detail:choose('Podejdź bliżej.','Move closer.','Kom dichterbij.')};
  if(model?.type==='fitting61')return inspect61(model);
  if(model?.type==='heart'){
   return {mode:'heart',label:online.heart.unlocked?'💎 Serce BLOKORII · Portal':'💎 Serce BLOKORII',detail:'Otwórz panel Serca'};
@@ -5465,6 +5901,10 @@ function inspectWorld(scene){
  const foe=mob?null:nearestPvpOpponent();
  if(foe)return {mode:'attack',foe,label:'⚔️ '+foe.nick+' · '+peerDistance(foe).toFixed(1).replace('.',',')+' m'};
  const enemy=nearestEnemy(mob);
+ if(enemy?.kind==='dragon73'||mob?.kind==='dragon73'){
+  const dragon=enemy||mob,label='🐉 '+bossName73()+' · '+dragon.hp+'/12 ♥';
+  return enemy&&!inSafeCamp()?{enemy,mode:'attack',label}:{mode:'info',label,detail:choose('Wyjdź z obozu i podejdź bliżej.','Leave camp and move closer.','Verlaat het kamp en kom dichterbij.')}
+ }
  if(enemy?.kind==='ice67'||enemy?.kind==='boar67')return {enemy,mode:'attack',label:'⚔️ '+wildName67(enemy.kind)+' · '+enemy.hp+' ♥'};
  if(enemy)return {enemy,mode:enemy.roar?'guard':'attack',label:online.active?combatTarget(enemy):'⚔️ Strażnik · '+enemy.hp+' ♥ · użyj ATAK'};
  if(mob?.kind==='ice67'||mob?.kind==='boar67')return {mode:'info',label:wildName67(mob.kind)+' · '+Math.round(model.t)+' m',detail:choose('Wyjdź z obozu i podejdź bliżej.','Leave camp and move closer.','Verlaat het kamp en kom dichterbij.')};
@@ -5519,6 +5959,7 @@ function mine(expectedMob=null){
  if(expectedMob!=null&&a.enemy?.id!==expectedMob){
   cancelFocus();return toast('Cel poza zasięgiem · namierz ponownie');
  }
+ if(a.mode==='use61'&&a.life)return a.life==='vault'?act73('vault'):homePanel61(a.life);
  if(a.mode==='use61'&&a.fitting==='greet')return greet67();
  if(a.mode==='use61')return a.fitting==='plan'?homePanel61():interact61(a.fitting);
  if(a.mode==='heart')return heartMenu();
@@ -5540,11 +5981,12 @@ const pr=gl.createProgram();
 gl.attachShader(pr,shader(gl.VERTEX_SHADER,`
  attribute vec3 aPos,aColor;
  uniform mat4 uMatrix;
+ uniform mediump vec3 uSky73;
  uniform vec3 uCamera;
  varying mediump vec3 vColor,vOffset;
  varying mediump float vDistance;
  void main(){
-  gl_Position=uMatrix*vec4(aPos,1.0);
+  gl_Position=uSky73.z>0.0?vec4(aPos,1.0):uMatrix*vec4(aPos,1.0);
   vColor=aColor;
   vOffset=aPos-uCamera;
   vDistance=length(vOffset);
@@ -5553,9 +5995,28 @@ gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`
  precision mediump float;
  varying vec3 vColor,vOffset;
  varying float vDistance;
- uniform vec3 uFog;
+ uniform vec3 uFog,uTone73,uSky73;
  uniform vec2 uCutaway;
  void main(){
+  /* sky73 */
+if(uSky73.z>0.0){
+   vec3 dir=normalize(vColor);
+   vec3 sun=vec3(uSky73.x,uSky73.y,0.);
+   float night=1.-smoothstep(-.32,.08,sun.y);
+   vec3 sky=mix(uFog,mix(vec3(.09,.40,.84),vec3(.023,.037,.14),night),smoothstep(.0,.84,dir.y));
+   float d=distance(dir,sun);
+   sky+=uSky73.z*vec3(1.,.72,.35)*(.44*(1.-smoothstep(.0,.35,d))+1.-smoothstep(.076,.080,d));
+   float moon=distance(dir,-sun);
+   sky+=vec3(.83,.94,1.)*night*(1.-smoothstep(.056,.060,moon));
+   if(night>.05&&dir.y>0.){
+    vec2 grid=dir.xz/(dir.y+.3)*51.;
+    float rnd=fract(sin(dot(floor(grid),vec2(12.37,7.13)))*67.35);
+    sky+=night*step(.958,rnd)*(1.-smoothstep(.025,.11,length(fract(grid)-.5)));
+   }
+   gl_FragColor=vec4(sky,1.);
+   return;
+  }
+/* end sky73 */
   // Nonzero only during the separate foliage draw. Fixed screen-space
   // stippling preserves depth and never requires sorting transparent cubes.
   if(uCutaway.x>0.0){
@@ -5565,11 +6026,12 @@ gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`
    if(pattern>=cover)discard;
   }
   float fog=clamp((vDistance-11.0)/52.0,0.0,0.91);
-  gl_FragColor=vec4(mix(vColor,uFog,fog),1.0);
+  gl_FragColor=vec4(mix(vColor*uTone73,uFog,fog),1.0);
  }`));
 gl.linkProgram(pr);
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
 gl.useProgram(pr);
+const uSky73=gl.getUniformLocation(pr,'uSky73'),uTone73=gl.getUniformLocation(pr,'uTone73');
 const uCutaway=gl.getUniformLocation(pr,'uCutaway'),leafBuffer=gl.createBuffer();
 let leafFaces=0;
 const aPos=gl.getAttribLocation(pr,'aPos'),aColor=gl.getAttribLocation(pr,'aColor'),uMatrix=gl.getUniformLocation(pr,'uMatrix'),uCamera=gl.getUniformLocation(pr,'uCamera'),uFog=gl.getUniformLocation(pr,'uFog');
@@ -5853,7 +6315,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.67';
+const labVersion='2.0-lab.73';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -5869,7 +6331,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 67</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 73</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -6013,7 +6475,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 67</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 73</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -6164,8 +6626,16 @@ function updatePeerLabels(vp){
   el.hidden=!found;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];if(area61())fog=area61()===2?[.39,.51,.77]:[.42,.74,.92];gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(sceneFov,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);drawTerrain(buffer,solidFaces);
- const scene={};
+function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];const climate=online.active?null:sky73();if(climate)fog=climate.sky;gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(sceneFov,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);
+ gl.uniform3f(uTone73,...(climate?climate.light:[1,1,1]));
+ if(climate){
+  drawSky73(climate);
+  const w=$('#weather'),label=weatherLabel73(climate);
+  if(w&&w.translate)w.translate=false;
+  if(w&&w.textContent!==label)w.textContent=label
+ }
+ drawTerrain(buffer,solidFaces);
+ const scene={climate};
  const aim=inspectWorld(scene);
  drawFoliage(aim);
  drawEntities(scene.dat);
@@ -6269,9 +6739,11 @@ actionKey.onclick=e=>{
 $('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{persist();menu(false)};$('#openCraft').onclick=craftMenu;$('#openShop').onclick=shopMenu;$('#openMap').onclick=mapMenu;$('#openAdventures').onclick=adventureMenu;$('#missionOpen').onclick=missionMenu;
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
  if(!overlay.hidden&&$('#camera67')){if(e.code==='Escape')menu(!hadSave);return}
+ if(!overlay.hidden&&$('#book61')&&e.target instanceof HTMLInputElement){if(e.code==='Escape')e.target.blur();return}
+ if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('village');return}
  if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('trails');return}
  if(e.code==='KeyH'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61();return}
- if(!overlay.hidden&&$('#book61')){if(['Escape','KeyH','KeyJ'].includes(e.code))close();return}
+ if(!overlay.hidden&&$('#book61')){if(['Escape','KeyH','KeyJ','KeyV'].includes(e.code))close();return}
  if(!overlay.hidden&&($('#playground')||$('#family55')||$('#medals55'))){if(e.code==='Escape')menu(!hadSave);return}
 if(!overlay.hidden&&$('#soundPanel')){
  if(e.code==='Escape'){e.preventDefault();$('#soundBack').click()}

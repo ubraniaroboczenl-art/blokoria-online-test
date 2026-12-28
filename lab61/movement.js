@@ -17,6 +17,7 @@ function floor61(x,z,feet){
  }
  function canWalk61(x,z,feet){
   const cellX=Math.floor(x),cellZ=Math.floor(z);
+  if(area61()===1&&field73(cellX,cellZ))return false;
   if(door61(cellX,cellZ)&&!journal61.door)return false;
   const ground=floor61(x,z,feet);
   return ground>0&&ground<=feet+1.12&&ceiling61(x,z,Math.max(ground,feet))>=Math.max(ground,feet)+1.78
@@ -33,5 +34,8 @@ function floor61(x,z,feet){
   if(area61()===1){ctx.fillRect(17*8,11*8,56,56);ctx.fillStyle='#43342c';ctx.fillText('H',158,123)}
   ctx.fillStyle='#ffcb6a';ctx.fillText('♥',180,177);
   if(!enemies[0]?.dead){ctx.fillStyle='#ff665a';ctx.fillText('!',210,201)}
+  if(area61()===1){ctx.fillStyle='#76faca';ctx.fillText('V',179,202)}
+  else if(!life73().fallen){ctx.fillStyle='#ff777a';ctx.fillText('⚔',110,202)}
+  else if(!life73().crown){ctx.fillStyle='#ffd755';ctx.fillText('★',157,45)}
   ctx.fillStyle='#aeebff';ctx.fillText('◆',(area61()===1?8:20)*8-3,135)
  }

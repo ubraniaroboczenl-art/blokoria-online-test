@@ -1,6 +1,6 @@
 // Keep the active region in the original save fields. Two inactive voxel arrays
  // fit in the Android export envelope with room for player data and the ledger.
- const fresh61=()=>({area:0,maps:[null,null,null],stage:0,door:false,decor:[],rest:0,extra:fresh67()});
+ const fresh61=()=>({area:0,maps:[null,null,null],stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
  let journal61=fresh61();
  const area61=()=>online.active||online.wasOnline?0:journal61.area;
  const level61=()=>1+Math.floor(xp/45);

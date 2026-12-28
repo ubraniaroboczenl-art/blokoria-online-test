@@ -1,6 +1,7 @@
 function seed67(){
  const winter=area61()===2;
  enemies=[{kind:winter?'ice67':'boar67',x:26.5,z:24.5,homeX:26.5,homeZ:24.5,hp:winter?4:3,dead:false,phase:0,cooldown:0}];
+ if(winter)enemies.push(dragon73());
  critters=[{kind:winter?'penguin67':'fawn67',x:23.1,z:21.95,phase:0}]
 }
 function wildName67(kind){
@@ -11,9 +12,10 @@ function wildName67(kind){
 }
 function greet67(){
  if(!area61())return;
- const flag=area61(),name=wildName67(critters[0].kind);
+ const flag=area61(),name=petName73(flag-1);
+ if(journal61.extra.seen&flag)return homePanel61('pets');
  if(!(journal61.extra.seen&flag)&&!change67(a=>{a.seen|=flag}))return;
- toast('♥ '+name+' · '+choose('Przyjaciel','Friend','Vriend')+' ✓')
+ toast('♥ '+name+' · H → '+tabs73().pets+' ✓')
 }
 // Each creature has a local forward axis. Turn the head and body toward the player.
 function drawAnimal67(v,ray,a,visible,foe){

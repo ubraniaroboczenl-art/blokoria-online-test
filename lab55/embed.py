@@ -13,6 +13,10 @@ script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['worlds','house
 modules=folder.parent/'lab67'
 css+='\n'+(modules/'expedition.css').read_text()
 script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['expedition','wildlife','controls'])
+modules=folder.parent/'lab73'
+css+='\n'+(modules/'life.css').read_text()
+script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['life','panels','models','weather','dragon'])
+html=re.sub(r'/\* sky73 \*/.*?/\* end sky73 \*/',lambda _: '/* sky73 */\n'+(modules/'sky.glsl').read_text()+'/* end sky73 */',html,flags=re.S)
 assert '</script' not in script
 for name,body in [('style',css),('modules',script)]:
  pattern=f'/\\* lab55 {name} \\*/.*?/\\* end lab55 {name} \\*/'

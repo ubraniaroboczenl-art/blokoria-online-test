@@ -1,5 +1,5 @@
 const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
- const protected61=(x,y,z)=>area61()===1&&journal61.extra.terrace&&x>=17&&x<=23&&z>=18&&z<=19&&y>=3&&y<=6||plot61(x,z)&&y>=3&&y<=11||area61()&&x===20&&(z===20||area61()===1&&z===25)&&y>=3;
+ const protected61=(x,y,z)=>area61()&&reserved73(x,y,z)||area61()===1&&journal61.extra.terrace&&x>=17&&x<=23&&z>=18&&z<=19&&y>=3&&y<=6||plot61(x,z)&&y>=3&&y<=11||area61()&&x===20&&(z===20||area61()===1&&z===25)&&y>=3;
  const door61=(x,z)=>plot61(x,z)&&journal61.stage===4&&x===20&&z===17;
  const costs61=[{3:3},{4:4},{8:4},{7:2}];
  const furniture61=[{8:2},{4:2},{3:2,8:2},{6:1}];

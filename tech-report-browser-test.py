@@ -42,7 +42,7 @@ def play(browser, base):
             page.screenshot(path=Path(folder)/(name+'.png'))
 
     def check(mode, network, problem, rate='Nie wiem', orientation='Pionowo', extra=''):
-        expected = (f'BLOKORIA 2.0-lab.67 · {platform}\nProblem · {problem}\nCzęstość · {rate}'
+        expected = (f'BLOKORIA 2.0-lab.73 · {platform}\nProblem · {problem}\nCzęstość · {rate}'
                     f'\nTryb · {mode}\nEkran · {orientation}\nSieć · {network}{extra}')
         expect(preview).to_have_value(expected)
         assert preview.evaluate('e=>e.readOnly && e.scrollHeight<=e.clientHeight+1')

@@ -1,0 +1,15 @@
+#book61 nav button[data-tab61=trails]{grid-column:auto}
+#book61 nav button[data-tab61=farm],#book61 nav button[data-tab61=village],#book61 nav button[data-tab61=pets],#book61 nav button[data-tab61=aurora]{color:#ffdc91}
+#book61 nav button[aria-pressed=true]{color:#0a2335}
+#book61 .season73{padding:10px 12px;color:#ffe69d;background:linear-gradient(110deg,#3a546d,#26355a);border-radius:11px}
+#book61 .stock73,.row73{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:9px 0}
+#book61 .stock73 span{background:#0b253c;border-radius:9px;padding:7px}
+#book61 .card73{background:linear-gradient(115deg,#113c49,#0d293e);border-color:#52baae69}
+#book61 .card73 strong{display:block;color:#ffdfa1;font-size:17px}
+#book61 [data-verb73]{display:block;width:100%;margin:9px 0 0;min-height:44px;background:#67e7c8;color:#082439}
+#book61 [data-verb73]:disabled{color:#b4cadb;background:#29455a}
+#book61 .row73 button{flex:1;min-width:76px}
+#book61 .card73 input{display:block;width:100%;padding:10px;border:1px solid #61bead;background:#091d30;color:white;border-radius:8px;font-size:16px}
+#book61 .card73 label{display:block;margin:10px 0}
+#book61 nav{row-gap:2px}
+@media(max-width:360px){#book61 nav button{font-size:12px}#book61 .stock73{font-size:13px}}
