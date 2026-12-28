@@ -32,7 +32,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
   return Object.entries(cost).map(([k,v])=>`${ICON[k]} ${local55(NAME[k])} <b class="${(inv[k]||0)<v?'lack61':''}">${inv[k]||0}/${v}</b>`).join(' · ')
  }
  const canPay61=cost=>Object.keys(cost).every(k=>(inv[k]||0)>=cost[k]);
- function buy61(type,i){
+ function buy61(type,i,returnTab='house'){
   if(!localOnly()||area61()!==1||soloBlocked)return;
   const j=journal61,build=type==='build',make=type==='make';
   if(build&&(i!==j.stage||i>=4)||!build&&!make&&(j.stage!==4||j.decor.includes(i)||level61()<levels61[i]))return;
@@ -53,7 +53,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
    toast(choose('Nie zapisano zmian.','Changes not saved.','Wijzigingen niet opgeslagen.'));return
   }
   effects.play('build');checkQuest();
-  if(make){homePanel61('house');return}
+  if(make){homePanel61(returnTab);return}
   if(build){close();toast(i===3?choose('Dom gotowy! +30 monet · +36 XP','Home complete! +30 coins · +36 XP','Huis klaar! +30 munten · +36 XP'):steps61()[i]+' ✓ · +24 XP')}
   else{homePanel61('house');toast(decorNames61()[i]+' · +10 XP')}
  }

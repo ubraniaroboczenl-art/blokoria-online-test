@@ -1,5 +1,5 @@
 function fresh73(){
- return {beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
+ return {route:fresh74(),beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
   pets:[0,0],names:['',''],follow:0,fallen:false,crown:false}
 }
 function valid73(a,t){

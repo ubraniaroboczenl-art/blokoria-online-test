@@ -1,0 +1,21 @@
+#book61 nav button[data-tab61=lights]{grid-column:1/-1;background:#273756;color:#ffd675;font-weight:800;letter-spacing:.03em}
+#book61 nav button[data-tab61=lights][aria-pressed=true]{background:#ffd675;color:#132641}
+#book61 .action74,#book61 .link74{display:block;width:100%;margin-top:9px}
+#book61 .action74:enabled{color:#102a40;background:#71efcd}
+.banner74{display:flex;align-items:center;justify-content:space-between;gap:8px;isolation:isolate;position:relative;overflow:hidden;padding:51px 13px 10px;background:radial-gradient(ellipse at 50% 0%,#57428b,transparent 70%),linear-gradient(120deg,#0b1835,#202159);border:1px solid #536e9a;border-radius:13px;font-size:17px}
+.banner74 span{white-space:nowrap;color:#ffe794}
+.lanes74{position:absolute;height:34px;width:114%;top:-17px;left:-7%;border-bottom:2px solid #e8ba7296;border-radius:50%}
+.lanes74 i{--t:#ffbf40;position:absolute;left:21%;top:26px;width:15px;height:20px;transform:rotate(8deg);background:var(--t);color:var(--t);border-block:3px solid #ae7543;border-radius:3px;box-shadow:0 0 15px var(--t),inset 4px 0 #fff7}
+.lanes74 i:nth-child(2){--t:#63ffd9;left:calc(50% - 8px);top:32px;transform:none}
+.lanes74 i:last-child{--t:#6bcfff;left:75%;transform:rotate(-8deg)}
+.gems74{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#book61 .gems74 button{font-size:13px;padding:8px 2px}
+.gems74 b{display:block;font-size:25px;color:#94dbff}
+.gems74 button:nth-child(2) b{color:#ffca55}
+.gems74 button:last-child b{color:#6af0bd}
+.gems74 button:disabled b{opacity:.35}
+#book61 #sequence74{text-align:center;background:#081e32;padding:10px;color:#ffe599;border-radius:10px;font-size:18px}
+#book61 details summary{color:#a5ffdf;cursor:pointer;padding:10px}
+#pointer74{display:flex;align-items:center;justify-content:center;gap:9px;min-height:40px;width:100%;background:#102645ed;border:1px solid #ffca69a1;color:#ffdb78;font:bold 14px system-ui;border-radius:12px;padding:4px;pointer-events:auto}
+#pointer74 b{font:bold 23px/1 system-ui;color:#78ffdb}
+@media (max-height:460px){#pointer74{min-height:32px}#hud61:has(+ #pointer74){min-height:32px}}

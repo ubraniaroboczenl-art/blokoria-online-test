@@ -152,7 +152,7 @@ with sync_playwright() as pw:
     act(20.5,4.7,4.5)
     assert life()['crown']
     data=saved()
-    assert data['contentVersion']==5
+    assert data['contentVersion']==6
     page.reload()
     click('#startGame')
     assert life()==data['journal61']['life']

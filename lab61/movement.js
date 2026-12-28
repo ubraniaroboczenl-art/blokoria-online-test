@@ -30,7 +30,7 @@ function floor61(x,z,feet){
  }
  function map61(ctx){
   if(!area61())return;
-  ctx.font='bold 17px sans-serif';ctx.fillStyle='#ffda65';
+  ctx.font='bold 17px sans-serif';map74(ctx);ctx.fillStyle='#ffda65';
   if(area61()===1){ctx.fillRect(17*8,11*8,56,56);ctx.fillStyle='#43342c';ctx.fillText('H',158,123)}
   ctx.fillStyle='#ffcb6a';ctx.fillText('♥',180,177);
   if(!enemies[0]?.dead){ctx.fillStyle='#ff665a';ctx.fillText('!',210,201)}

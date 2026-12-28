@@ -1058,6 +1058,28 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
 #book61 nav{row-gap:2px}
 @media(max-width:360px){#book61 nav button{font-size:12px}#book61 .stock73{font-size:13px}}
 
+#book61 nav button[data-tab61=lights]{grid-column:1/-1;background:#273756;color:#ffd675;font-weight:800;letter-spacing:.03em}
+#book61 nav button[data-tab61=lights][aria-pressed=true]{background:#ffd675;color:#132641}
+#book61 .action74,#book61 .link74{display:block;width:100%;margin-top:9px}
+#book61 .action74:enabled{color:#102a40;background:#71efcd}
+.banner74{display:flex;align-items:center;justify-content:space-between;gap:8px;isolation:isolate;position:relative;overflow:hidden;padding:51px 13px 10px;background:radial-gradient(ellipse at 50% 0%,#57428b,transparent 70%),linear-gradient(120deg,#0b1835,#202159);border:1px solid #536e9a;border-radius:13px;font-size:17px}
+.banner74 span{white-space:nowrap;color:#ffe794}
+.lanes74{position:absolute;height:34px;width:114%;top:-17px;left:-7%;border-bottom:2px solid #e8ba7296;border-radius:50%}
+.lanes74 i{--t:#ffbf40;position:absolute;left:21%;top:26px;width:15px;height:20px;transform:rotate(8deg);background:var(--t);color:var(--t);border-block:3px solid #ae7543;border-radius:3px;box-shadow:0 0 15px var(--t),inset 4px 0 #fff7}
+.lanes74 i:nth-child(2){--t:#63ffd9;left:calc(50% - 8px);top:32px;transform:none}
+.lanes74 i:last-child{--t:#6bcfff;left:75%;transform:rotate(-8deg)}
+.gems74{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#book61 .gems74 button{font-size:13px;padding:8px 2px}
+.gems74 b{display:block;font-size:25px;color:#94dbff}
+.gems74 button:nth-child(2) b{color:#ffca55}
+.gems74 button:last-child b{color:#6af0bd}
+.gems74 button:disabled b{opacity:.35}
+#book61 #sequence74{text-align:center;background:#081e32;padding:10px;color:#ffe599;border-radius:10px;font-size:18px}
+#book61 details summary{color:#a5ffdf;cursor:pointer;padding:10px}
+#pointer74{display:flex;align-items:center;justify-content:center;gap:9px;min-height:40px;width:100%;background:#102645ed;border:1px solid #ffca69a1;color:#ffdb78;font:bold 14px system-ui;border-radius:12px;padding:4px;pointer-events:auto}
+#pointer74 b{font:bold 23px/1 system-ui;color:#78ffdb}
+@media (max-height:460px){#pointer74{min-height:32px}#hud61:has(+ #pointer74){min-height:32px}}
+
 /* end lab55 style */
 </style>
 </head>
@@ -1285,7 +1307,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 73</div>
+ <div class="lab55">LAB 74</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -1659,7 +1681,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
   return Object.entries(cost).map(([k,v])=>`${ICON[k]} ${local55(NAME[k])} <b class="${(inv[k]||0)<v?'lack61':''}">${inv[k]||0}/${v}</b>`).join(' · ')
  }
  const canPay61=cost=>Object.keys(cost).every(k=>(inv[k]||0)>=cost[k]);
- function buy61(type,i){
+ function buy61(type,i,returnTab='house'){
   if(!localOnly()||area61()!==1||soloBlocked)return;
   const j=journal61,build=type==='build',make=type==='make';
   if(build&&(i!==j.stage||i>=4)||!build&&!make&&(j.stage!==4||j.decor.includes(i)||level61()<levels61[i]))return;
@@ -1680,7 +1702,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
    toast(choose('Nie zapisano zmian.','Changes not saved.','Wijzigingen niet opgeslagen.'));return
   }
   effects.play('build');checkQuest();
-  if(make){homePanel61('house');return}
+  if(make){homePanel61(returnTab);return}
   if(build){close();toast(i===3?choose('Dom gotowy! +30 monet · +36 XP','Home complete! +30 coins · +36 XP','Huis klaar! +30 munten · +36 XP'):steps61()[i]+' ✓ · +24 XP')}
   else{homePanel61('house');toast(decorNames61()[i]+' · +10 XP')}
  }
@@ -1785,7 +1807,7 @@ function floor61(x,z,feet){
  }
  function map61(ctx){
   if(!area61())return;
-  ctx.font='bold 17px sans-serif';ctx.fillStyle='#ffda65';
+  ctx.font='bold 17px sans-serif';map74(ctx);ctx.fillStyle='#ffda65';
   if(area61()===1){ctx.fillRect(17*8,11*8,56,56);ctx.fillStyle='#43342c';ctx.fillText('H',158,123)}
   ctx.fillStyle='#ffcb6a';ctx.fillText('♥',180,177);
   if(!enemies[0]?.dead){ctx.fillStyle='#ff665a';ctx.fillText('!',210,201)}
@@ -1806,19 +1828,20 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
   const short=area61()===2?choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'):j.stage===4?choose('Urządź dom','Furnish your home','Richt je huis in'):steps61()[j.stage];
   const q=$('#quest');
   q.innerHTML=`<button translate="no" id="hud61">${area61()===1?'🏡':'💎'} ${short} · ${area61()===2?openedChests.length+'/3':j.stage===4?j.decor.length+'/4':j.stage+'/4'}</button>`;
-  $('#hud61').onclick=()=>homePanel61()
+  $('#hud61').onclick=()=>homePanel61();badge74(q)
  }
  function homePanel61(tab=area61()===2?'atlas':'house'){
   if(!localOnly())return;
   const j=journal61,n=j.stage,l=level61();
-  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73()};
+  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73(),lights:'✦ '+title74()+' · '+route74().order.length+'/3'};
   const go=(id,label,off=false)=>`<button class="primary" id="${id}" ${off?'disabled':''}>${label}</button>`;
   const detail=(a,b)=>`<div class="detail61"><strong>${a}</strong><p>${b}</p></div>`;
   const travel=(i,label)=>go('visit61-'+i,label,i===2&&l<2);
   const title=choose('Poziom','Level','Niveau');
   const progress=`<div class="xp61"><b>★ ${title} ${l}</b><progress value="${xp%45}" max="45"></progress><span>${xp%45} / 45 XP</span></div>`;
   let body='';
-  if(Object.prototype.hasOwnProperty.call(tabs73(),tab))body=page73(tab);
+  if(tab==='lights')body=lights74();
+  else if(Object.prototype.hasOwnProperty.call(tabs73(),tab))body=page73(tab);
   else if(tab==='trails')body=trailPage67();
   else if(tab==='yard')body=yardPage67();
   else if(tab==='atlas'){
@@ -1854,7 +1877,7 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    <h2>${guideName61()}</h2>${progress}
    <nav>${Object.entries(tabs).map(([k,label])=>`<button data-tab61="${k}" aria-pressed="${k===tab}">${label}</button>`).join('')}</nav>
    ${body}<button class="secondary" id="return61">${choose('Wróć do gry','Return to game','Terug naar het spel')}</button></section>`);
-  bind73();bindBook67();
+  bind73();bindBook67();bind74();
   for(const a of panel.querySelectorAll('[data-tab61]'))a.onclick=()=>homePanel61(a.dataset.tab61);
   for(let i=0;i<4;i++){
    const route=$('#visit61-'+i),object=$('#decor61-'+i);
@@ -2069,7 +2092,7 @@ function controls67(){
  <label><input id="invert67" type="checkbox" ${prefs67.invert?'checked':''}> ${choose('Odwróć ruch w pionie','Invert vertical look','Verticaal kijken omkeren')}</label>
  <label><input id="steady67" type="checkbox" ${prefs67.steady?'checked':''}> ${choose('Ignoruj drobne ruchy joysticka','Ignore small joystick movements','Kleine joystickbewegingen negeren')}</label>
  <p>${choose('Telefon · Lewy joystick służy do chodzenia. Przeciągnij po prawej stronie, żeby się rozejrzeć.','Phone · Walk with the left stick. Drag on the right to look around.','Telefoon · Loop met de linker joystick. Veeg rechts om rond te kijken.')}</p>
- <p>${choose('Komputer · WASD lub ↑ ↓ chodzenie, ← → obrót, PgUp / PgDn widok w pionie, kółko myszy zmienia materiał. F akcja, E budowanie, H dom i krainy, J misje solo, V wioska.', 'Computer · WASD or ↑ ↓ to walk, ← → to turn, PgUp / PgDn to look up or down. Scroll to change material. F action, E build, H home and realms, J solo missions, V village.', 'Computer · WASD of ↑ ↓ om te lopen, ← → om te draaien, PgUp / PgDn om omhoog of omlaag te kijken. Scroll om materiaal te wisselen. F actie, E bouwen, H huis en werelden, J solomissies, V dorp.')}</p>
+ <p>${choose('Komputer · WASD lub ↑ ↓ chodzenie, ← → obrót, PgUp / PgDn widok w pionie, kółko myszy zmienia materiał. F akcja, E budowanie, H dom i krainy, J misje solo, V wioska, L Szlak Latarni.', 'Computer · WASD or ↑ ↓ to walk, ← → to turn, PgUp / PgDn to look up or down. Scroll to change material. F action, E build, H home and realms, J solo missions, V village, L Lantern Trail.', 'Computer · WASD of ↑ ↓ om te lopen, ← → om te draaien, PgUp / PgDn om omhoog of omlaag te kijken. Scroll om materiaal te wisselen. F actie, E bouwen, H huis en werelden, J solomissies, V dorp, L Lantaarnroute.')}</p>
  <button class="primary" id="apply67">${choose('Zapisz','Save','Opslaan')}</button>
  <button class="secondary" id="reset67">${choose('Domyślne','Defaults','Standaard')}</button></section>`);
  const slider=$('#speed67'),invert=$('#invert67'),steady=$('#steady67');
@@ -2095,7 +2118,7 @@ window.addEventListener('wheel',e=>{
 },{passive:false})
 
 function fresh73(){
- return {beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
+ return {route:fresh74(),beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
   pets:[0,0],names:['',''],follow:0,fallen:false,crown:false}
 }
 function valid73(a,t){
@@ -2496,6 +2519,249 @@ function vault73(v,ray,visible){
   b(20.5,4.48,5,.3,.28,.16,mint73);
   b(20.5,5.19+Math.sin(gameTime*3)*.10,4.5,.34,.34,.34,gold73);
   inspectMesh(ray,v,start,'life73',{id:'vault',label:choose('Skarbiec zorzy','Aurora vault','Poollichtschatkamer')})
+ }
+}
+
+// Light order doubles as the player's individual solution to Teo's puzzle.
+const lamps74=[
+ {area:1,x:13.5,z:22.5,mark:'✦',color:[1,.62,.11],name:()=>choose('Gwiazda','Star','Ster')},
+ {area:1,x:8.5,z:8.5,mark:'❧',color:[.13,1,.67],name:()=>choose('Liść','Leaf','Blad')},
+ {area:2,x:20.5,z:9.5,mark:'❄',color:[.3,.77,1],name:()=>choose('Śnieg','Snow','Sneeuw')}
+];
+function fresh74(){return {started:false,order:[],festival:false,show:false,track:true}}
+function valid74(a){
+ const r=a?.route;
+ return !!r&&[r.started,r.festival,r.show,r.track].every(v=>typeof v==='boolean')&&
+  Array.isArray(r.order)&&r.order.length<=3&&r.order.every(i=>Number.isInteger(i)&&i>=0&&i<3)&&
+  new Set(r.order).size===r.order.length&&(!r.started||a.market)&&(!r.order.length||r.started)&&
+  (!r.festival||r.order.length===3&&a.lodge)&&(!r.show||r.festival)
+}
+const route74=()=>life73().route;
+const title74=()=>choose('Szlak Latarni','Lantern Trail','Lantaarnroute');
+const needs74=(r,i)=>r.started&&!r.order.includes(i)&&area61()===lamps74[i].area;
+// Prefer the original floor. Find a neighbouring pocket if the player built here.
+// Only scenery is added. No blocks in a saved world are removed or locked.
+function site74(i){
+ const {x,z}=lamps74[i];
+ for(let d=0;d<=3;d++)for(let dx=-d;dx<=d;dx++)for(let dz=-d;dz<=d;dz++){
+  if(Math.abs(dx)+Math.abs(dz)!==d)continue;
+  const u=Math.floor(x)+dx,v=Math.floor(z)+dz;
+  if(at(u,3,v)&&!at(u,4,v)&&!at(u,5,v)&&!at(u,6,v))return {x:u+.5,z:v+.5,y:4}
+ }
+ return {x,z,y:surface(x,z)}
+}
+function offer74(){
+ return change73(a=>{
+  if(!valley73()||!a.market||a.route.started||a.grain<1||a.roots<1)return false;
+  a.grain--;a.roots--;a.route.started=true;coins+=6;xp+=15;
+  return true
+ },'lights')
+}
+function ignite74(i){
+ if(!Number.isInteger(i)||i<0||i>=lamps74.length||!needs74(route74(),i))return;
+ const p=site74(i);
+ if(Math.hypot(player.x-p.x,player.z-p.z,player.y-p.y-1.6)>4.4)return;
+ if(change73(a=>{
+  a.route.order.push(i);xp+=15;coins+=6;return true
+ })){
+  const r=route74();
+  toast(lamps74[i].mark+' '+lamps74[i].name()+' · '+r.order.length+'/3 · +15 XP · +6 🪙');
+ }
+}
+function feast74(input){
+ return change73(a=>{
+  const r=a.route;
+  if(!valley73()||!a.lodge||r.festival||r.order.length!==3||input.length!==3||!r.order.every((n,i)=>input[i]===n))return false;
+  r.show=r.festival=true;coins+=32;xp+=30;inv[6]=(inv[6]||0)+3;
+  return true
+ },'lights')
+}
+function toggle74(){
+ change73(a=>{
+  const r=a.route;if(!r.started)return false;
+  if(r.festival)r.show=!r.show;else r.track=!r.track;
+  return true
+ },'lights')
+}
+function next74(){
+ const r=route74();
+ if(!r.started||r.festival||!r.track)return -1;
+ return lamps74.findIndex((l,i)=>needs74(r,i))
+}
+function pointer74(){
+ const el=document.getElementById('pointer74');
+ if(!el||!area61())return;
+ const i=next74();if(i<0)return;
+ const p=site74(i),dx=p.x-player.x,dz=p.z-player.z;
+ // Lead into the tunnel rather than pointing into the rock wall.
+ const gate=i!==0&&player.z>18;
+ const z=gate?17.5:p.z,angle=Math.atan2(dx,player.z-z)-player.yaw;
+ const label=lamps74[i].mark+' '+Math.round(Math.hypot(dx,dz))+' m';
+ const arrow=el.firstElementChild;if(!arrow)return;
+ const rotation='rotate('+angle.toFixed(2)+'rad)';
+ if(el.dataset.rotation!==rotation){arrow.style.transform=rotation;el.dataset.rotation=rotation}
+ if(el.lastElementChild.textContent!==label)el.lastElementChild.textContent=label
+}
+function badge74(q){
+ const r=route74();
+ if(!r.started||!r.track||r.festival)return;
+ const i=next74(),target=r.order.length===3?1:lamps74.find((l,k)=>!r.order.includes(k)).area;
+ const label=i>=0?'<b>↑</b><span></span>':target===area61()?'✧ Teo':target===1?'➜ '+tabs73().village:'➜ '+lamps74[2].name()+' ❄';
+ q.insertAdjacentHTML('beforeend','<button translate="no" id="pointer74" aria-label="'+title74()+'">'+label+'</button>');
+ $('#pointer74').onclick=()=>homePanel61('lights');pointer74()
+}
+
+function lanterns74(v,ray,visible,light){
+ const r=route74();
+ if(!r.started)return;
+ const t=gameTime;
+ for(const [i,l] of lamps74.entries()){
+  if(l.area!==area61())continue;
+  const {x,y,z}=site74(i);
+  if(!visible(x,y+1.25,z,1.8))continue;
+  const on=r.order.includes(i),c=on?l.color:[.41,.48,.61],start=v.length;
+  const bob=.075*Math.sin(t*2+i);
+  const box=(h,w,d,s,color)=>drawCube(v,x,y+h,z,w,d,s,color);
+  box(0,.84,.15,.84,navy73);box(.15,.64,.14,.64,oak73);
+  box(.29,.32,.72,.32,navy73);box(.83,.41,.11,.41,gold73);
+  box(1,.86,.12,.86,navy73);box(1.12,.62,.86,.62,c);
+  for(const a of [-1,1])for(const b of [-1,1])
+   drawCube(v,x+.34*a,y+1.12,z+.34*b,.08,.91,.08,oak73);
+  box(1.98,.96,.1,.96,navy73);box(2.08,.72,.13,.72,l.color);
+  box(2.21,.44,.12,.44,navy73);box(2.33,.16,.17,.16,gold73);
+  if(!on){
+   drawCube(v,x,y+2.52+bob,z,.16,.28,.16,l.color);
+   inspectMesh(ray,v,start,'lamp74',i)
+  }
+  if(!light)continue;
+  if(on){
+   const dx=player.x-x,dz=player.z-z,len=Math.max(.1,Math.hypot(dx,dz));
+   blockFx.star(light,x+.46*dx/len,y+1.57,z+.46*dz/len,.96+bob,l.color,1.1);
+   for(let j=0;j<3;j++){
+    const a=t+j*2.1,h=(.4*t+j/3)%1;
+    blockFx.star(light,x+.57*Math.sin(a),y+1+1.62*h,z+.57*Math.cos(a),.13,l.color,.94)
+   }
+  }else{
+   // A small beacon is visible above the unlit roof.
+   blockFx.star(light,x,y+2.77+bob,z,.52,l.color,1.1)
+  }
+ }
+ if(!light||!valley73()||!r.show)return;
+ // Hanging lanterns follow two catenary-like curves over the lane.
+ const night=Math.sin((gameTime/20+3)*Math.PI/12)<.2;
+ for(let row=0;row<2;row++){
+  const z=20.6+row*3.2;
+  if(!visible(21,8,z,6))continue;
+  for(let n=0;n<19;n++){
+   const x=16.5+n*.5,y=7.95+.014*(n-9)**2;
+   drawCube(v,x,y,z,.51,.07,.07,oak73);
+   if(n%3)continue;
+   const c=lamps74[r.order[(row+n/3)%3]].color;
+   drawCube(v,x,y-.58,z,.34,.49,.34,c);
+   drawCube(v,x,y-.12,z,.41,.13,.41,navy73);
+   drawCube(v,x,y-.63,z,.41,.09,.41,gold73);
+   const side=Math.sign(player.z-z);
+   blockFx.star(light,x,y-.36,z+side*.22,.57,c,night?1.12:.45)
+  }
+ }
+ // Paper lanterns rise above the village at dusk. They never intercept taps.
+ if(!night)return;
+ for(let k=0;k<(saver55?5:14);k++){
+  const x=20.5+7*Math.sin(5.1*k+t*.09),z=21+6*Math.cos(4*k+t*.14);
+  const y=8+((t*.54+3.1*k)%11),c=lamps74[k%3].color;
+  if(!visible(x,y,z,1.15))continue;
+  drawCube(v,x,y,z,.49,.67,.49,c);
+  drawCube(v,x,y-.09,z,.38,.1,.38,gold73);
+  const dx=player.x-x,dz=player.z-z,len=Math.max(.1,Math.hypot(dx,dz));
+  blockFx.star(light,x+.37*dx/len,y+.24,z+.37*dz/len,.81,c,1.14)
+ }
+}
+function inspectLamp74(model){
+ const i=model.obj,label=lamps74[i].mark+' '+lamps74[i].name();
+ const p=site74(i);
+ if(Math.hypot(player.x-p.x,player.z-p.z,player.y-p.y-1.6)<=4.4)return {mode:'use61',lamp74:i,label:choose('Zapal','Light','Steek aan')+' · '+label};
+ return {mode:'info',label,detail:choose('Podejdź do latarni.','Move closer to the lantern.','Ga dichter bij de lantaarn staan.')}
+}
+function map74(ctx){
+ const r=route74();
+ if(!r.started)return;
+ ctx.save();
+ for(const [i,l] of lamps74.entries()){
+  if(l.area!==area61())continue;
+  const p=site74(i);
+  ctx.fillStyle=r.order.includes(i)?'#8fffe9':'#ffd968';
+  ctx.strokeStyle='#122742';ctx.lineWidth=3;
+  ctx.strokeText(l.mark,p.x*8-6,p.z*8+5);ctx.fillText(l.mark,p.x*8-6,p.z*8+5)
+ }
+ ctx.restore()
+}
+
+function lights74(){
+ const a=life73(),r=a.route,t=choose,n=r.order.length,here=valley73();
+ const btn=(id,label,disabled=false)=>'<button type="button" class="action74" id="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+ const tab=(key,label)=>'<button class="link74" data-go74="'+key+'">'+label+' ›</button>';
+ const back=button73('visit-1','➜ '+region61(1));
+ const trade=tab('village',tabs73().village),garden=tab('farm',tabs73().farm);
+ const card=(who,body)=>'<article class="card73"><strong>'+who+'</strong>'+body+'</article>';
+ const festival=t('Święto Świateł','Festival of Lights','Lichtfeest');
+ const route=r.order.map(i=>lamps74[i].mark+' '+lamps74[i].name()).join(' → ');
+ let s='<div class="banner74"><div class="lanes74" aria-hidden="true"><i></i><i></i><i></i></div><b>'+(r.festival?festival:title74())+'</b><span>'+n+' / 3</span></div>';
+ if(r.festival){
+  s+=card('Mira & Teo','<p>'+t('Znów widać drogę do domu! O zmierzchu spójrz nad targ. Lampiony uniosą się nad dachami.','We can see the way home again! At dusk, look above the market to see lanterns rise over the rooftops.','We zien de weg naar huis weer! Kijk bij schemering boven de markt hoe de lampionnen opstijgen.')+'</p><p>'+route+'</p>✓ +32 🪙 · +30 XP · +3 💎');
+  if(!here)s+=back;
+  return s+btn('toggle74',r.show?t('Ukryj lampiony','Hide lanterns','Lampionnen verbergen'):t('Pokaż lampiony','Show lanterns','Lampionnen tonen'))
+ }
+ if(!r.started){
+  s+=card('Mira','<p>'+t('Po burzy zgasły trzy latarnie. Przynieś mi zboże i marchew na prowiant. Pokażę Ci, gdzie zacząć.','The storm put out three lanterns. Bring grain and a carrot for the journey. I’ll show you where to start.','Door de storm zijn drie lantaarns uitgegaan. Breng graan en een wortel voor onderweg. Ik wijs je de weg.')+'</p>'+inventory73()+'<p>+6 🪙 · +15 XP</p>');
+  if(!here)return s+back;
+  if(!a.market)return s+'<p>'+t('Postaw stragan Miry w zakładce Wioska.','Build Mira’s stall in the Village tab.','Bouw de kraam van Mira in het tabblad Dorp.')+'</p>'+trade;
+  return s+btn('offer74',t('Przekaż zapasy','Give supplies','Geef proviand')+' · 1 🌾 + 1 🥕',!a.roots||!a.grain)+garden
+ }
+ if(n===3){
+  s+=card('Teo','<p>'+t('Powtórz kolejność, w jakiej zapaliłeś latarnie. Ułożę tak samo kamienie i rozświetlimy wioskę.','Repeat the order in which you lit the lanterns. I’ll arrange my gems to light up the village.','Herhaal de volgorde waarin je de lantaarns aanstak. Ik leg mijn edelstenen in die volgorde en verlicht het dorp.')+'</p>+32 🪙 · +30 XP · +3 💎');
+  if(!here)return s+back;
+  if(!a.lodge){
+   s+='<p>'+t('Zbuduj chatę jubilera w wiosce.','Build the jeweller’s cottage in the village.','Bouw het huisje van de juwelier in het dorp.')+'</p><p>'+cost61({8:4,3:2})+'</p>';
+   if((inv[8]||0)<4)s+=btn('planks74',t('Zrób 4 deski','Make 4 planks','Maak 4 planken')+' · 2 🪵',(inv[4]||0)<2);
+   return s+trade
+  }
+  return s+'<div class="gems74">'+[2,0,1].map(i=>'<button data-gem74="'+i+'"><b>'+lamps74[i].mark+'</b>'+lamps74[i].name()+'</button>').join('')+'</div><p role="status" id="sequence74">○　○　○</p>'+
+   '<details><summary>'+t('Podpowiedź','Hint','Tip')+'</summary><p>'+route+'</p></details>'
+ }
+ const hints=[
+  t('Na zachód od obozu, za skałami.','West of camp, past the rocks.','Ten westen van het kamp, voorbij de rotsen.'),
+  t('W jaskini na lewo od domu. Wejdź pod belką z lampami.','Inside the cave left of the house. Walk under the lit arch.','In de grot links van het huis. Loop onder de verlichte boog door.'),
+  t('W jaskini naprzeciw obozu na Grzbiecie.','In the cave opposite the ridge camp.','In de grot tegenover het kamp op de Saffierrug.')
+ ];
+ s+='<p>'+t('Wyceluj w latarnię i dotknij UŻYJ lub naciśnij F. Zapamiętaj kolejność.','Aim at a lantern and tap USE or press F. Remember the order.','Richt op een lantaarn en tik op GEBRUIK of druk op F. Onthoud de volgorde.')+'</p>';
+ if(n)s+='<p>✓ '+route+'</p>';
+ const remaining=lamps74.filter((l,i)=>!r.order.includes(i));
+ const dest=remaining[0].area;
+ if(!remaining.some(l=>l.area===area61()))s+=dest===1?back:button73('visit-2','➜ '+region61(2),level61()<2);
+ for(const l of remaining){
+  s+=card(l.mark+' '+l.name()+' · '+region61(l.area),'<p>'+hints[lamps74.indexOf(l)]+'</p>+6 🪙 · +15 XP')
+ }
+ return s+btn('toggle74',r.track?t('Ukryj kompas','Hide compass','Kompas verbergen'):t('Pokaż kompas','Show compass','Kompas tonen'))
+}
+function bind74(){
+ const host=$('#book61');
+ for(const el of host.querySelectorAll('[data-go74]'))el.onclick=()=>homePanel61(el.dataset.go74);
+ if($('#planks74'))$('#planks74').onclick=()=>buy61('make',0,'lights');
+ if($('#offer74'))$('#offer74').onclick=offer74;
+ if($('#toggle74'))$('#toggle74').onclick=toggle74;
+ const seq=[],keys=host.querySelectorAll('[data-gem74]');
+ for(const key of keys)key.onclick=()=>{
+  if(key.disabled||host!==$('#book61'))return;
+  seq.push(+key.dataset.gem74);key.disabled=true;
+  const status=$('#sequence74');
+  status.textContent=seq.map(i=>lamps74[i].mark).join(' → ')+'　○'.repeat(3-seq.length);
+  if(seq.length<3)return;
+  if(!seq.every((v,i)=>route74().order[i]===v)){
+   status.textContent=choose('Spróbuj ponownie. Zajrzyj do podpowiedzi.','Try again. Check the hint.','Probeer het opnieuw. Bekijk de tip.')
+  }else if(feast74(seq))return;
+  else status.textContent=choose('Sprawdź zapis i spróbuj ponownie.','Check your save and retry.','Controleer de opslag en probeer het opnieuw.');
+  status.scrollIntoView({block:'nearest'});
+  seq.length=0;for(const b of keys)b.disabled=false
  }
 }
 
@@ -4678,6 +4944,7 @@ function dynamicGeometry(ray,light,climate){
  drawHeartWorld(v,ray,visible);
  if(area61()===1){drawHouse61(v,ray,visible);village73(v,ray,visible)}
  if(area61()===2)vault73(v,ray,visible);
+ if(area61())lanterns74(v,ray,visible,light);
  for(const e of (online.active?adventure.monsters:enemies)){
   if(e.kind!=='mane'&&(e.dead||e.hp<=0))continue;
   const y=surface(e.x,e.z),start=v.length;
@@ -4795,7 +5062,7 @@ function readSolo(text){
  try{
   const d=JSON.parse(text),object=v=>v&&typeof v==='object'&&!Array.isArray(v);
   const count=n=>Number.isSafeInteger(n)&&n>=0;
-  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5].includes(d.contentVersion)||
+  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5,6].includes(d.contentVersion)||
     typeof d.w!=='string'||d.w.length!==40536||!object(d.player)||
     !['x','y','z','yaw','pitch'].every(k=>Number.isFinite(d.player[k]))||
     !object(d.inv)||!object(d.stats)||!Object.values(d.inv).every(count)||!Object.values(d.stats).every(count)||
@@ -4804,7 +5071,7 @@ function readSolo(text){
   for(const k of ['hp','maxHp','sword','travelSpeed','boostUntil','gameTime','savedAt']){
    if(d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<0))return null;
   }
-  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion===5&&!valid73(d.journal61.life,d.gameTime||0)))return null;
+  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion>=5&&!valid73(d.journal61.life,d.gameTime||0)||d.contentVersion>=6&&!valid74(d.journal61.life)))return null;
   if(d.openedChests!==undefined&&(!Array.isArray(d.openedChests)||!d.openedChests.every(count)))return null;
   if(d.enemies!==undefined&&(!Array.isArray(d.enemies)||d.enemies.some(e=>!object(e)||!Number.isFinite(e.hp))))return null;
   if(d.skin!==undefined&&!['emerald','amber','purple'].includes(d.skin))return null;
@@ -4816,10 +5083,10 @@ function readSolo(text){
 function soloData(){
  let raw='';
  for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
- return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:5,savedAt:Date.now()});
+ return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:6,savedAt:Date.now()});
 }
 function newerSave(raw){
- try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>5}catch{return false}
+ try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>6}catch{return false}
 }
 function currentPrimary(){
  const current=localStorage.getItem(SAVE_KEY);
@@ -4888,6 +5155,7 @@ function recover(){
  const {d,raw}=value;awards55=readAwards(d.awards55);journal61=d.contentVersion>=3?d.journal61:fresh61();
  if(d.contentVersion===3)journal61.extra=fresh67();
  if(d.contentVersion===3||d.contentVersion===4)journal61.life=fresh73();
+ if(d.contentVersion===5)journal61.life.route=fresh74();
  for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
  player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;
  inv={...inv,...d.inv};selected=d.selected;coins=d.coins;xp=d.xp;stats={...stats,...d.stats};questStep=d.questStep;
@@ -5888,6 +6156,7 @@ function inspectWorld(scene){
   const ally=alliedPeer(person.peer),foe=ally?null:nearestPvpOpponent(person);
   return {person,foe,mode:ally?'ally':foe?'attack':'info',label:(ally?'🛡️ Sojusznik':foe?'⚔️ Rywal':'👤 Gracz')+' · '+person.peer.nick,detail:ally?'To członek Twojej drużyny.':isArena()?'Podejdź i wyceluj na arenie.':'Pojedynki są dostępne na arenie.'};
  }
+ if(model?.type==='lamp74')return inspectLamp74(model);
  if(model?.type==='life73')return inspect73(model);
  if(model?.type==='wild67')return {mode:model.t<=4.2?'use61':'info',fitting:'greet',label:'♥ '+petName73(area61()-1),detail:choose('Podejdź bliżej.','Move closer.','Kom dichterbij.')};
  if(model?.type==='fitting61')return inspect61(model);
@@ -5959,6 +6228,7 @@ function mine(expectedMob=null){
  if(expectedMob!=null&&a.enemy?.id!==expectedMob){
   cancelFocus();return toast('Cel poza zasięgiem · namierz ponownie');
  }
+ if(a.mode==='use61'&&a.lamp74!==undefined)return ignite74(a.lamp74);
  if(a.mode==='use61'&&a.life)return a.life==='vault'?act73('vault'):homePanel61(a.life);
  if(a.mode==='use61'&&a.fitting==='greet')return greet67();
  if(a.mode==='use61')return a.fitting==='plan'?homePanel61():interact61(a.fitting);
@@ -6263,7 +6533,7 @@ blockFx=(()=>{
   gl.drawArrays(gl.TRIANGLES,0,light.length/6);
   gl.disable(gl.BLEND);gl.depthMask(true);
  }
- return {add,draw,glow,clear};
+ return {add,draw,glow,clear,star};
 })();
 
 function updateResolution(){
@@ -6315,7 +6585,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.73';
+const labVersion='2.0-lab.74';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -6331,7 +6601,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 73</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 74</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -6475,7 +6745,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 73</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 74</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -6629,6 +6899,7 @@ function updatePeerLabels(vp){
 function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];const climate=online.active?null:sky73();if(climate)fog=climate.sky;gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(sceneFov,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);
  gl.uniform3f(uTone73,...(climate?climate.light:[1,1,1]));
  if(climate){
+  if(area61()&&route74().started&&running)pointer74();
   drawSky73(climate);
   const w=$('#weather'),label=weatherLabel73(climate);
   if(w&&w.translate)w.translate=false;
@@ -6740,10 +7011,11 @@ $('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{pe
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
  if(!overlay.hidden&&$('#camera67')){if(e.code==='Escape')menu(!hadSave);return}
  if(!overlay.hidden&&$('#book61')&&e.target instanceof HTMLInputElement){if(e.code==='Escape')e.target.blur();return}
+ if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('lights');return}
  if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('village');return}
  if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('trails');return}
  if(e.code==='KeyH'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61();return}
- if(!overlay.hidden&&$('#book61')){if(['Escape','KeyH','KeyJ','KeyV'].includes(e.code))close();return}
+ if(!overlay.hidden&&$('#book61')){if(['Escape','KeyH','KeyJ','KeyV','KeyL'].includes(e.code))close();return}
  if(!overlay.hidden&&($('#playground')||$('#family55')||$('#medals55'))){if(e.code==='Escape')menu(!hadSave);return}
 if(!overlay.hidden&&$('#soundPanel')){
  if(e.code==='Escape'){e.preventDefault();$('#soundBack').click()}
