@@ -1,4 +1,11 @@
 function seed67(){
+ if(area61()>=3){
+  critters=[];
+  enemies=sites83[area61()].slice(0,2).map(([x,z],k)=>({
+   x:x+2.5,z:z+2.5,homeX:x+2.5,homeZ:z+2.5,hp:4,dead:false,phase:k*2.7,cooldown:0
+  }));
+  return
+ }
  const winter=area61()===2;
  enemies=[{kind:winter?'ice67':'boar67',x:26.5,z:24.5,homeX:26.5,homeZ:24.5,hp:winter?4:3,dead:false,phase:0,cooldown:0}];
  if(winter)enemies.push(dragon73());

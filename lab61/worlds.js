@@ -1,34 +1,34 @@
-// Keep the active region in the original save fields. Two inactive voxel arrays
- // fit in the Android export envelope with room for player data and the ledger.
- const fresh61=()=>({area:0,maps:[null,null,null],stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
+// Keep original cores byte-for-byte. The three new regions use terrain edits only.
+ const fresh61=()=>({area:0,maps:Array(6).fill(null),wild83:mods83(),stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
  let journal61=fresh61();
  const area61=()=>online.active||online.wasOnline?0:journal61.area;
  const level61=()=>1+Math.floor(xp/45);
  const region61=i=>[
   choose('Zielona Kraina','Green Realm','Groene Wereld'),
   choose('Dolina Miodowych Sosen','Honey Pine Valley','Honingdennenvallei'),
-  choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug')][i];
- const caches61=[[],[[8,7],[33,27]],[[16,7],[26,5],[31,30]]];
- const treasures61=()=>area61()?caches61[area61()]:TREASURE_SPOTS;
- function valid61(j){
-  if(!j||![0,1,2].includes(j.area)||!Number.isInteger(j.stage)||j.stage<0||j.stage>4||
+  choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'),...names83()][i];
+ const caches61=[[],[[8,7],[33,27]],[[16,7],[26,5],[31,30]],[],[],[]];
+ const treasures61=()=>solo83()?allChests83(area61()):TREASURE_SPOTS;
+ function valid61(j,expanded=false){
+  if(!j||!regionId83(j.area)||(!expanded&&j.area>=3)||!Number.isInteger(j.stage)||j.stage<0||j.stage>4||
     typeof j.door!=='boolean'||(j.stage<4&&j.door)||!Number.isFinite(j.rest)||j.rest<0||
     !Array.isArray(j.decor)||j.decor.length>4||(j.stage<4&&j.decor.length)||
     j.decor.some((v,i)=>![0,1,2,3].includes(v)||i!==j.decor.indexOf(v)))return false;
-  return Array.isArray(j.maps)&&j.maps.length===3&&j.maps[j.area]===null&&
-   (j.area===0||!!j.maps[0])&&(!j.stage||j.area===1||!!j.maps[1])&&j.maps.every(m=>m===null||(
-    typeof m.w==='string'&&m.w.length===40536&&atob(m.w).length===blocks.length&&!/[^\x00-\x0a]/.test(atob(m.w))&&
+  return Array.isArray(j.maps)&&j.maps.length===(expanded?6:3)&&j.maps[j.area]===null&&
+   (j.area===0||!!j.maps[0])&&(!j.stage||j.area===1||!!j.maps[1])&&j.maps.every((m,i)=>m===null||(
+    (i>=3?m.w==='':typeof m.w==='string'&&m.w.length===40536&&atob(m.w).length===blocks.length&&!/[^\x00-\x0a]/.test(atob(m.w)))&&
     Array.isArray(m.opened)&&m.opened.every(Number.isSafeInteger)&&
     Array.isArray(m.life)&&m.life.length<=4&&m.life.every(v=>Number.isFinite(v)&&v>=0)));
  }
  function regionData61(){
   let raw='';
   for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
-  return {w:btoa(raw),opened:openedChests.slice(),life:enemies.map(e=>e.dead?0:Math.max(e.hp,0))};
+  return {w:area61()>=3?'':btoa(raw),opened:openedChests.slice(),life:enemies.map(e=>e.dead?0:Math.max(e.hp,0))};
  }
  function loadRegion61(data){
+  reset83();
   seedCreatures();openedChests=data?.opened.slice()||[];
-  if(!data){generate61();return}
+  if(!data){if(area61()<3)generate61();return}
   const raw=atob(data.w);
   for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
   data.life.forEach((v,i)=>{if(enemies[i]){enemies[i].hp=v;enemies[i].dead=v===0}});
@@ -40,7 +40,7 @@
   resetControls();blockFx?.clear();clearBlockGuide();shieldUntil=gameTime+25;
  }
  function travel61(next){
-  if(!localOnly()||![0,1,2].includes(next)||next===2&&level61()<2)return;
+  if(!localOnly()||!regionId83(next)||next===2&&level61()<2)return;
   if(soloBlocked||!persist()){toast(choose('Sprawdź zapis przed podróżą.','Check your save before travelling.','Controleer je opslag voordat je vertrekt.'));return}
   const j=journal61,from=j.area,prev=regionData61(),oldPlayer={...player},before=shieldUntil;
   const target=j.maps[next];
@@ -114,7 +114,7 @@
    put(x,8,16,9)
   }
   for(let a=-1;a<=1;a++)put(center+a,7,16,8);
-  for(const [x,z] of treasures61()){
+  for(const [x,z] of caches61[area61()]){
    if(z>20){bank(x,z,4);put(x,5,z,0)}
    put(x,4,z,10)
   }

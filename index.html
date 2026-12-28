@@ -1102,6 +1102,17 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
 .spans80 i{height:14px;flex:1;background:#10253d;border-radius:3px;transition:background .3s}
 #bridgeLink80,#campaign80,#gentle80{width:100%;margin:6px 0;min-height:44px;background:#184363;color:#9cffee;border:1px solid #4d9dad}
 
+#book61 article[data-land="3"]{background:linear-gradient(130deg,#743c22,#34253c)}
+#book61 article[data-land="4"]{background:linear-gradient(130deg,#076966,#0e3855)}
+#book61 article[data-land="5"]{background:linear-gradient(130deg,#593970,#162b4c)}
+.sites83{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:390px;margin:0 auto 14px;text-align:left}
+.sites83 div{padding:8px;border-radius:10px;background:#102842;border:1px solid #6597bb66;font:700 14px system-ui;color:#fff4d8;overflow-wrap:anywhere}
+.sites83 b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffe5ac;color:#102842}
+.sites83 small{display:block;color:#9be7f0;margin-left:27px;font-size:13px}
+#panel .legend83{font:600 13px/1.6 system-ui;color:#d4ede8;white-space:pre-wrap}
+#panel:has(.sites83) #atlas61{margin-top:8px}
+.sites83 i{display:inline-block;font:800 16px/1 system-ui;color:#ffd565}
+
 /* end lab55 style */
 </style>
 </head>
@@ -1329,7 +1340,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 80</div>
+ <div class="lab55">LAB 83</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -1532,37 +1543,37 @@ const locationLang=new URLSearchParams(location.search).get('lang');
 if(['pl','nl','en'].includes(locationLang)){try{localStorage.setItem('blokoria_language55',locationLang)}catch{}}
 switch55(locationLang||pref('blokoria_language55','pl'));
 
-// Keep the active region in the original save fields. Two inactive voxel arrays
- // fit in the Android export envelope with room for player data and the ledger.
- const fresh61=()=>({area:0,maps:[null,null,null],stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
+// Keep original cores byte-for-byte. The three new regions use terrain edits only.
+ const fresh61=()=>({area:0,maps:Array(6).fill(null),wild83:mods83(),stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
  let journal61=fresh61();
  const area61=()=>online.active||online.wasOnline?0:journal61.area;
  const level61=()=>1+Math.floor(xp/45);
  const region61=i=>[
   choose('Zielona Kraina','Green Realm','Groene Wereld'),
   choose('Dolina Miodowych Sosen','Honey Pine Valley','Honingdennenvallei'),
-  choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug')][i];
- const caches61=[[],[[8,7],[33,27]],[[16,7],[26,5],[31,30]]];
- const treasures61=()=>area61()?caches61[area61()]:TREASURE_SPOTS;
- function valid61(j){
-  if(!j||![0,1,2].includes(j.area)||!Number.isInteger(j.stage)||j.stage<0||j.stage>4||
+  choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'),...names83()][i];
+ const caches61=[[],[[8,7],[33,27]],[[16,7],[26,5],[31,30]],[],[],[]];
+ const treasures61=()=>solo83()?allChests83(area61()):TREASURE_SPOTS;
+ function valid61(j,expanded=false){
+  if(!j||!regionId83(j.area)||(!expanded&&j.area>=3)||!Number.isInteger(j.stage)||j.stage<0||j.stage>4||
     typeof j.door!=='boolean'||(j.stage<4&&j.door)||!Number.isFinite(j.rest)||j.rest<0||
     !Array.isArray(j.decor)||j.decor.length>4||(j.stage<4&&j.decor.length)||
     j.decor.some((v,i)=>![0,1,2,3].includes(v)||i!==j.decor.indexOf(v)))return false;
-  return Array.isArray(j.maps)&&j.maps.length===3&&j.maps[j.area]===null&&
-   (j.area===0||!!j.maps[0])&&(!j.stage||j.area===1||!!j.maps[1])&&j.maps.every(m=>m===null||(
-    typeof m.w==='string'&&m.w.length===40536&&atob(m.w).length===blocks.length&&!/[^\x00-\x0a]/.test(atob(m.w))&&
+  return Array.isArray(j.maps)&&j.maps.length===(expanded?6:3)&&j.maps[j.area]===null&&
+   (j.area===0||!!j.maps[0])&&(!j.stage||j.area===1||!!j.maps[1])&&j.maps.every((m,i)=>m===null||(
+    (i>=3?m.w==='':typeof m.w==='string'&&m.w.length===40536&&atob(m.w).length===blocks.length&&!/[^\x00-\x0a]/.test(atob(m.w)))&&
     Array.isArray(m.opened)&&m.opened.every(Number.isSafeInteger)&&
     Array.isArray(m.life)&&m.life.length<=4&&m.life.every(v=>Number.isFinite(v)&&v>=0)));
  }
  function regionData61(){
   let raw='';
   for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
-  return {w:btoa(raw),opened:openedChests.slice(),life:enemies.map(e=>e.dead?0:Math.max(e.hp,0))};
+  return {w:area61()>=3?'':btoa(raw),opened:openedChests.slice(),life:enemies.map(e=>e.dead?0:Math.max(e.hp,0))};
  }
  function loadRegion61(data){
+  reset83();
   seedCreatures();openedChests=data?.opened.slice()||[];
-  if(!data){generate61();return}
+  if(!data){if(area61()<3)generate61();return}
   const raw=atob(data.w);
   for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
   data.life.forEach((v,i)=>{if(enemies[i]){enemies[i].hp=v;enemies[i].dead=v===0}});
@@ -1574,7 +1585,7 @@ switch55(locationLang||pref('blokoria_language55','pl'));
   resetControls();blockFx?.clear();clearBlockGuide();shieldUntil=gameTime+25;
  }
  function travel61(next){
-  if(!localOnly()||![0,1,2].includes(next)||next===2&&level61()<2)return;
+  if(!localOnly()||!regionId83(next)||next===2&&level61()<2)return;
   if(soloBlocked||!persist()){toast(choose('Sprawdź zapis przed podróżą.','Check your save before travelling.','Controleer je opslag voordat je vertrekt.'));return}
   const j=journal61,from=j.area,prev=regionData61(),oldPlayer={...player},before=shieldUntil;
   const target=j.maps[next];
@@ -1648,7 +1659,7 @@ switch55(locationLang||pref('blokoria_language55','pl'));
    put(x,8,16,9)
   }
   for(let a=-1;a<=1;a++)put(center+a,7,16,8);
-  for(const [x,z] of treasures61()){
+  for(const [x,z] of caches61[area61()]){
    if(z>20){bank(x,z,4);put(x,5,z,0)}
    put(x,4,z,10)
   }
@@ -1798,7 +1809,7 @@ const plot61=(x,z)=>area61()===1&&x>=17&&x<=23&&z>=11&&z<=17;
  }
 
 function floor61(x,z,feet){
-  if(!area61())return surface(x,z);
+  if(!area61()&&!outer83(Math.floor(x),Math.floor(z)))return surface(x,z);
   x=Math.floor(x);z=Math.floor(z);
   for(let y=Math.min(Y-1,Math.floor(feet+.12));y>=0;y--){
    const id=at(x,y,z);
@@ -1842,17 +1853,17 @@ function floor61(x,z,feet){
 const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste huis');
  const guideName61=()=>choose('Dom i krainy','Home and realms','Huis en werelden');
  function homeLinks61(){
-  return localOnly()?`<button id="open61" translate="no"><span class="cabin61" aria-hidden="true"></span><strong>${guideName61()}</strong><small>${journal61.stage===4?region61(journal61.area):houseTitle61()+' · '+journal61.stage+'/4'}</small><b>H</b></button>`:''
+  return localOnly()?`<button id="open61" translate="no"><span class="cabin61" aria-hidden="true"></span><strong>${guideName61()}</strong><small>${choose('6 krain','6 realms','6 werelden')} · 120 × 120</small><b>H</b></button>`:''
  }
  function badge61(){
   if(!localOnly()||!area61())return;
   const j=journal61;
-  const short=area61()===2?choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'):j.stage===4?choose('Urządź dom','Furnish your home','Richt je huis in'):steps61()[j.stage];
+  const short=area61()>=3?region61(area61()):area61()===2?choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'):j.stage===4?choose('Urządź dom','Furnish your home','Richt je huis in'):steps61()[j.stage];
   const q=$('#quest');
-  q.innerHTML=`<button translate="no" id="hud61">${area61()===1?'🏡':'💎'} ${short} · ${area61()===2?openedChests.length+'/3':j.stage===4?j.decor.length+'/4':j.stage+'/4'}</button>`;
+  q.innerHTML=`<button translate="no" id="hud61">${area61()===1?'🏡':'💎'} ${short} · ${area61()>=2?openedChests.length+'/'+treasures61().length:j.stage===4?j.decor.length+'/4':j.stage+'/4'}</button>`;
   $('#hud61').onclick=()=>homePanel61();badge74(q)
  }
- function homePanel61(tab=area61()===2?'atlas':'house'){
+ function homePanel61(tab=area61()>=2?'atlas':'house'){
   if(!localOnly())return;
   const j=journal61,n=j.stage,l=level61();
   const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73(),lights:'✦ '+title74()+' · '+route74().order.length+'/3',story:'✧ '+campaign80()};
@@ -1871,10 +1882,10 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    const trails=[
     choose('Twoja pierwsza osada i obóz.','Your original settlement and camp.','Je eerste dorp en kamp.'),
     choose('Dom stoi na polanie. Szukaj oświetlonej bramy na lewo od domu, za sosnami.','Find the lit cave entrance left of the house, beyond the pines.','Zoek de verlichte ingang links van je huis, achter de dennen.'),
-    choose('Wejdź pod belkę z latarniami i szukaj skarbów w obu odnogach jaskini.','Pass under the lanterns and search both branches of the cave.','Loop onder de lantaarns door en zoek in beide gangen van de grot.')];
+    choose('Wejdź pod belkę z latarniami i szukaj skarbów w obu odnogach jaskini.','Pass under the lanterns and search both branches of the cave.','Loop onder de lantaarns door en zoek in beide gangen van de grot.'),...trails83()];
    body=trails.map((t,i)=>{
     const seen=j.area===i?openedChests:j.maps[i]?.opened||[];
-    return `<article data-land="${i}"><strong>${['🌄','🌲','❄️'][i]} ${region61(i)}</strong><p>${t}</p><small>🎁 ${seen.length}/${i?caches61[i].length:5}</small>`+
+    return `<article data-land="${i}"><strong>${landIcons83[i]} ${region61(i)}</strong><p>${t}</p><small>120 × 120　·　🎁 ${seen.length}/${allChests83(i).length}</small>`+
      travel(i,i===2&&l<2?'🔒 '+title+' 2':i===j.area?choose('Wróć do obozu','Return to camp','Terug naar het kamp'):choose('Podróżuj','Travel','Reizen'))+'</article>'
    }).join('')+`<p>${choose('Ekwipunek zabierasz ze sobą. R przenosi do obozu w bieżącej krainie.','You keep your inventory. R returns to the current realm’s camp.','Je neemt je spullen mee. R brengt je terug naar het kamp in deze wereld.')}</p>`
   }else if(tab==='levels'){
@@ -1902,7 +1913,7 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    ${body}<button class="secondary" id="return61">${choose('Wróć do gry','Return to game','Terug naar het spel')}</button></section>`);
   bind73();bindBook67();bind74();bind80();
   for(const a of panel.querySelectorAll('[data-tab61]'))a.onclick=()=>homePanel61(a.dataset.tab61);
-  for(let i=0;i<4;i++){
+  for(let i=0;i<6;i++){
    const route=$('#visit61-'+i),object=$('#decor61-'+i);
    if(route)route.onclick=()=>travel61(i);
    if(object)object.onclick=()=>buy61('decor',i)
@@ -2037,6 +2048,13 @@ function drawDeck67(v,ray){
 }
 
 function seed67(){
+ if(area61()>=3){
+  critters=[];
+  enemies=sites83[area61()].slice(0,2).map(([x,z],k)=>({
+   x:x+2.5,z:z+2.5,homeX:x+2.5,homeZ:z+2.5,hp:4,dead:false,phase:k*2.7,cooldown:0
+  }));
+  return
+ }
  const winter=area61()===2;
  enemies=[{kind:winter?'ice67':'boar67',x:26.5,z:24.5,homeX:26.5,homeZ:24.5,hp:winter?4:3,dead:false,phase:0,cooldown:0}];
  if(winter)enemies.push(dragon73());
@@ -2884,7 +2902,7 @@ function paintBridge80(){
  if(!r){el.textContent=t('Oczekiwanie na pokój…','Waiting for room…','Wachten op de kamer…');return}
  const runes=['✦','☾','❄'];
  el.innerHTML='<div class="spans80">'+Array.from({length:6},(_,i)=>'<i class="'+(i<r.step?'lit':'')+'"></i>').join('')+'</div><strong>'+r.step+'/6 · '+
- (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 80','Invite a second LAB 80 player','Nodig een tweede LAB 80-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
+ (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 83','Invite a second LAB 83 player','Nodig een tweede LAB 83-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
  if(r.step===6)return;
  el.innerHTML+='<div class="rune80">'+runes[r.index]+'</div><div class="tools80">'+[0,1,2].map(n=>{
   const i=(n+r.step)%3;
@@ -2921,6 +2939,340 @@ function sampleFrame80(t){
  }
 }
 document.addEventListener('visibilitychange',()=>{if(sample80)sample80.last=0});
+
+// LAB 83. The original 40 × 40 cells keep their coordinates, including saved builds.
+// The surrounding ring is deterministic. Only edits go into the solo journal.
+const EDGE83=40, SIDE83=120, TILE83=10;
+const solo83=()=>!online.active&&!online.wasOnline;
+const core83=(x,z)=>x>=0&&z>=0&&x<N&&z<N;
+const within83=(x,z)=>x>=-EDGE83&&z>=-EDGE83&&x<N+EDGE83&&z<N+EDGE83;
+const key83=(x,z)=>(x+EDGE83)*SIDE83+z+EDGE83;
+const tile83=(x,z)=>Math.floor(x/TILE83)*12+Math.floor(z/TILE83);
+const cells83=new Map(), meshes83=new Map();
+function mods83(){return Array.from({length:6},()=>({}))}
+const regionId83=i=>Number.isInteger(i)&&i>=0&&i<6;
+const landIcons83=['🌄','🌲','❄️','🏜️','💧','🏰'];
+const names83=()=>[
+ choose('Wydmy Słońca','Sun Dunes','Zonneduinen'),
+ choose('Dolina Kaskad','Cascade Valley','Watervalvallei'),
+ choose('Marchia Baszt','Tower Marches','Torenmark')];
+const sites83=[
+ // castle, ruins, tunnel, falls and lake. The central 40 × 40 remains untouched.
+ [[57,19],[-21,52],[18,-21],[-21,12]],
+ [[-20,20],[60,53],[51,-16],[12,57]],
+ [[15,57],[-19,39],[60,22],[10,-20]],
+ [[53,-17],[20,5],[-19,20],[56,54]],
+ [[-16,59],[54,25],[22,58],[20,4]],
+ [[20,4],[58,55],[-20,18],[57,-18]]
+];
+const finds83=sites83.map(([a,b,c,d])=>[
+ [a[0],a[1]-3],[b[0]+3,b[1]-1],[c[0],c[1]-3],[d[0]+8,d[1]+3]
+]);
+const allChests83=i=>(i===0?TREASURE_SPOTS:caches61[i]).concat(finds83[i]);
+function valid83(j){
+ return Array.isArray(j.wild83)&&j.wild83.length===6&&j.wild83.every((changes,i)=>{
+  if(!changes||typeof changes!=='object'||Array.isArray(changes))return false;
+  for(const k in changes){
+   const n=Number(k),v=changes[k],p=Math.floor(n/Y);
+   if(!Number.isSafeInteger(n)||String(n)!==k||n<0||n>=SIDE83*SIDE83*Y||n%Y===0||
+     !Number.isInteger(v)||v<0||v>9||i<3&&core83(Math.floor(p/SIDE83)-EDGE83,p%SIDE83-EDGE83))return false;
+  }
+  return true
+ })
+}
+function clear83(){
+ cells83.clear();
+ for(const mesh of meshes83.values())dispose83(mesh);
+ meshes83.clear();
+ dirty=true
+}
+function reset83(){
+ clear83();
+ if(area61()>=3)blocks.fill(0)
+}
+function column83(x,z,i){
+ const [castle,ruin,cave,lake]=sites83[i];
+ const u=x-lake[0],w=z-lake[1],pool=(u/7)**2+((w-3)/5)**2;
+ const a=x-cave[0],b=z-cave[1],ridge=Math.hypot(a*.91,b*.86);
+ const m=x-castle[0],n=z-castle[1],r=x-ruin[0],s=z-ruin[1];
+ const flat=Math.max(Math.abs(m),Math.abs(n))<=10||Math.max(Math.abs(r),Math.abs(s))<=7||
+  Math.hypot(x-20,z-20)<6||Math.abs(x-20)<=1||Math.abs(z-20)<=1;
+ const desert=i===3,ice=i===2;
+ const noise=(p,q)=>rnd(p+101*i,q-53*i);
+ const hill=Math.sin(x*.15+i)*Math.cos(z*.13-i)*1.75+Math.cos((x+z)*.12);
+ const slope=Math.max(0,1-Math.hypot(x+20,z+21)/21);
+ let h=flat?4:clamp(Math.round(4+hill*(desert ? .85 : .58)+slope*(8+3*Math.sin(x*.43+z*.27))),3,15);
+ const path=Math.abs(m)<=1&&n>=7&&n<16||Math.abs(a)<=1&&b>=7&&b<=14;
+ if(path)h=4;
+ const bank=Math.abs(u)<=10&&w>=-9&&w<=10;
+ if(bank)h=pool<=1?2:pool<1.53?3:4;
+ if(bank&&w<=-3)h=Math.max(h,Math.round(11-Math.abs(u)*.86-Math.abs(w+4)*.68));
+ const tunnel=ridge<=9;
+ if(tunnel)h=Math.max(4,Math.round(14-ridge*.92+noise(x,z)*1.4));
+ const rock=tunnel||h>7||bank&&w<=-3;
+ const top=pool<=1.53?7:rock?3:desert||ice?7:path?8:1;
+ return {h,top,tunnel,bank,flat,path,ice,a,b,u,w,m,n,r,s,pool}
+}
+function tree83(x,z,i){
+ if(!within83(x,z)||core83(x,z)&&i<3||rnd(x+71*i,z+12)<(i===1||i===5 ? .905 : .96))return 0;
+ const t=column83(x,z,i);
+ return t.flat||t.tunnel||t.bank||t.path||t.h>7?0:t.h
+}
+function generateTile83(tx,tz){
+ const i=area61(),data=new Uint8Array(TILE83*TILE83*Y),offsetX=tx*TILE83,offsetZ=tz*TILE83;
+ for(let dx=0;dx<TILE83;dx++)for(let dz=0;dz<TILE83;dz++){
+  const x=offsetX+dx,z=offsetZ+dz,o=(dx*TILE83+dz)*Y;
+  const {h,top,a,b,m,n,u,w,r,s,tunnel,bank,path}=column83(x,z,i);
+  const put=(y,v)=>{if(y>=0&&y<Y)data[o+y]=v};
+  for(let y=0;y<h;y++)put(y,y===h-1?top:y<h-2?3:2);
+  if(tunnel){
+   // A through passage and a wider, illuminated vault.
+   if(Math.abs(a)<=1||Math.abs(a)<=4&&Math.abs(b)<=4){
+    for(let y=4;y<8;y++)put(y,0);
+    put(3,Math.abs(a)<=1?8:3);
+    if(Math.abs(a)===1&&b%3===0&&h>8)put(8,9);
+    if(Math.abs(a)===4&&b%2===0){put(4,6);put(5,6)}
+   }
+  }else if(Math.max(Math.abs(m),Math.abs(n))<=9){
+   const tower=Math.abs(m)>=5&&Math.abs(n)>=5;
+   const wall=Math.abs(m)===7||Math.abs(n)===7;
+   const gate=Math.abs(m)<=1&&n===7;
+   if(tower){
+    const rim=[5,9].includes(Math.abs(m))||[5,9].includes(Math.abs(n));
+    for(let y=4;y<=12;y++)if(rim||y===11)put(y,y===9&&(m+n)%3===0?9:3);
+    if(rim&&(m+n)%2===0)put(13,3);
+    if(Math.abs(m)===7&&Math.abs(n)===7){put(12,4);put(13,4);put(14,9)}
+   }else if(wall){
+    const gap=m===-7&&n>=1&&n<=3;
+    for(let y=4;y<=9;y++)if((!gate||y>=8)&&!gap)put(y,y===8?8:3);
+    if(!gap&&(m+n)%2===0)put(10,3);
+    if(n===7&&Math.abs(m)===2)put(8,9);
+    if(n===-7&&Math.abs(m)<3){
+     for(let y=5;y<10;y++)put(y,Math.abs(m)+Math.abs(y-7)===2?9:6)
+    }
+   }else if(Math.abs(m)<=1||Math.abs(n)<=1)put(3,8);
+   if(m===-4&&n>=-4&&n<=1)for(let y=4;y<=5-n;y++)put(y,3)
+  }else if(Math.abs(r)<=6&&Math.abs(s)<=6){
+   if(Math.max(Math.abs(r),Math.abs(s))<=5)put(3,(r+s)%2?7:8);
+   if(Math.abs(r)===4&&s%4===0){
+    const end=s===4?10:6+Math.floor(5*rnd(x,z));
+    for(let y=4;y<end;y++)put(y,y===end-1?9:3)
+   }
+   if(s===4&&Math.abs(r)<4)put(9,8);
+   if(s===-4&&Math.abs(r)<4)for(let y=4;y<6+2*Math.cos(r);y++)put(y,3);
+   if(s===-4&&Math.abs(r)<=1)put(5,Math.abs(r)?9:6);
+   if(s===-4&&r===0){put(6,9);put(7,6)}
+  }else if(!bank&&!path&&rnd(x-68,z+97)>.988&&Math.hypot(x-20,z-20)>8)put(h,6);
+  if(bank&&Math.abs(u)===3&&w===-2)put(h,6);
+  if(bank&&Math.abs(u)>=4&&Math.abs(u)<=7&&w>=-3&&w<=-1){
+   const cap=2+Math.floor(4*rnd(z,x));
+   for(let y=h;y<h+cap;y++)put(y,3);
+   put(h+cap,Math.abs(u)===4?6:1)
+  }
+ }
+ // Look beyond the tile for tree crowns, so boundaries do not cut them in half.
+ for(let x=offsetX-2;x<offsetX+TILE83+2;x++)for(let z=offsetZ-2;z<offsetZ+TILE83+2;z++){
+  const h=tree83(x,z,i);if(!h)continue;
+  const height=3+Math.floor(3*rnd(z,x));
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+   const dx=x+a-offsetX,dz=z+b-offsetZ;
+   if(dx<0||dz<0||dx>=TILE83||dz>=TILE83)continue;
+   const o=(dx*TILE83+dz)*Y,d=Math.abs(a)+Math.abs(b);
+   if(!d)for(let y=h;y<h+height;y++)data[o+y]=i===2?6:4;
+   if(i===2)continue;
+   for(let j=-1;j<=2;j++){
+    const p=o+h+height+j;
+    if(!data[p]&&d<=(i===3?(j===0?2:0):2-j))data[p]=5
+   }
+  }
+ }
+ for(const [x,z] of finds83[i]){
+  const dx=x-offsetX,dz=z-offsetZ;
+  if(dx>=0&&dx<TILE83&&dz>=0&&dz<TILE83)data[(dx*TILE83+dz)*Y+4]=10
+ }
+ const edits=journal61.wild83[i];
+ for(let dx=0;dx<TILE83;dx++)for(let dz=0;dz<TILE83;dz++){
+  const k=key83(offsetX+dx,offsetZ+dz)*Y,o=(dx*TILE83+dz)*Y;
+  for(let y=1;y<Y;y++)if(edits[k+y]!==undefined)data[o+y]=edits[k+y]
+ }
+ return data
+}
+function tileData83(x,z){
+ const k=tile83(x,z);
+ if(!cells83.has(k))cells83.set(k,generateTile83(Math.floor(x/TILE83),Math.floor(z/TILE83)));
+ return cells83.get(k)
+}
+function offset83(x,y,z){return (((x+EDGE83)%TILE83)*TILE83+(z+EDGE83)%TILE83)*Y+y}
+function outer83(x,z){return solo83()&&(journal61.area>=3||!core83(x,z))}
+function edit83(x,y,z,id){
+ tileData83(x,z)[offset83(x,y,z)]=id;
+ journal61.wild83[journal61.area][key83(x,z)*Y+y]=id
+}
+
+// Uploaded meshes and sampled tile data are bounded by the player's viewing radius.
+// Coordinates go to a signed byte attribute (-40..80, including corners).
+function dispose83(mesh){
+ gl.deleteBuffer(mesh.solid);gl.deleteBuffer(mesh.leaf)
+}
+function invalidate83(x,z){
+ for(const [a,b] of [[x,z],[x-1,z],[x+1,z],[x,z-1],[x,z+1]]){
+  if(!within83(a,b))continue;
+  const k=tile83(a,b),mesh=meshes83.get(k);
+  if(mesh){dispose83(mesh);meshes83.delete(k)}
+ }
+}
+function tint83(id,x,y,z,dy){
+ const i=area61();
+ if(i<3&&core83(x,z)){
+  if(i)return palette61(id,x,y,z);
+  if(id===1)return dy===1?(z<9?[.72,.69,.36]:x<13?[.22,.68,.33]:[.39,.76,.40]):dy===0?[.39,.48,.26]:COLORS[1]
+ }
+ if(id===1)return dy===0?[.41,.45,.27]:i===4?[.18,.71,.51]:i===5?[.46,.65,.32]:[.37,.68,.36];
+ if(id===3)return [[.39,.49,.58],[.45,.41,.42],[.34,.49,.7],[.78,.41,.21],[.26,.47,.54],[.43,.39,.54]][i];
+ if(id===7&&i===2)return [.83,.93,1];
+ if(id===5)return [[.13,.53,.26],[.81,.49,.10],[.5,.84,.97],[.35,.61,.25],[.10,.60,.44],[.61,.23,.13]][i];
+ if(id===6&&i===5)return [.82,.43,.98];
+ return COLORS[id]
+}
+function buildMesh83(tx,tz){
+ const x0=tx*TILE83,z0=tz*TILE83;
+ solidsMesh.used=leavesMesh.used=0;
+ for(let x=x0;x<x0+TILE83;x++)for(let z=z0;z<z0+TILE83;z++){
+  const tile=outer83(x,z)?tileData83(x,z):null,offset=offset83(x,0,z);
+  for(let y=0;y<Y;y++){
+   const id=tile?tile[offset+y]:blocks[idx(x,y,z)];
+   if(!id)continue;
+   const arr=id===5?leavesMesh:solidsMesh,variation=.94+rnd(x*17+y,z*13)*.11;
+   for(const face of FACES){
+    const [dx,dy,dz]=face.d;
+    if(dy===-1&&y===0)continue;
+    const adjacent=at(x+dx,y+dy,z+dz);
+    if(adjacent&&!(adjacent===5&&id!==5))continue;
+    appendFace(arr,x,y,z,face.c,tint83(id,x,y,z,dy),face.shade*variation)
+   }
+  }
+ }
+ const solid=gl.createBuffer(),leaf=gl.createBuffer();
+ return {solid,leaf,base:uploadTerrain(solid,solidsMesh),crown:uploadTerrain(leaf,leavesMesh)}
+}
+let visible83=[];
+function stream83(){
+ if(dirty){for(const m of meshes83.values())dispose83(m);meshes83.clear();dirty=false}
+ const radius=saver55||smoothGraphics?24:34;
+ const centerX=Math.floor(player.x/TILE83),centerZ=Math.floor(player.z/TILE83);
+ const gaze=sightRay(100),visible=modelVisibility(gaze,true);
+ const range=Math.ceil(radius/TILE83);
+ const needed=new Set(),near=new Set();
+ visible83=[];leafFaces=solidFaces=0;
+ for(let a=Math.max(-4,centerX-range-1);a<=Math.min(7,centerX+range+1);a++){
+  for(let b=Math.max(-4,centerZ-range-1);b<=Math.min(7,centerZ+range+1);b++){
+   const k=a*12+b,x=a*TILE83+5,z=b*TILE83+5;
+   near.add(k);
+   if(Math.hypot(player.x-x,player.z-z)>radius+7.1)continue;
+   needed.add(k);
+   if(!visible(x,9,z,12))continue;
+   if(!meshes83.has(k))meshes83.set(k,buildMesh83(a,b));
+   const mesh=meshes83.get(k);
+   visible83.push(mesh);solidFaces+=mesh.base;leafFaces+=mesh.crown
+  }
+ }
+ for(const [k,m] of meshes83)if(!needed.has(k)){dispose83(m);meshes83.delete(k)}
+ for(const k of cells83.keys())if(!near.has(k))cells83.delete(k);
+ gl.uniform1f(uHorizon83,radius)
+}
+function water83(v,visible){
+ const [x,z]=sites83[area61()][3];
+ if(!visible(x,6,z,14)||Math.hypot(x-player.x,z-player.z)>46)return;
+ const t=gameTime;
+ for(let a=-7;a<=7;a++){
+  const length=Math.floor(5*Math.sqrt(1-(a/7)**2));
+  for(let b=3-length;b<=3+length;b++){
+   if(at(x+a,2,z+b))continue;
+   const l=.5+.5*Math.sin(.94*a+b*.69+t*2);
+   drawCube(v,x+a+.5,2.01,z+b+.5,1,.62+.08*l,1,[.08+.07*l,.59+.13*l,.83+.14*l])
+  }
+ }
+ for(let a=-2;a<=2;a++){
+  const u=x+a+.5,y=column83(x+a,z-3,area61()).h;
+  drawCube(v,u,y,z-3.5,1,.12,1.97,[.21,.78,.97]);
+  drawCube(v,u,2.6,z-1.94,1,y-2.45,.32,[.16+.04*a,.69+.05*Math.sin(5*a),.98]);
+  drawCube(v,u,2.56,z-1.36,1,.48+.14*Math.cos(a+t*3),1.2,[.47,.9,1]);
+  for(let j=0;j<4;j++){
+   const d=(t*3.4+j*2.15+2*rnd(a,j))%(y-2.7);
+   drawCube(v,u+.25*Math.sin(a+j),y-d,z-1.76,.16,.76,.06,[.75,.97,1])
+  }
+  drawCube(v,u,2.63,z-.64,1,.29+.12*Math.sin(t*5+a),.78,[.82,.99,1])
+ }
+}
+
+const landmarks83=()=>[
+ choose('Zamek','Castle','Kasteel'),choose('Ruiny','Ruins','Ruïnes'),
+ choose('Jaskinia','Cave','Grot'),choose('Wodospad','Waterfall','Waterval')];
+const trails83=()=>[
+ choose('Przejdź pod bramą ruin. Za zachodnim pasmem wydm znajdziesz jaskinię.','Walk through the ruined gate. A cave lies beyond the western dunes.','Ga door de ruïnepoort. Achter de westelijke duinen ligt een grot.'),
+ choose('Podążaj na północ do jeziora. Szukaj skarbu na wschodnim brzegu.','Head north to the lake. Look for treasure on the east bank.','Ga noordwaarts naar het meer. Zoek een schat aan de oostelijke oever.'),
+ choose('Wejdź przez południową bramę zamku i przeszukaj dziedziniec.','Enter the castle through the south gate and search the courtyard.','Ga door de zuidpoort van het kasteel en doorzoek de binnenplaats.')];
+function atlas83(c,ctx){
+ const i=area61(),t=choose,sites=sites83[i],names=landmarks83();
+ const tag=panel.querySelector('.tag');
+ tag.translate=false;tag.textContent=region61(i)+'  ·  120 × 120';
+ const legend=c.previousElementSibling;
+ legend.translate=false;legend.className='legend83';
+ legend.textContent=t('▲ Ty   ⌂ Obóz   ◆ Skarb   ● Strażnik','▲ You   ⌂ Camp   ◆ Treasure   ● Guardian','▲ Jij   ⌂ Kamp   ◆ Schat   ● Wachter');
+ c.width=c.height=600;
+ c.style.imageRendering='auto';
+ const px=x=>(x+EDGE83+.5)*5;
+ const [lx,lz]=sites[3];
+ // Do not load off-screen voxel tiles just to open the atlas.
+ for(let x=-EDGE83;x<80;x++)for(let z=-EDGE83;z<80;z++){
+  let h,id,lake=false;
+  if(i<3&&core83(x,z)){
+   h=surface(x,z);id=at(x,h-1,z)
+  }else{
+   const col=column83(x,z,i);h=col.h;id=col.top;
+   lake=col.pool<=1||Math.abs(x-lx)<=2&&z>=lz-4&&z<lz;
+   if(tree83(x,z,i))id=5;
+   if(cells83.has(tile83(x,z))){
+    h=surface(x,z);id=at(x,h-1,z)
+   }
+   if(lake)id=0;
+  }
+  const shade=Math.round((h-4)*7+9*rnd(x,z));
+  const color=lake?[25,150,194]:id===7?(i===2?[167,209,234]:[209,161,87]):
+   id===3?[83,99,124]:id===4||id===5?[24,86,71]:id===8?[172,115,74]:[56,133,91];
+  ctx.fillStyle='rgb('+color.map(n=>n+shade).join(',')+')';
+  ctx.fillRect(px(x)-2.5,px(z)-2.5,5,5)
+ }
+ ctx.save();ctx.translate(200,200);ctx.scale(.625,.625);
+ if(i===1||i===2)map61(ctx);ctx.restore();
+ ctx.strokeStyle='#e7ffd33d';ctx.lineWidth=2;ctx.strokeRect(200,200,200,200);
+ ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ const marker=(x,z,r,color,s='')=>{
+  ctx.fillStyle=color;ctx.strokeStyle='#091e36';ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(px(x),px(z),r,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(s){ctx.fillStyle='#0c243b';ctx.fillText(s,px(x),px(z))}
+ };
+ for(const e of enemies)if(!e.dead&&e.hp>0)marker(e.x-.5,e.z-.5,8,'#ff6165');
+ treasures61().forEach(([x,z],k)=>{
+  if(openedChests.includes(k)||Math.hypot(player.x-x-.5,player.z-z-.5)>10)return;
+  ctx.fillStyle='#ffd256';ctx.beginPath();
+  const u=px(x),v=px(z);ctx.moveTo(u,v-10);ctx.lineTo(u+9,v);ctx.lineTo(u,v+10);ctx.lineTo(u-9,v);
+  ctx.closePath();ctx.fill();ctx.strokeStyle='#292232';ctx.lineWidth=3;ctx.stroke()
+ });
+ sites.forEach(([x,z],k)=>marker(x,z,17,'#ffe5ac',String(k+1)));
+ marker(20,20,16,'#e1fff6','⌂');
+ ctx.fillStyle='white';ctx.fillText('N ↑',300,24);
+ ctx.save();ctx.translate(px(player.x-.5),px(player.z-.5));ctx.rotate(player.yaw);
+ ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(13,13);ctx.lineTo(0,8);ctx.lineTo(-13,13);ctx.closePath();
+ ctx.lineWidth=5;ctx.fillStyle='#ffdc47';ctx.strokeStyle='#04203d';ctx.stroke();ctx.fill();ctx.restore();
+ const list=document.createElement('div');list.translate=false;list.className='sites83';
+ list.innerHTML=sites.map(([x,z],k)=>{
+  const dx=x+.5-player.x,dz=z+.5-player.z;
+  const dir='<i aria-hidden="true" style="transform:rotate('+Math.atan2(dx,-dz)+'rad)">↑</i>';
+  return '<div><b>'+(k+1)+'</b> '+names[k]+'<small>'+dir+' '+Math.round(Math.hypot(dx,dz))+' m</small></div>'
+ }).join('');
+ c.after(list)
+}
 
 /* end lab55 modules */
 const N=40,Y=19,SAVE_KEY='blokoria_save_v1', STARTSEED=46211;
@@ -3516,7 +3868,7 @@ function plotsMenu(){
  });
 }
 
-function decodeWorld(raw){if(typeof raw!=='string'||raw.length>44000)return false;try{const bytes=atob(raw);if(bytes.length!==blocks.length)return false;for(let i=0;i<bytes.length;i++)blocks[i]=bytes.charCodeAt(i);dirty=true;return true}catch{return false}}
+function decodeWorld(raw){if(typeof raw!=='string'||raw.length>44000)return false;try{const bytes=atob(raw);if(bytes.length!==blocks.length)return false;clear83();for(let i=0;i<bytes.length;i++)blocks[i]=bytes.charCodeAt(i);dirty=true;return true}catch{return false}}
 function emitOnline(data){
  if(online.active&&(checking||document.hidden)&&data.type!=='session_check')return false;
  if(online.socket?.readyState===WebSocket.OPEN){try{online.socket.send(JSON.stringify(data));return true}catch{}}return false}
@@ -5169,6 +5521,7 @@ for(const peer of online.peers.values()){
 }
 if(online.active){const pet=ownProfile()?.pet;if(pet&&pet!=='none')drawPet(v,player.x+.95,player.y-1.62,player.z+.3,pet,ray,visible)}
 // Visuals are appended only after model hit testing is complete.
+if(climate&&solo83())water83(v,visible);
 if(climate)showers73(v,visible,climate);
 if(light)blockFx.draw(v,light,online.renderAt);
 return light?new Float32Array(v):null}
@@ -5177,10 +5530,19 @@ function drawEntities(dat){if(!dat.length)return;gl.bindBuffer(gl.ARRAY_BUFFER,e
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function rnd(x,z){let a=(Math.imul(x+971,374761393)+Math.imul(z+131,668265263)+STARTSEED)|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
 function idx(x,y,z){return (x*Y+y)*N+z}
-function inside(x,y,z){return x>=0&&z>=0&&x<N&&z<N&&y>=0&&y<Y}
-function at(x,y,z){return inside(x,y,z)?blocks[idx(x,y,z)]:0}
-function put(x,y,z,id){if(inside(x,y,z)){blocks[idx(x,y,z)]=id;dirty=true}}
-function surface(x,z){x=Math.floor(x);z=Math.floor(z);if(x<0||z<0||x>=N||z>=N)return 999;for(let y=Y-1;y>=0;y--){let b=at(x,y,z);if(b&&b!==5)return y+1}return 0}
+function inside(x,y,z){return y>=0&&y<Y&&(core83(x,z)||solo83()&&within83(x,z))}
+function at(x,y,z){
+ if(!inside(x,y,z))return 0;
+ return outer83(x,z)?tileData83(x,z)[offset83(x,y,z)]:blocks[idx(x,y,z)]
+}
+function put(x,y,z,id){
+ if(!inside(x,y,z))return;
+ if(outer83(x,z))edit83(x,y,z,id);
+ else blocks[idx(x,y,z)]=id;
+ if(!solo83())dirty=true;
+ else if(!dirty)invalidate83(x,z)
+}
+function surface(x,z){x=Math.floor(x);z=Math.floor(z);if(!inside(x,0,z))return 999;for(let y=Y-1;y>=0;y--){let b=at(x,y,z);if(b&&b!==5)return y+1}return 0}
 function groundHeight(x,z){let h=Math.floor(4.5+Math.sin(x*.31)*1.35+Math.cos(z*.27)*1.1+(rnd(x,z)-.5)*2.1);if(Math.abs(x-20)<4&&Math.abs(z-20)<4)h=4;return clamp(h,2,8)}
 function generate(){blocks.fill(0);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=groundHeight(x,z),sandy=(x<3||z<3||x>N-4||z>N-4)&&rnd(z,x)>.43;for(let y=0;y<h;y++)put(x,y,z,y===h-1?(sandy?7:1):y>=h-3?2:3)}
  for(let x=3;x<N-3;x++)for(let z=3;z<N-3;z++){
@@ -5217,11 +5579,11 @@ function soloWarning(message){
 // Validate the entire record before changing even one cell of the live world.
 // LAB 1–8 share the v1 envelope. A newer format must survive a downgrade.
 function readSolo(text){
- if(!text||text.length>150000)return null;
+ if(!text||text.length>600000)return null;
  try{
   const d=JSON.parse(text),object=v=>v&&typeof v==='object'&&!Array.isArray(v);
   const count=n=>Number.isSafeInteger(n)&&n>=0;
-  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5,6,7].includes(d.contentVersion)||
+  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5,6,7,8].includes(d.contentVersion)||
     typeof d.w!=='string'||d.w.length!==40536||!object(d.player)||
     !['x','y','z','yaw','pitch'].every(k=>Number.isFinite(d.player[k]))||
     !object(d.inv)||!object(d.stats)||!Object.values(d.inv).every(count)||!Object.values(d.stats).every(count)||
@@ -5230,7 +5592,7 @@ function readSolo(text){
   for(const k of ['hp','maxHp','sword','travelSpeed','boostUntil','gameTime','savedAt']){
    if(d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<0))return null;
   }
-  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion>=5&&!valid73(d.journal61.life,d.gameTime||0)||d.contentVersion>=6&&!valid74(d.journal61.life)||d.contentVersion>=7&&!valid80(d.journal61)))return null;
+  if(d.contentVersion>=3&&(!valid61(d.journal61,d.contentVersion>=8)||d.contentVersion>=8&&!valid83(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion>=5&&!valid73(d.journal61.life,d.gameTime||0)||d.contentVersion>=6&&!valid74(d.journal61.life)||d.contentVersion>=7&&!valid80(d.journal61)))return null;
   if(d.openedChests!==undefined&&(!Array.isArray(d.openedChests)||!d.openedChests.every(count)))return null;
   if(d.enemies!==undefined&&(!Array.isArray(d.enemies)||d.enemies.some(e=>!object(e)||!Number.isFinite(e.hp))))return null;
   if(d.skin!==undefined&&!['emerald','amber','purple'].includes(d.skin))return null;
@@ -5242,10 +5604,10 @@ function readSolo(text){
 function soloData(){
  let raw='';
  for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
- return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:7,savedAt:Date.now()});
+ return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:8,savedAt:Date.now()});
 }
 function newerSave(raw){
- try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>7}catch{return false}
+ try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>8}catch{return false}
 }
 function currentPrimary(){
  const current=localStorage.getItem(SAVE_KEY);
@@ -5312,12 +5674,16 @@ function recover(){
   return false;
  }
  const {d,raw}=value;awards55=readAwards(d.awards55);journal61=d.contentVersion>=3?d.journal61:fresh61();
+ if(d.contentVersion>=3&&d.contentVersion<8){
+  journal61.maps.push(null,null,null);journal61.wild83=mods83()
+ }
+ clear83();
  if(d.contentVersion===3)journal61.extra=fresh67();
  if(d.contentVersion===3||d.contentVersion===4)journal61.life=fresh73();
  if(d.contentVersion===5)journal61.life.route=fresh74();
  if([5,6].includes(d.contentVersion))journal61.life.story=fresh80();
  for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
- player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;
+ player={...player,...d.player};player.x=clamp(player.x,.6-EDGE83,N+EDGE83-.6);player.z=clamp(player.z,.6-EDGE83,N+EDGE83-.6);player.y=clamp(player.y,2,Y+4);player.vy=0;
  inv={...inv,...d.inv};selected=d.selected;coins=d.coins;xp=d.xp;stats={...stats,...d.stats};questStep=d.questStep;
  boostUntil=d.boostUntil||0;skin=d.skin||'emerald';gameTime=d.gameTime||0;
  hp=d.hp??5;maxHp=d.maxHp??5;sword=d.sword||1;travelSpeed=d.travelSpeed||1;openedChests=d.openedChests||[];
@@ -5773,7 +6139,7 @@ function exportSave(){
 }
 $('#saveFileInput').addEventListener('change',async e=>{
   const f=e.target.files?.[0];e.target.value='';if(!f)return;
-  if(f.size>150000){alert('Plik zapisu jest zbyt duży.');return}
+  if(f.size>600000){alert('Plik zapisu jest zbyt duży.');return}
   try{
     const raw=await f.text();
     if(!readSolo(raw))throw Error();
@@ -6070,8 +6436,11 @@ function renderEnergy(){
 }
 function shopMenu(){if(online.active)return energyMenu();const skinChoices=[['emerald','🌿','Leśny styl','Darmowy'],['amber','🟠','Złoty styl','40 monet'],['purple','🟣','Kosmiczny styl','100 monet']];open(`<div class="tag">SKLEP TESTOWY</div><h2>🛍️ Sklep w grze</h2><p>Monety zdobywasz za misje. Prawdziwe płatności i reklamy nie są jeszcze podłączone.</p><div class="pill" style="display:inline-block">🪙 ${coins} monet</div><div class="products">${skinChoices.map(([id,emoji,label,cost])=>`<div class="product"><span>${emoji}</span><strong>${label}</strong><small>${cost}</small><button data-skin="${id}">${skin===id?'Wybrany':'Wybierz / kup'}</button></div>`).join('')}<div class="product"><span>⚡</span><strong>Bonus 2× surowce</strong><small>50 monet • 3 min gry</small><button id="getBoost">Kup za monety</button></div><div class="product"><span>❤️</span><strong>Eliksir życia</strong><small>20 monet • +3 serca</small><button id="healPotion">Kup za monety</button></div><div class="product"><span>⚔️</span><strong>Wzmocnij miecz</strong><small>100 monet • stały bonus do ataku</small><button id="getSword">Ulepsz</button></div><div class="product"><span>👟</span><strong>Szybszy bieg</strong><small>80 monet • stałe przyspieszenie</small><button id="getSpeed">Ulepsz</button></div></div><div class="divider"></div><p class="note">💳 PAKIETY ZA EURO: w przygotowaniu • 📺 REKLAMY Z NAGRODĄ: w przygotowaniu.<br>W tej wersji nie pobieramy pieniędzy ani nie wyświetlamy reklam. Ulepszenia bojowe działają tylko solo; w online serwer kontroluje obrażenia.</p><button class="primary" id="back">WRÓĆ DO GRY</button>`);document.querySelectorAll('[data-skin]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.skin;let cost=id==='amber'?40:id==='purple'?100:0;let unlocked=JSON.parse(localStorage.getItem('blokoria_skins')||'["emerald"]');if(online.active&&cost>0){toast('Skórki za monety są na razie dostępne tylko solo');return}if(!unlocked.includes(id)){if(coins<cost){toast('Za mało monet!');return}coins-=cost;unlocked.push(id);localStorage.setItem('blokoria_skins',JSON.stringify(unlocked))}skin=id;updateUI();shopMenu();toast('Nowy wygląd aktywny!')});$('#getBoost').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<50){toast('Zbierz jeszcze trochę monet');return}coins-=50;boostUntil=gameTime+180;updateUI();shopMenu();toast('⚡ Bonus aktywny przez 3 minuty!')};$('#healPotion').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(coins<20){toast('Za mało monet');return}if(hp>=maxHp){toast('Masz komplet serc');return}coins-=20;hp=Math.min(maxHp,hp+3);updateUI();shopMenu();persist();toast('❤️ Odnowiono zdrowie!')};$('#getSword').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(sword>=3){toast('Miecz jest już maksymalnie ulepszony');return}if(coins<100){toast('Za mało monet');return}coins-=100;sword++;updateUI();shopMenu();persist();toast('⚔️ Miecz poziom '+sword)};$('#getSpeed').onclick=()=>{if(online.active){toast('⚠️ Ulepszenie działa tylko w trybie solo');return}if(travelSpeed>=1.55){toast('Bieg już ulepszony');return}if(coins<80){toast('Za mało monet');return}coins-=80;travelSpeed=1.55;updateUI();shopMenu();persist();toast('👟 Teraz poruszasz się szybciej!')};$('#back').onclick=close}
 function mapMenu(){const t=townState();const progress=t.max?100:Math.max(0,Math.min(100,(t.current-t.prev)/(t.next-t.prev)*100));open(`<div class="tag">ODKRYWAJ I BUDUJ</div><h2>🧭 Mapa świata</h2><p style="margin-bottom:3px">🟡 Ty · 🔵 Znajomi · 🎁 Skarby · 🔴 Strażnicy</p><canvas id="mapCanvas" class="mapcanvas" width="320" height="320" aria-label="Mapa świata"></canvas><h2 style="font-size:19px;margin-top:8px">🏰 ${t.name}</h2><p>Postawione bloki: <strong>${t.current}</strong>${t.max?' · Maksymalny poziom':` · Następna osada przy ${t.next} blokach`}</p><div class="realmprogress"><i style="width:${progress}%"></i></div><div id="mapFriends" style="margin-top:10px"></div><div class="buttons" style="margin-top:14px"><button class="secondary" id="goTasks">🎯 Misje</button><button class="primary" id="mapBack">WRÓĆ DO GRY</button></div>`);
-const c=$('#mapCanvas'),cx=c.getContext('2d');cx.fillStyle='#132b35';cx.fillRect(0,0,320,320);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=surface(x,z),id=at(x,Math.max(0,h-1),z);cx.fillStyle=id===5?'#356f46':id===7?'#c5ad70':id===3?'#7c8793':id===4?'#746044':'#47764b';cx.fillRect(x*8,z*8,8,8)}
+const c=$('#mapCanvas'),cx=c.getContext('2d');
+if(localOnly())atlas83(c,cx);else{
+cx.fillStyle='#132b35';cx.fillRect(0,0,320,320);for(let x=0;x<N;x++)for(let z=0;z<N;z++){let h=surface(x,z),id=at(x,Math.max(0,h-1),z);cx.fillStyle=id===5?'#356f46':id===7?'#c5ad70':id===3?'#7c8793':id===4?'#746044':'#47764b';cx.fillRect(x*8,z*8,8,8)}
 map61(cx);for(let i=0;i<treasures61().length;i++){if(openedChests.includes(i))continue;const [x,z]=treasures61()[i];if(area61()&&Math.hypot(player.x-x-.5,player.z-z-.5)>5)continue;cx.fillStyle='#ffe39c';cx.fillRect(x*8-2,z*8-2,12,12);cx.fillStyle='#4b2c10';cx.fillRect(x*8+2,z*8+1,4,4)}for(const e of (online.active?adventure.monsters:enemies)){if(e.dead||e.hp<=0)continue;cx.fillStyle='#ff5364';cx.beginPath();cx.arc(e.x*8,e.z*8,4,0,Math.PI*2);cx.fill()}cx.fillStyle='#ffef85';cx.beginPath();cx.arc(player.x*8,player.z*8,5,0,Math.PI*2);cx.fill();cx.strokeStyle='#25343b';cx.lineWidth=2;cx.stroke();
+}
 // Na mapie wyraźnie zaznaczamy niebieskie postacie znajomych.
 if(online.active){
  const friends=$('#mapFriends');
@@ -6429,6 +6798,7 @@ gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`
  varying vec3 vColor,vOffset;
  varying float vDistance;
  uniform vec3 uFog,uTone73,uSky73;
+ uniform float uHorizon83;
  uniform float uVeil80;
  uniform vec2 uCutaway;
  void main(){
@@ -6468,7 +6838,7 @@ if(uSky73.z>0.0){
    float pattern=fract(dot(mod(floor(gl_FragCoord.xy),16.0),vec2(0.375,0.5625)));
    if(pattern>=cover)discard;
   }
-  float fog=clamp((vDistance-11.0)/52.0,0.0,0.91);
+  float fog=uHorizon83>0.0?smoothstep(8.0,uHorizon83,vDistance):clamp((vDistance-11.0)/52.0,0.0,0.91);
   gl_FragColor=vec4(mix(vColor*uTone73,uFog,fog),1.0);
  }`));
 gl.linkProgram(pr);
@@ -6478,11 +6848,12 @@ const uVeil80=gl.getUniformLocation(pr,'uVeil80');
 const uSky73=gl.getUniformLocation(pr,'uSky73'),uTone73=gl.getUniformLocation(pr,'uTone73');
 const uCutaway=gl.getUniformLocation(pr,'uCutaway'),leafBuffer=gl.createBuffer();
 let leafFaces=0;
+const uHorizon83=gl.getUniformLocation(pr,'uHorizon83');
 const aPos=gl.getAttribLocation(pr,'aPos'),aColor=gl.getAttribLocation(pr,'aColor'),uMatrix=gl.getUniformLocation(pr,'uMatrix'),uCamera=gl.getUniformLocation(pr,'uCamera'),uFog=gl.getUniformLocation(pr,'uFog');
 const buffer=gl.createBuffer(),lineBuffer=gl.createBuffer(),entityBuffer=gl.createBuffer();let solidFaces=0;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
 // Boki sześcianu: współrzędne w obrębie jednej komórki.
 const FACES=[{d:[0,1,0],c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],shade:1.22},{d:[0,0,1],c:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],shade:.77},{d:[0,0,-1],c:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],shade:.91},{d:[1,0,0],c:[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],shade:.88},{d:[-1,0,0],c:[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],shade:.68},{d:[0,-1,0],c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],shade:.53}];
-// Terrain has integer corners (0..40). Four packed xyz/rgb vertices per
+// Terrain has signed integer corners (-40..80). Four packed xyz/rgb vertices per
 // face replace two float triangles. Dynamic models keep sub-block precision.
 const terrainBatch=4096,terrainIndices=gl.createBuffer();
 {
@@ -6528,7 +6899,7 @@ function drawTerrain(target,faces){
  gl.enableVertexAttribArray(aColor);
  // Rebase vertex attributes so even large player builds fit 16-bit indices.
  for(let i=0;i<faces;i+=terrainBatch){
-  gl.vertexAttribPointer(aPos,3,gl.UNSIGNED_BYTE,false,6,i*24);
+  gl.vertexAttribPointer(aPos,3,gl.BYTE,false,6,i*24);
   gl.vertexAttribPointer(aColor,3,gl.UNSIGNED_BYTE,true,6,i*24+3);
   gl.drawElements(gl.TRIANGLES,Math.min(faces-i,terrainBatch)*6,gl.UNSIGNED_SHORT,0);
  }
@@ -6560,7 +6931,7 @@ function drawFoliage(aim){
  const insideLeaves=at(Math.floor(player.x),Math.floor(player.y),Math.floor(player.z))===5;
  if(fighting)gl.uniform2f(uCutaway,3.8,0);
  else if(insideLeaves)gl.uniform2f(uCutaway,1.75,0.125);
- drawTerrain(leafBuffer,leafFaces);
+ if(solo83()){for(const m of visible83)drawTerrain(m.leaf,m.crown)}else drawTerrain(leafBuffer,leafFaces);
  if(fighting||insideLeaves)gl.uniform2f(uCutaway,0,0);
 }
 function perspective(fov,aspect,near,far){let f=1/Math.tan(fov/2),nf=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0])}
@@ -6759,7 +7130,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.80';
+const labVersion='2.0-lab.83';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -6775,7 +7146,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 80</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 83</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -6919,7 +7290,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 80</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 83</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -7070,7 +7441,7 @@ function updatePeerLabels(vp){
   el.hidden=!found;
  }
 }
-function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];const climate=online.active?null:sky73();if(climate)fog=climate.sky;gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(sceneFov,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);
+function render(){online.renderAt=performance.now();resize();if(!solo83()&&dirty)rebuild();let daylight=online.active?(adventure.worldClock>355&&adventure.worldClock<530?.52:.9):(.78+.15*Math.sin(gameTime*.025));let fog=[.38*daylight,.65*daylight,.83*daylight];if(online.active&&adventure.weather.includes('Deszcz'))fog=[.31*daylight,.43*daylight,.54*daylight];if(online.active&&online.heart?.unlocked&&Math.hypot(player.x-17.5,player.z-34.5)<5)fog=[.31,.25,.58];const climate=online.active?null:sky73();if(climate)fog=climate.sky;gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);const vp=matmul(perspective(sceneFov,innerWidth/Math.max(1,innerHeight),.075,100),view());gl.uniformMatrix4fv(uMatrix,false,vp);gl.uniform3f(uCamera,player.x,player.y,player.z);gl.uniform3f(uFog,...fog);
  gl.uniform3f(uTone73,...(climate?climate.light:[1,1,1]));
  if(climate){
   if(area61()&&route74().started&&running)pointer74();
@@ -7080,7 +7451,10 @@ function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();
   if(w&&w.textContent!==label)w.textContent=label
  }
  if(online.active&&online.bridge80?.step===6)drawSky73({angle:-Math.PI/2,alt:-1});
- drawTerrain(buffer,solidFaces);
+ if(solo83()){
+  stream83();
+  for(const m of visible83)drawTerrain(m.solid,m.base)
+ }else{gl.uniform1f(uHorizon83,0);drawTerrain(buffer,solidFaces)}
  const scene={climate};
  const aim=inspectWorld(scene);
  drawFoliage(aim);
@@ -7090,10 +7464,10 @@ function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();
  updatePeerLabels(vp);
 }
 function physics(dt){rotate67(dt);const forward=(pressed.KeyW||pressed.ArrowUp?1:0)-(pressed.KeyS||pressed.ArrowDown?1:0)-joy.y;const side=(pressed.KeyD?1:0)-(pressed.KeyA?1:0)+joy.x;let len=Math.hypot(forward,side)||1,f=forward/len,s=side/len,speed=(pressed.ShiftLeft?6:4.15)*(online.active?1:travelSpeed),dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*s)*speed*dt;
- function canGo(x,z){if(x<.6||z<.6||x>N-.6||z>N-.6)return false;if(area61())return canWalk61(x,z,player.y-1.62);let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}
+ function canGo(x,z){const margin=solo83()?EDGE83:0;if(x<.6-margin||z<.6-margin||x>N+margin-.6||z>N+margin-.6)return false;if(area61()||outer83(Math.floor(x),Math.floor(z)))return canWalk61(x,z,player.y-1.62);let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}
  if(canGo(player.x+dx,player.z))player.x+=dx;if(canGo(player.x,player.z+dz))player.z+=dz;
  let feet=player.y-1.62,floor=floor61(player.x,player.z,feet);if(player.ground){if(floor>feet-.45&&floor<=feet+1.12)player.y=floor+1.62;else player.ground=false}
- if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if(area61()&&player.vy>0){const limit=ceiling61(player.x,player.z,feet)-.17;if(player.y>limit){player.y=limit;player.vy=0}}if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
+ if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if((area61()||outer83(Math.floor(player.x),Math.floor(player.z)))&&player.vy>0){const limit=ceiling61(player.x,player.z,feet)-.17;if(player.y>limit){player.y=limit;player.vy=0}}if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
  if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
 function frame(t){

@@ -1,5 +1,5 @@
 function floor61(x,z,feet){
-  if(!area61())return surface(x,z);
+  if(!area61()&&!outer83(Math.floor(x),Math.floor(z)))return surface(x,z);
   x=Math.floor(x);z=Math.floor(z);
   for(let y=Math.min(Y-1,Math.floor(feet+.12));y>=0;y--){
    const id=at(x,y,z);

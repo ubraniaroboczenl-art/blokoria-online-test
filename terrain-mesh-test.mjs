@@ -7,13 +7,14 @@ import terrain from './world-generator.js';
 // uncompressed triangles, including a world exceeding a single index batch.
 const {N,Y,createWorld,index}=terrain,blocks=createWorld();
 const html=readFileSync('index.html','utf8');
-const parts=['const area61=', 'const COLORS=', 'function rnd(', 'function idx(', 'function inside(', 'function at(']
+const parts=['const area61=', 'const COLORS=', 'function rnd(', 'function idx(', 'const core83=', 'const solo83=', 'function outer83(', 'function inside(']
   .map(prefix=>html.split('\n').find(line=>line.trimStart().startsWith(prefix)));
+parts.push(html.slice(html.indexOf('function at(x,y,z)'),html.indexOf('function put(x,y,z,id)')));
 parts.push(html.slice(html.indexOf('const FACES='),html.indexOf('function drawFoliage(')));
 const uploads={},drawn={},bound={},attrs={};
 let indexUploads=0;
 const gl={
-  ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,UNSIGNED_BYTE:3,UNSIGNED_SHORT:4,TRIANGLES:5,STATIC_DRAW:6,
+  ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,BYTE:7,UNSIGNED_BYTE:3,UNSIGNED_SHORT:4,TRIANGLES:5,STATIC_DRAW:6,
   createBuffer:()=> 'indices',
   bindBuffer(target,object){bound[target]=object},
   bufferData(target,data,usage){
@@ -27,7 +28,7 @@ const gl={
     const key=bound[this.ARRAY_BUFFER],base=drawn[key]*24;
     assert.equal(bound[this.ELEMENT_ARRAY_BUFFER],'indices');
     assert.deepEqual([mode,type,offset],[this.TRIANGLES,this.UNSIGNED_SHORT,0]);
-    assert.deepEqual(attrs.position,[3,this.UNSIGNED_BYTE,false,6,base]);
+    assert.deepEqual(attrs.position,[3,this.BYTE,false,6,base]);
     assert.deepEqual(attrs.color,[3,this.UNSIGNED_BYTE,true,6,base+3]);
     assert.ok(count>0 && count<=uploads.indices.length && count%6===0);
     drawn[key]+=count/6;

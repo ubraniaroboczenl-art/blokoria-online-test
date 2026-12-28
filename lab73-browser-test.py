@@ -27,7 +27,7 @@ with sync_playwright() as pw:
       foe:()=>enemies.map(e=>[e.x,surface(e.x,e.z),e.z,e.hp,e.dead]),
       friend:()=>{const a=critters[0],x=a.x+.32*Math.sin(gameTime*.56),z=a.z+.27*Math.cos(gameTime*.56);return [x,surface(x,z)+.58,z]},
       snapshot:()=>[journal61.extra,inv,xp,coins,selected,player.yaw,joy.x,joy.y],
-      migrate:()=>{const d=JSON.parse(soloData());delete d.journal61.extra;d.contentVersion=3;d.inv[4]=20;d.inv[7]=3;localStorage.setItem(SAVE_KEY,JSON.stringify(d));soloBlocked=true},
+      migrate:()=>{const d=JSON.parse(soloData());delete d.journal61.wild83;d.journal61.maps.length=3;delete d.journal61.extra;d.contentVersion=3;d.inv[4]=20;d.inv[7]=3;localStorage.setItem(SAVE_KEY,JSON.stringify(d));soloBlocked=true},
       retry:()=>claim67(1),save:persist,
       advance:n=>{for(let i=0;i<n*20;i++)physics(.05)},
       clock:t=>{gameTime=t;render();return [sky73(),gl.getError()]},
@@ -152,7 +152,7 @@ with sync_playwright() as pw:
     act(20.5,4.7,4.5)
     assert life()['crown']
     data=saved()
-    assert data['contentVersion']==7
+    assert data['contentVersion']==8
     page.reload()
     click('#startGame')
     assert life()==data['journal61']['life']

@@ -1,17 +1,17 @@
 const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste huis');
  const guideName61=()=>choose('Dom i krainy','Home and realms','Huis en werelden');
  function homeLinks61(){
-  return localOnly()?`<button id="open61" translate="no"><span class="cabin61" aria-hidden="true"></span><strong>${guideName61()}</strong><small>${journal61.stage===4?region61(journal61.area):houseTitle61()+' · '+journal61.stage+'/4'}</small><b>H</b></button>`:''
+  return localOnly()?`<button id="open61" translate="no"><span class="cabin61" aria-hidden="true"></span><strong>${guideName61()}</strong><small>${choose('6 krain','6 realms','6 werelden')} · 120 × 120</small><b>H</b></button>`:''
  }
  function badge61(){
   if(!localOnly()||!area61())return;
   const j=journal61;
-  const short=area61()===2?choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'):j.stage===4?choose('Urządź dom','Furnish your home','Richt je huis in'):steps61()[j.stage];
+  const short=area61()>=3?region61(area61()):area61()===2?choose('Szafirowy Grzbiet','Sapphire Ridge','Saffierrug'):j.stage===4?choose('Urządź dom','Furnish your home','Richt je huis in'):steps61()[j.stage];
   const q=$('#quest');
-  q.innerHTML=`<button translate="no" id="hud61">${area61()===1?'🏡':'💎'} ${short} · ${area61()===2?openedChests.length+'/3':j.stage===4?j.decor.length+'/4':j.stage+'/4'}</button>`;
+  q.innerHTML=`<button translate="no" id="hud61">${area61()===1?'🏡':'💎'} ${short} · ${area61()>=2?openedChests.length+'/'+treasures61().length:j.stage===4?j.decor.length+'/4':j.stage+'/4'}</button>`;
   $('#hud61').onclick=()=>homePanel61();badge74(q)
  }
- function homePanel61(tab=area61()===2?'atlas':'house'){
+ function homePanel61(tab=area61()>=2?'atlas':'house'){
   if(!localOnly())return;
   const j=journal61,n=j.stage,l=level61();
   const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73(),lights:'✦ '+title74()+' · '+route74().order.length+'/3',story:'✧ '+campaign80()};
@@ -30,10 +30,10 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    const trails=[
     choose('Twoja pierwsza osada i obóz.','Your original settlement and camp.','Je eerste dorp en kamp.'),
     choose('Dom stoi na polanie. Szukaj oświetlonej bramy na lewo od domu, za sosnami.','Find the lit cave entrance left of the house, beyond the pines.','Zoek de verlichte ingang links van je huis, achter de dennen.'),
-    choose('Wejdź pod belkę z latarniami i szukaj skarbów w obu odnogach jaskini.','Pass under the lanterns and search both branches of the cave.','Loop onder de lantaarns door en zoek in beide gangen van de grot.')];
+    choose('Wejdź pod belkę z latarniami i szukaj skarbów w obu odnogach jaskini.','Pass under the lanterns and search both branches of the cave.','Loop onder de lantaarns door en zoek in beide gangen van de grot.'),...trails83()];
    body=trails.map((t,i)=>{
     const seen=j.area===i?openedChests:j.maps[i]?.opened||[];
-    return `<article data-land="${i}"><strong>${['🌄','🌲','❄️'][i]} ${region61(i)}</strong><p>${t}</p><small>🎁 ${seen.length}/${i?caches61[i].length:5}</small>`+
+    return `<article data-land="${i}"><strong>${landIcons83[i]} ${region61(i)}</strong><p>${t}</p><small>120 × 120　·　🎁 ${seen.length}/${allChests83(i).length}</small>`+
      travel(i,i===2&&l<2?'🔒 '+title+' 2':i===j.area?choose('Wróć do obozu','Return to camp','Terug naar het kamp'):choose('Podróżuj','Travel','Reizen'))+'</article>'
    }).join('')+`<p>${choose('Ekwipunek zabierasz ze sobą. R przenosi do obozu w bieżącej krainie.','You keep your inventory. R returns to the current realm’s camp.','Je neemt je spullen mee. R brengt je terug naar het kamp in deze wereld.')}</p>`
   }else if(tab==='levels'){
@@ -61,7 +61,7 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    ${body}<button class="secondary" id="return61">${choose('Wróć do gry','Return to game','Terug naar het spel')}</button></section>`);
   bind73();bindBook67();bind74();bind80();
   for(const a of panel.querySelectorAll('[data-tab61]'))a.onclick=()=>homePanel61(a.dataset.tab61);
-  for(let i=0;i<4;i++){
+  for(let i=0;i<6;i++){
    const route=$('#visit61-'+i),object=$('#decor61-'+i);
    if(route)route.onclick=()=>travel61(i);
    if(object)object.onclick=()=>buy61('decor',i)

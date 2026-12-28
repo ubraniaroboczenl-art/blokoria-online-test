@@ -139,7 +139,7 @@ public final class GameActivity extends Activity {
                 return true;
             }
             try {
-                if (data == null || data.length() > 150000) throw new IOException();
+                if (data == null || data.length() > 600000) throw new IOException();
                 JSONObject save = new JSONObject(data);
                 if (save.getInt("version") != 1 || save.getString("w").length() != 40536)
                     throw new IOException();

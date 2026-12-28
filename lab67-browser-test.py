@@ -27,7 +27,7 @@ with sync_playwright() as pw:
       foe:()=>enemies.map(e=>[e.x,surface(e.x,e.z),e.z,e.hp,e.dead]),
       friend:()=>{const a=critters[0],x=a.x+.32*Math.sin(gameTime*.56),z=a.z+.27*Math.cos(gameTime*.56);return [x,surface(x,z)+.58,z]},
       snapshot:()=>[journal61.extra,inv,xp,coins,selected,player.yaw,joy.x,joy.y],
-      migrate:()=>{const d=JSON.parse(soloData());delete d.journal61.extra;d.contentVersion=3;d.inv[4]=20;d.inv[7]=3;localStorage.setItem(SAVE_KEY,JSON.stringify(d));soloBlocked=true},
+      migrate:()=>{const d=JSON.parse(soloData());delete d.journal61.wild83;d.journal61.maps.length=3;delete d.journal61.extra;d.contentVersion=3;d.inv[4]=20;d.inv[7]=3;localStorage.setItem(SAVE_KEY,JSON.stringify(d));soloBlocked=true},
       retry:()=>claim67(1),save:persist,
       render
     };let hadSave=recover();""")
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
         click('#hud61')
         if i==2: click('#make61')
         click('#build61')
-    assert saved()['contentVersion']==7
+    assert saved()['contentVersion']==8
     page.keyboard.press('j')
     before=snapshot()
     page.evaluate("""window.oldSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){
