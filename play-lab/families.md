@@ -1,6 +1,6 @@
-# Dzieci i bezpieczeństwo danych · ocena LAB 49
+# Dzieci i bezpieczeństwo danych · ocena LAB 80
 
-Tryb rodzinny jest opcjonalny. Domyślna wersja LAB pozwala grać z innymi. Lokalna zagadka nie dowodzi wieku ani zgody opiekuna. Tryb nie obejmuje innych przeglądarek i urządzeń. Testy LAB nie dają certyfikacji Families.
+Tryb rodzinny jest opcjonalny. Domyślna wersja LAB pozwala grać z innymi. Lokalny PIN ogranicza dostęp w tej instalacji. Sam PIN nie potwierdza wieku ani zgody opiekuna. Tryb nie obejmuje innych przeglądarek i urządzeń. Testy LAB nie dają certyfikacji Families.
 
 ## Przed udostępnieniem gry dzieciom
 

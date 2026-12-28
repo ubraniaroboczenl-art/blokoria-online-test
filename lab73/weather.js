@@ -20,6 +20,8 @@ function drawSky73(w){
  }
  skyBuffer73??=gl.createBuffer();
  attach(skyBuffer73);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vs),gl.DYNAMIC_DRAW);
+ const show=online.active?online.bridge80?.step===6:life73().story.won;
+ gl.uniform1f(uVeil80,show?1+(gameTime%240)*Math.PI/120:0);
  gl.uniform3f(uSky73,Math.cos(w.angle),w.alt,w.rain||w.snow ? .63:1);
  gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.DEPTH_TEST);
  gl.uniform3f(uSky73,0,0,0)

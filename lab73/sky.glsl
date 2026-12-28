@@ -8,6 +8,15 @@ if(uSky73.z>0.0){
    float moon=distance(dir,-sun);
    sky+=vec3(.83,.94,1.)*night*(1.-smoothstep(.056,.060,moon));
    if(night>.05&&dir.y>0.){
+    if(uVeil80>0.){
+     float t=uVeil80-1.;
+     float wave=sin(5.*dir.x+3.*dir.z+3.*t);
+     float ridge=.33+.098*wave+.046*sin(12.*dir.z-6.*t);
+     float h=dir.y-ridge;
+     float curtain=smoothstep(-.046,.01,h)*(1.-smoothstep(.0,.32,h));
+     float shimmer=.66+.16*sin(dir.z*85.+wave*6.+t*9.)+.1*sin(dir.x*110.+t*12.);
+     sky+=night*curtain*shimmer*mix(vec3(.04,.91,.67),vec3(.69,.28,1.),smoothstep(.0,.2,h));
+    }
     vec2 grid=dir.xz/(dir.y+.3)*51.;
     float rnd=fract(sin(dot(floor(grid),vec2(12.37,7.13)))*67.35);
     sky+=night*step(.958,rnd)*(1.-smoothstep(.025,.11,length(fract(grid)-.5)));

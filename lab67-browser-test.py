@@ -75,7 +75,7 @@ with sync_playwright() as pw:
         click('#hud61')
         if i==2: click('#make61')
         click('#build61')
-    assert saved()['contentVersion']==6
+    assert saved()['contentVersion']==7
     page.keyboard.press('j')
     before=snapshot()
     page.evaluate("""window.oldSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){

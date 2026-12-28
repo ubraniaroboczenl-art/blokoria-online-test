@@ -4,6 +4,8 @@ function dragon73(){
 function strike73(e){
  if(!localOnly()||e.dead||gameTime-attackTime<.5||inSafeCamp()||!visibleEnemy(e))return;
  attackTime=gameTime;
+ // First strike ends spawn protection. The dragon still has to telegraph its pulse.
+ shieldUntil=Math.min(gameTime,shieldUntil);
  const previous=e.hp;e.hp=Math.max(0,e.hp-sword);
  if(e.hp===0){
   e.dead=true;life73().fallen=true;stats.defeated++;
@@ -24,8 +26,8 @@ function pulse73(e){
   return
  }
  if(!inSafeCamp()&&gameTime>=shieldUntil&&gameTime>=e.cooldown&&Math.hypot(player.x-e.x,player.z-e.z)<4.4&&visibleEnemy(e)){
-  e.charge={x:player.x,z:player.z,until:gameTime+1.6};
-  e.cooldown=gameTime+(e.hp<=6?3.5:5);
+  e.charge={x:player.x,z:player.z,until:gameTime+(life73().story.gentle?2.6:1.6)};
+  e.cooldown=gameTime+(life73().story.gentle?1.5:0)+(e.hp<=6?3.5:5);
   toast(choose('🐉 Uskocz poza czerwony krąg!','🐉 Dodge the red circle!','🐉 Ontwijk de rode cirkel!'))
  }
 }
@@ -33,9 +35,10 @@ function drawDragon73(v,ray,e,visible,draw){
  const y=surface(e.x,e.z),t=gameTime;
  if(draw&&e.charge){
   const {x,z}=e.charge;
+  const glow=.5+.5*Math.sin(13*(e.charge.until-t));
   for(let i=0;i<24;i++){
    const u=x+1.9*Math.sin(i*Math.PI/12),w=z+1.9*Math.cos(i*Math.PI/12);
-   drawCube(v,u,surface(u,w)+.04,w,.38,.07,.38,[1,.12,.08])
+   drawCube(v,u,surface(u,w)+.04,w,.38,.07+.14*glow,.38,[1,.12+.5*glow,.08])
   }
  }
  if(!visible(e.x,y+1.1,e.z,3.2))return;

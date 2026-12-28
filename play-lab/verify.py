@@ -39,6 +39,6 @@ def verify_png(path, size, rgb=False):
 verify_png(root/'icon-512.png', (512,512), True)
 verify_png(root/'feature-1024x500.png', (1024,500), True)
 shots = sorted(Path('play-shots').glob('*.png'))
-assert len(shots) == 4 and len({p.read_bytes() for p in shots}) == 4
+assert len(shots) == 7 and len({p.read_bytes() for p in shots}) == 7
 for shot in shots:
     verify_png(shot, (1920,1080))

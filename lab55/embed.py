@@ -20,6 +20,9 @@ html=re.sub(r'/\* sky73 \*/.*?/\* end sky73 \*/',lambda _: '/* sky73 */\n'+(modu
 modules=folder.parent/'lab74'
 css+='\n'+(modules/'lanterns.css').read_text()
 script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['route','lanterns','book'])
+modules=folder.parent/'lab80'
+css+='\n'+(modules/'style.css').read_text()
+script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['story','room'])
 assert '</script' not in script
 for name,body in [('style',css),('modules',script)]:
  pattern=f'/\\* lab55 {name} \\*/.*?/\\* end lab55 {name} \\*/'

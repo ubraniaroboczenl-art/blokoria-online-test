@@ -1,6 +1,6 @@
 # Sklep i reklamy · propozycja dla BLOKORII
 
-**LAB 49 pozostaje bez reklam, zakupów za pieniądze i zewnętrznych bibliotek reklamowych.** Monety otrzymuje się za grę. Warsztat, walka, energia i dostęp do świata pozostają niezależne od płatności.
+**LAB 80 pozostaje bez reklam, zakupów za pieniądze i zewnętrznych bibliotek reklamowych.** Monety otrzymuje się za grę. Warsztat, walka, energia i dostęp do świata pozostają niezależne od płatności.
 
 ## Pierwszy test z graczami
 

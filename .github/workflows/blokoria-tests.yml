@@ -139,6 +139,31 @@ jobs:
       - name: Shared hunt and Guardians bonus through two disconnects
         run: CHROMIUM="$(command -v google-chrome)" python -u duo-browser-test.py --guardians
 
+  campaign:
+    name: Campaign and Bridge of Sparks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+      - name: Check campaign and room
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          node bridge80-test.mjs
+          python -u bridge80-browser-test.py
+          FULL_CAMPAIGN=1 python -u lab74-browser-test.py
+
   postgres:
     name: PostgreSQL restart recovery
     runs-on: ubuntu-latest

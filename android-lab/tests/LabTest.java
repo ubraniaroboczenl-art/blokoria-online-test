@@ -82,6 +82,13 @@ public final class LabTest extends Instrumentation {
             } else if ("solo".equals(mode)) {
                 check("in-place update", "typeof window.BlokoriaCombat.moveAvatar==='function' && document.getElementById('soloCopies') && document.getElementById('resetWorld') && localStorage.ciPriorWorld", 12);
                 check("saved solo world after update", "JSON.parse(localStorage.ciPriorWorld).w===JSON.parse(localStorage.blokoria_save_v1).w && JSON.parse(localStorage.blokoria_save_v1).inv[8]===4 && JSON.parse(localStorage.blokoria_save_v1).coins===26 && JSON.parse(localStorage.blokoria_save_v1).xp===4", 8);
+                click("campaign80");
+                check("offline campaign chapters", "document.querySelectorAll('.part80').length===4", 10);
+                click("menu61");
+                click("meter80");
+                check("offline device test", "document.getElementById('start80')", 10);
+                click("resume80");
+                runOnMainSync(app::onBackPressed);
                 check("identity survived installation", "localStorage.blokoria_lab_guest_token_v1==='cd'.repeat(32)", 8);
                 click("sparkStart");
                 check("offline island", "document.getElementById('sparkCard').dataset.step==='0' && document.getElementById('sparkArt')", 8);
@@ -107,7 +114,7 @@ public final class LabTest extends Instrumentation {
                 runOnMainSync(app::onBackPressed);
                 check("back from sound", "!document.getElementById('soundPanel') && document.getElementById('startGame')", 10);
                 click("techOpen");
-                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.74 · Android')", 10);
+                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.80 · Android')", 10);
                 js("document.getElementById('techIssue').selectedIndex=6;document.getElementById('techIssue').dispatchEvent(new Event('change'))");
                 check("report privacy", "document.getElementById('techPreview').value.includes('Sterowanie') && !document.getElementById('techPreview').value.includes(localStorage.blokoria_lab_guest_token_v1)", 10);
                 runOnMainSync(app::onBackPressed);

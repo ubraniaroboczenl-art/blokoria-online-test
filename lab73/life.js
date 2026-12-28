@@ -1,5 +1,5 @@
 function fresh73(){
- return {route:fresh74(),beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
+ return {story:fresh80(),route:fresh74(),beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
   pets:[0,0],names:['',''],follow:0,fallen:false,crown:false}
 }
 function valid73(a,t){
@@ -57,7 +57,7 @@ function change73(edit,page){
 function matured73(at){return at!==null&&gameTime>=at}
 function act73(action,i){
  if(!valley73()&&action!=='rename'&&action!=='follow'&&action!=='feed'&&action!=='vault')return;
- const view=['rename','follow','feed'].includes(action)?'pets':action==='vault'?null:['market','lodge','sell','buy','supply'].includes(action)?'village':'farm';
+ const view=['rename','follow','feed'].includes(action)?'pets':action==='vault'?null:['market','lodge','sell','buy','supply','carrot'].includes(action)?'village':'farm';
  const success=change73(a=>{
   const pay=cost=>{
    if(!canPay61(cost))return false;
@@ -95,6 +95,9 @@ function act73(action,i){
    const item=['grain','roots','eggs'][i];
    if(!a.market||!item||!a[item])return false;
    a[item]--;coins+=[2,3,6][i]
+  }else if(action==='carrot'){
+   if(!a.market||coins<4||a.roots>=1e6)return false;
+   coins-=4;a.roots++
   }else if(action==='buy'||action==='supply'){
    const supply=action==='supply',cost=supply?6:9;
    if(!a.market||coins<cost||!supply&&!a.lodge)return false;

@@ -1,6 +1,7 @@
 'use strict';
 // BLOKORIA Online 2.0 LAB — prototyp, maksymalnie 4 osoby w prywatnym pokoju.
 // New rooms start with server terrain. Saved rooms retain their own blocks.
+const bridge80=require('./bridge80');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -117,6 +118,7 @@ function snapshot(room){return Buffer.from(room.world).toString('base64')}
 function leave(ws){const room=ws.room;if(!room)return;
  if(ws.guestKey&&ws.profile){room.guestProfiles??=new Map();room.guestProfiles.set(ws.guestKey,sanitizeProfile(ws.profile))}
  room.members.delete(ws);
+ bridge80.sync(room,send);
  if(roomStore.enabled)expedition.pause(room,ws,Date.now());
  heart.leave(room,ws);ws.room=null;
  for(const peer of room.members)if(!peer.hides(ws.guestKey))send(peer,{type:'left',id:ws.pid});
@@ -201,6 +203,7 @@ async function enter(ws,room,nick,token,expectedTag,shortcut=false){
  adventure.onEnter(ws,room,initialState,progress);
  if(receipt)send(ws,receipt);
  if(ws.heartClient)send(ws,heart.state(room));
+ bridge80.sync(room,send);
  mission.sync(room,send,{paid:paid?new Set([ws]):undefined});
  send(ws,plots.state(room,ws));
  roomStore.schedule(room);
@@ -357,7 +360,7 @@ function changeSafety(ws,m,now){
      for(const [p,q] of [[a,b],[b,a]])send(p,p.hides(q.guestKey)?{type:'left',id:q.pid}:{type:'joined',player:q.state});
      broadcast(room,adventure.snapshot(room));
     }
-    if(room.members.size&&(a||b))broadcastPlots(room);
+    if(room.members.size&&(a||b)){bridge80.sync(room,send);broadcastPlots(room)}
     if(a&&a!==ws)safetyState(a);
    }
   }
@@ -384,6 +387,7 @@ wss.on('connection',ws=>{
    if(safety&&!validToken(m.guestToken))return fail(ws,'Potrzebny jest identyfikator postaci. Włącz zapis lokalny.');
    ws.compact=m.compact===true;
    ws.liveSafety=m.liveSafety===true;
+   ws.bridgeClient=m.bridge80===true;
    ws.heartClient=m.heart===true;ws.maneClient=m.mane===true;
    ws.journeyClient=m.journey===true;
    ws.battleClient=m.battleReceipt===true;
@@ -505,6 +509,7 @@ wss.on('connection',ws=>{
   }
   if(safety?.restricted(ws.guestKey)&&['adv_gift','adv_pvp_attack','plot_grant','plot_claim'].includes(m.type))
    return send(ws,{type:'notice',message:'Czasowe ograniczenie po sprawdzeniu zgłoszenia.'});
+  if(m.type==='bridge_move80')return bridge80.move(ws,m,send,now);
   if(m.type==='heart_start'||m.type==='heart_hit'){
    if(heart.act(ws,m,send,now))roomStore.schedule(ws.room);
    return;
@@ -750,7 +755,7 @@ const moderationTimer=safety&&setInterval(async()=>{
     send(p,{type:'moderation',nick:p.nick});
     changed=true;
    }
-   if(changed){broadcastPlots(room);broadcast(room,adventure.snapshot(room))}
+   if(changed){bridge80.sync(room,send);broadcastPlots(room);broadcast(room,adventure.snapshot(room))}
   }
  }catch{console.warn('[moderation] refresh delayed')}
  finally{refreshing=false}

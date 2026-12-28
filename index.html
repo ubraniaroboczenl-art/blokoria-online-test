@@ -1080,6 +1080,28 @@ body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
 #pointer74 b{font:bold 23px/1 system-ui;color:#78ffdb}
 @media (max-height:460px){#pointer74{min-height:32px}#hud61:has(+ #pointer74){min-height:32px}}
 
+#book61 nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+#book61 nav button,#book61 nav button[data-tab61=trails]{grid-column:span 2}
+#book61 nav button[data-tab61=lights],#book61 nav button[data-tab61=story]{grid-column:span 3;font-size:13px;overflow-wrap:anywhere;letter-spacing:0}
+#book61 nav button[data-tab61=story]:not([aria-pressed=true]){background:#154c53;color:#74ffed}
+.sky80,.spans80,.order80,.tools80{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.sky80,.rune80{background:radial-gradient(ellipse at 68% 140%,#43ffc8aa,transparent 56%),linear-gradient(145deg,#191e47,#304182 40%,#125274);color:white;padding:16px;border:1px solid #68ebdf77;border-radius:14px;font-size:18px}
+.sky80 b:before{content:'✦ ';color:#ffe598}
+#book61 .part80{width:100%;margin:4px 0;text-align:left;background:linear-gradient(120deg,#153753,#154849);border:1px solid #68ebdf50;white-space:normal;padding:11px;color:#ffe598}
+.part80 span{display:block;color:#dbf8fc;font-size:14px;margin-top:6px;font-weight:450;line-height:1.45}
+.stars80{width:min(100%,324px);margin:10px auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#book61 .stars80 button,.tools80 button{margin:0;min-height:44px;background:#1a455e;border:1px solid #69c4f6;font-size:21px;color:#fce18d;padding:4px;box-shadow:none}
+#book61 .stars80 button:disabled{opacity:1;filter:none;background:#10293e;color:#b4cadb;border-color:#264761}
+#book61 .stars80 button.lit,.spans80 i.lit{background:#46c3bd;color:#062932}
+#book61 .stars80 button.here,#book61 .stars80 button.hint{background:#ffe5a0;color:#061a30;box-shadow:0 0 12px #ffdc976e}
+.tools80 button{flex:1;font-size:14px}
+.order80{font-size:13px;color:#ffdc91;flex-wrap:wrap}
+.rune80{font-size:48px;text-shadow:0 0 14px #b4efff;margin-top:12px}
+#bridge80{text-align:center}
+#bridge80 button[data-rune80]{font-size:32px;min-height:64px}
+.spans80 i{height:14px;flex:1;background:#10253d;border-radius:3px;transition:background .3s}
+#bridgeLink80,#campaign80,#gentle80{width:100%;margin:6px 0;min-height:44px;background:#184363;color:#9cffee;border:1px solid #4d9dad}
+
 /* end lab55 style */
 </style>
 </head>
@@ -1307,7 +1329,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 74</div>
+ <div class="lab55">LAB 80</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -1833,14 +1855,15 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
  function homePanel61(tab=area61()===2?'atlas':'house'){
   if(!localOnly())return;
   const j=journal61,n=j.stage,l=level61();
-  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73(),lights:'✦ '+title74()+' · '+route74().order.length+'/3'};
+  const tabs={house:choose('Dom','Home','Huis'),atlas:choose('Krainy','Realms','Werelden'),levels:choose('Poziomy','Levels','Niveaus'),trails:choose('Misje','Missions','Missies'),yard:choose('Taras','Deck','Terras'),...tabs73(),lights:'✦ '+title74()+' · '+route74().order.length+'/3',story:'✧ '+campaign80()};
   const go=(id,label,off=false)=>`<button class="primary" id="${id}" ${off?'disabled':''}>${label}</button>`;
   const detail=(a,b)=>`<div class="detail61"><strong>${a}</strong><p>${b}</p></div>`;
   const travel=(i,label)=>go('visit61-'+i,label,i===2&&l<2);
   const title=choose('Poziom','Level','Niveau');
   const progress=`<div class="xp61"><b>★ ${title} ${l}</b><progress value="${xp%45}" max="45"></progress><span>${xp%45} / 45 XP</span></div>`;
   let body='';
-  if(tab==='lights')body=lights74();
+  if(tab==='story')body=story80();
+  else if(tab==='lights')body=lights74();
   else if(Object.prototype.hasOwnProperty.call(tabs73(),tab))body=page73(tab);
   else if(tab==='trails')body=trailPage67();
   else if(tab==='yard')body=yardPage67();
@@ -1877,7 +1900,7 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    <h2>${guideName61()}</h2>${progress}
    <nav>${Object.entries(tabs).map(([k,label])=>`<button data-tab61="${k}" aria-pressed="${k===tab}">${label}</button>`).join('')}</nav>
    ${body}<button class="secondary" id="return61">${choose('Wróć do gry','Return to game','Terug naar het spel')}</button></section>`);
-  bind73();bindBook67();bind74();
+  bind73();bindBook67();bind74();bind80();
   for(const a of panel.querySelectorAll('[data-tab61]'))a.onclick=()=>homePanel61(a.dataset.tab61);
   for(let i=0;i<4;i++){
    const route=$('#visit61-'+i),object=$('#decor61-'+i);
@@ -2118,7 +2141,7 @@ window.addEventListener('wheel',e=>{
 },{passive:false})
 
 function fresh73(){
- return {route:fresh74(),beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
+ return {story:fresh80(),route:fresh74(),beds:[null,null,null],grain:2,roots:1,eggs:0,birds:0,lay:null,hatch:null,market:false,lodge:false,
   pets:[0,0],names:['',''],follow:0,fallen:false,crown:false}
 }
 function valid73(a,t){
@@ -2176,7 +2199,7 @@ function change73(edit,page){
 function matured73(at){return at!==null&&gameTime>=at}
 function act73(action,i){
  if(!valley73()&&action!=='rename'&&action!=='follow'&&action!=='feed'&&action!=='vault')return;
- const view=['rename','follow','feed'].includes(action)?'pets':action==='vault'?null:['market','lodge','sell','buy','supply'].includes(action)?'village':'farm';
+ const view=['rename','follow','feed'].includes(action)?'pets':action==='vault'?null:['market','lodge','sell','buy','supply','carrot'].includes(action)?'village':'farm';
  const success=change73(a=>{
   const pay=cost=>{
    if(!canPay61(cost))return false;
@@ -2214,6 +2237,9 @@ function act73(action,i){
    const item=['grain','roots','eggs'][i];
    if(!a.market||!item||!a[item])return false;
    a[item]--;coins+=[2,3,6][i]
+  }else if(action==='carrot'){
+   if(!a.market||coins<4||a.roots>=1e6)return false;
+   coins-=4;a.roots++
   }else if(action==='buy'||action==='supply'){
    const supply=action==='supply',cost=supply?6:9;
    if(!a.market||coins<cost||!supply&&!a.lodge)return false;
@@ -2269,7 +2295,8 @@ function page73(tab){
   const beast=area61()===2&&enemies.find(e=>e.kind==='dragon73');
   return head+c('🐉 '+bossName73()+(beast&&!a.fallen?' · '+beast.hp+' ♥':''),
    `<p>${a.crown?t('Skarbiec otwarty. Korona zorzy ozdabia Twój dom.','Vault opened. The Aurora Crown adorns your house.','De schatkamer is open. De Poollichtkroon siert je huis.'):a.fallen?t('Wejdź do jaskini pod belką z latarniami. Idź prosto do tylnej ściany. Wyceluj w złotą skrzynię i użyj F lub UŻYJ.','Enter the cave under the lantern arch. Walk straight to the back wall. Aim at the gold chest and press F or tap USE.','Ga onder de lantaarns de grot in. Loop rechtdoor tot de achterwand. Richt op de gouden kist en druk op F of tik op GEBRUIK.'):t('Poziom 2 · Na Grzbiecie odwróć się w obozie i idź w prawo na południowy zachód. Atakuj z bliska. Gdy pojawi się czerwony krąg, wycofaj się przed uderzeniem.','Level 2 · On the ridge, turn around at camp and head right towards the southwest. Attack up close. Step out of the red circle before the strike.','Niveau 2 · Draai je bij het kamp op de Saffierrug om en ga rechts naar het zuidwesten. Val van dichtbij aan. Stap voor de klap uit de rode cirkel.')}</p>
-   <div class="prize67">${a.crown?'✓ ':''}👑 · 45 🪙 · 60 XP · 3 💎</div>`+(area61()!==2&&!a.crown?go(2):''))
+   <div class="prize67">${a.crown?'✓ ':''}👑 · 45 🪙 · 60 XP · 3 💎</div>`+(area61()!==2&&!a.crown?go(2):''))+
+   (a.fallen?'':'<p>'+t('Pierwszy cios kończy ochronę. Spokojny tryb wydłuża ostrzeżenie o sekundę. Nagroda zostaje taka sama.','Your first strike ends protection. Calm mode gives one extra second to dodge. Rewards stay the same.','Je eerste slag beëindigt de bescherming. In de rustige modus krijg je één seconde extra om te ontwijken. De beloning blijft gelijk.')+'</p><button id="gentle80" aria-pressed="'+a.story.gentle+'">'+t('Spokojna walka','Calm combat','Rustig gevecht')+' · '+(a.story.gentle?'✓':'–')+'</button>')
  }
  if(tab==='pets'){
   return head+`<p>${t('Znajdź zwierzę na wschód od obozu. Przywitaj je przyciskiem UŻYJ lub F. Nakarm dwa razy w jego krainie, aby Ci towarzyszyło.','Find the animal east of camp. Greet it with USE or F. Feed it twice in its realm to gain a companion.','Zoek het dier ten oosten van het kamp. Begroet het met GEBRUIK of F. Voer het twee keer in zijn eigen wereld om een maatje te krijgen.')}</p>`+
@@ -2298,7 +2325,7 @@ function page73(tab){
   }
   return head+`<p>${t('Wybierz roślinę. Ziemia wraca po zbiorach. Czas płynie podczas gry solo.','Pick a crop. Harvesting returns the soil. Time advances during solo play.','Kies een gewas. Na de oogst krijg je de grond terug. De tijd loopt tijdens het solospel.')}</p><p>${cost61({2:1})}</p>`+beds+c('🐔 '+t('Kurnik','Henhouse','Kippenhok')+' · '+a.birds+'/4',coop)
  }
- const stand=a.market?produce73().map((p,i)=>b('sell-'+i,`${icon73[i]} ${p} → ${[2,3,6][i]} 🪙`,![a.grain,a.roots,a.eggs][i])).join('')+b('supply','6 🪙 → 2 🪵',coins<6):space73('market')?`<p>${cost61({4:2,3:1})}</p>`+b('market',t('Postaw stragan','Build stall','Bouw kraam'),!canPay61({4:2,3:1})):blocked;
+ const stand=a.market?produce73().map((p,i)=>b('sell-'+i,`${icon73[i]} ${p} → ${[2,3,6][i]} 🪙`,![a.grain,a.roots,a.eggs][i])).join('')+b('carrot','4 🪙 → 1 🥕',coins<4)+b('supply','6 🪙 → 2 🪵',coins<6):space73('market')?`<p>${cost61({4:2,3:1})}</p>`+b('market',t('Postaw stragan','Build stall','Bouw kraam'),!canPay61({4:2,3:1})):blocked;
  const inn=a.lodge?b('buy','9 🪙 → 1 💎',coins<9):!a.market?`<p>${t('Najpierw postaw stragan.','Build the stall first.','Bouw eerst de kraam.')}</p>`:space73('lodge')?`<p>${cost61({8:4,3:2})}</p>`+b('lodge',t('Zbuduj chatę','Build cottage','Bouw huisje'),!canPay61({8:4,3:2})):blocked;
  return head+`<p>${t('Rozbuduj osadę za obozem. Sprzedawaj plony i kupuj materiały za monety z gry.','Expand behind camp. Sell your harvest and buy materials with game coins.','Breid je dorp achter het kamp uit. Verkoop je oogst en koop materialen met spelmunten.')}</p>`+c('🧺 Mira · '+t('Targ','Market','Markt'),stand)+c('⚒ Teo · '+t('Chata jubilera','Jeweller’s cottage','Huis van de juwelier'),inn)
 }
@@ -2428,6 +2455,8 @@ function drawSky73(w){
  }
  skyBuffer73??=gl.createBuffer();
  attach(skyBuffer73);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vs),gl.DYNAMIC_DRAW);
+ const show=online.active?online.bridge80?.step===6:life73().story.won;
+ gl.uniform1f(uVeil80,show?1+(gameTime%240)*Math.PI/120:0);
  gl.uniform3f(uSky73,Math.cos(w.angle),w.alt,w.rain||w.snow ? .63:1);
  gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.DEPTH_TEST);
  gl.uniform3f(uSky73,0,0,0)
@@ -2457,6 +2486,8 @@ function dragon73(){
 function strike73(e){
  if(!localOnly()||e.dead||gameTime-attackTime<.5||inSafeCamp()||!visibleEnemy(e))return;
  attackTime=gameTime;
+ // First strike ends spawn protection. The dragon still has to telegraph its pulse.
+ shieldUntil=Math.min(gameTime,shieldUntil);
  const previous=e.hp;e.hp=Math.max(0,e.hp-sword);
  if(e.hp===0){
   e.dead=true;life73().fallen=true;stats.defeated++;
@@ -2477,8 +2508,8 @@ function pulse73(e){
   return
  }
  if(!inSafeCamp()&&gameTime>=shieldUntil&&gameTime>=e.cooldown&&Math.hypot(player.x-e.x,player.z-e.z)<4.4&&visibleEnemy(e)){
-  e.charge={x:player.x,z:player.z,until:gameTime+1.6};
-  e.cooldown=gameTime+(e.hp<=6?3.5:5);
+  e.charge={x:player.x,z:player.z,until:gameTime+(life73().story.gentle?2.6:1.6)};
+  e.cooldown=gameTime+(life73().story.gentle?1.5:0)+(e.hp<=6?3.5:5);
   toast(choose('🐉 Uskocz poza czerwony krąg!','🐉 Dodge the red circle!','🐉 Ontwijk de rode cirkel!'))
  }
 }
@@ -2486,9 +2517,10 @@ function drawDragon73(v,ray,e,visible,draw){
  const y=surface(e.x,e.z),t=gameTime;
  if(draw&&e.charge){
   const {x,z}=e.charge;
+  const glow=.5+.5*Math.sin(13*(e.charge.until-t));
   for(let i=0;i<24;i++){
    const u=x+1.9*Math.sin(i*Math.PI/12),w=z+1.9*Math.cos(i*Math.PI/12);
-   drawCube(v,u,surface(u,w)+.04,w,.38,.07,.38,[1,.12,.08])
+   drawCube(v,u,surface(u,w)+.04,w,.38,.07+.14*glow,.38,[1,.12+.5*glow,.08])
   }
  }
  if(!visible(e.x,y+1.1,e.z,3.2))return;
@@ -2764,6 +2796,131 @@ function bind74(){
   seq.length=0;for(const b of keys)b.disabled=false
  }
 }
+
+function fresh80(){return {won:false,gentle:false}}
+function seals80(j){
+ const a=j.life;
+ return [j.stage===4,a.route.festival,a.pets.includes(2),a.crown]
+}
+function valid80(j){
+ const s=j.life.story;
+ return !!s&&typeof s.gentle==='boolean'&&typeof s.won==='boolean'&&(!s.won||seals80(j).every(Boolean))
+}
+const campaign80=()=>choose('Kampania','Campaign','Campagne');
+const skyName80=()=>choose('Serce Krain','Heart of the Realms','Hart van de werelden');
+const snake80=[0,1,2,3,7,6,5,4,8,9,10,11,15,14,13,12];
+function marks80(){
+ // Each corner carries a lantern, in the order found on the trail.
+ return [3,4,11].map((cell,i)=>({cell,lamp:lamps74[route74().order[i]]}))
+}
+function next80(path,i){
+ if(!Number.isInteger(i)||i<0||i>15||path.includes(i))return false;
+ const last=path[path.length-1],d=Math.abs(last%4-i%4)+Math.abs((last>>2)-(i>>2));
+ const left=marks80().filter(m=>!path.includes(m.cell));
+ return d===1&&(i!==12||path.length===15)&&!left.slice(1).some(m=>m.cell===i)
+}
+function finish80(path){
+ if(!seals80(journal61).every(Boolean)||path.length!==16||path[0]!==0||
+   !path.slice(1).every((n,i)=>next80(path.slice(0,i+1),n)))return false;
+ return change73(a=>{
+  if(a.story.won)return false;
+  a.story.won=true;coins+=18;xp+=45;return true
+ },'story')
+}
+function story80(){
+ const t=choose,done=seals80(journal61),s=life73().story,n=done.filter(Boolean).length;
+ const parts=[
+  ['house','⌂',houseTitle61(),t('Mira widzi dym nad doliną. Zbuduj dom, by wędrowcy znaleźli schronienie.','Mira sees smoke over the valley. Build a home to shelter travellers.','Mira ziet rook boven het dal. Bouw een huis voor de reizigers.')],
+  ['lights','✦',title74(),t('Teo zgubił drogę do wioski. Zapal trzy latarnie i rozpocznij święto.','Teo lost his way home. Light three lanterns and start the festival.','Teo is de weg kwijt. Steek drie lantaarns aan en begin het feest.')],
+  ['pets','♥',t('Leśny trop','A wild trail','Een wild spoor'),t('Kto zostawił ślady pod oknem? Oswój jelonka lub pingwina. Jedzenie wyhodujesz w ogrodzie.','Who left tracks by the window? Befriend a fawn or penguin. Grow food in the garden.','Van wie zijn de sporen bij het raam? Sluit vriendschap met een hertje of pinguïn. Kweek voer in de tuin.')],
+  ['aurora','♛',bossName73(),t('W śniegu lśni łuska. Pokonaj smoka i odzyskaj koronę ze skarbca.','A scale glints in the snow. Defeat the dragon and recover the crown from the vault.','Een schub glinstert in de sneeuw. Versla de draak en haal de kroon uit de schatkamer.')]
+ ];
+ const intro='<div class="sky80"><b>'+skyName80()+'</b><span>'+ (s.won?'✦ 5/5':n+'/5')+'</span></div>';
+ if(s.won)return intro+'<article><strong>'+t('Wróciła zorza!','The aurora returns!','Het poollicht is terug!')+'</strong><p>'+t('Teo odnalazł drogę do domu. Mira wiesza nad drzwiami ostatnią gwiazdę. Nocą spójrz nad horyzont w każdej z trzech krain.','Teo found his way home. Mira hangs the last star above the door. Look up at night in all three realms.','Teo is weer thuis. Mira hangt de laatste ster boven de deur. Kijk in alle drie de werelden ’s nachts omhoog.')+'</p>✓ +18 🪙 · +45 XP</article>';
+ if(n===4)return intro+'<p>'+t('Połącz wszystkie 16 gwiazd jednym szlakiem. Idź w pionie lub poziomie bez powtórek. Odwiedź latarnie w podanej kolejności i zakończ na ♛.','Visit all 16 stars once. Move horizontally or vertically. Pass the lanterns in order and finish at ♛.','Verbind alle 16 sterren zonder herhaling. Ga horizontaal of verticaal. Volg de lantaarns in de juiste volgorde en eindig bij ♛.')+'</p><div id="map80"></div>';
+ return intro+'<p>'+t('Cztery pieczęcie otworzą mapę nieba. Wybierz dowolny rozdział.','Four seals reveal the star chart. Pick any chapter.','Vier zegels onthullen de sterrenkaart. Kies een hoofdstuk.')+'</p>'+parts.map(([tab,icon,name,copy],i)=>
+  '<button class="part80" data-part="'+tab+'"><strong>'+(done[i]?'✓':icon)+'　'+name+' ›</strong>'+(done[i]?'':'<span>'+copy+'</span>')+'</button>').join('')
+}
+function bind80(){
+ const t=choose;
+ for(const el of panel.querySelectorAll('[data-part]'))el.onclick=()=>homePanel61(el.dataset.part);
+ const gentle=$('#gentle80');
+ if(gentle)gentle.onclick=()=>change73(a=>{a.story.gentle=!a.story.gentle;return true},'aurora');
+ const map=$('#map80');
+ if(!map)return;
+ const path=[0],marks=marks80();
+ let hint=false;
+ function paint(){
+  const moves=snake80.filter(n=>next80(path,n));
+  const suggested=hint&&path.every((c,i)=>c===snake80[i])?snake80[path.length]:-1;
+  map.innerHTML='<div class="order80">'+marks.map(m=>'<span>'+(path.includes(m.cell)?'✓ ':m.lamp.mark+' ')+m.lamp.name()+'</span>').join('')+'</div><div class="stars80">'+
+   Array.from({length:16},(_,i)=>{
+    const at=path.indexOf(i),mark=marks.find(m=>m.cell===i);
+    return '<button data-star="'+i+'" class="'+(at===path.length-1?'here':at>=0?'lit':i===suggested?'hint':'')+'" '+(moves.includes(i)?'':'disabled')+'>'+(at>=0?at+1:mark?mark.lamp.mark:i===12?'♛':'✦')+'</button>'
+   }).join('')+'</div><div aria-live="polite">'+path.length+'/16 · '+(moves.length?'+18 🪙 · +45 XP':path.length===16?t('Gotowe','Complete','Klaar'):t('Ślepa uliczka. Cofnij ruch.','Dead end. Undo a move.','Doodlopend. Ga een stap terug.'))+'</div>'+
+   '<div class="tools80"><button id="undo80">↶ '+t('Cofnij','Undo','Terug')+'</button><button id="hint80">✧ '+t('Od nowa z pomocą','Restart with hints','Opnieuw met tips')+'</button></div>';
+  for(const el of map.querySelectorAll('[data-star]'))el.onclick=()=>{
+   const i=+el.dataset.star;
+   if(!next80(path,i))return;
+   path.push(i);
+   if(path.length===16){if(finish80(path))return;path.pop()}
+   paint()
+  };
+  $('#undo80').onclick=()=>{if(path.length>1)path.pop();paint()};
+  $('#hint80').onclick=()=>{path.length=1;hint=true;paint()}
+ }
+ paint()
+}
+
+const bridgeTitle80=()=>choose('Most Iskier','Bridge of Sparks','Vonkenbrug');
+function bridgeMenu80(){
+ if(!online.active)return;
+ open('<section id="bridge80" translate="no"><div class="sky80"><b>'+bridgeTitle80()+'</b><span>2–4</span></div><p>'+choose('Wybierz na dole taki sam znak jak na niebie. Po każdym trafieniu ruch przechodzi do innego gracza. Zbudujcie sześć przęseł, aby rozświetlić niebo w tym pokoju.','Match the symbol in the sky with its twin below. Take turns with another player. Complete six spans to light up the sky in this room.','Kies het teken dat overeenkomt met de hemel. Speel om de beurt. Bouw zes brugdelen om de lucht in deze kamer te verlichten.')+'</p><div id="turn80" aria-live="polite"></div><button id="leave80" class="secondary">'+choose('Wróć do gry','Return to game','Terug naar het spel')+'</button></section>');
+ $('#leave80').onclick=close;paintBridge80()
+}
+function paintBridge80(){
+ const el=$('#turn80'),r=online.bridge80,t=choose;
+ if(!el||!online.active)return;
+ if(!r){el.textContent=t('Oczekiwanie na pokój…','Waiting for room…','Wachten op de kamer…');return}
+ const runes=['✦','☾','❄'];
+ el.innerHTML='<div class="spans80">'+Array.from({length:6},(_,i)=>'<i class="'+(i<r.step?'lit':'')+'"></i>').join('')+'</div><strong>'+r.step+'/6 · '+
+ (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 80','Invite a second LAB 80 player','Nodig een tweede LAB 80-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
+ if(r.step===6)return;
+ el.innerHTML+='<div class="rune80">'+runes[r.index]+'</div><div class="tools80">'+[0,1,2].map(n=>{
+  const i=(n+r.step)%3;
+  return '<button data-rune80="'+i+'" '+(r.turn?'':'disabled')+'>'+runes[i]+'</button>'
+ }).join('')+'</div>';
+ for(const b of el.querySelectorAll('button'))b.onclick=()=>{
+  const i=+b.dataset.rune80;
+  if(i!==r.index){toast(t('Poszukaj takiego samego znaku','Find the matching sign','Zoek hetzelfde teken'));return}
+  emitOnline({type:'bridge_move80',index:i,step:r.step})
+ }
+}
+let sample80=null,report80=null;
+function meterTitle80(){return choose('Próba płynności','Frame test','Vloeiendheidstest')}
+function meter80(){
+ const t=choose;
+ open('<section translate="no"><h2>'+meterTitle80()+'</h2><p>'+t('Przez 30 sekund poruszaj się i obracaj kamerę. Wróć tu po wynik. Menu i ukrycie gry wstrzymują pomiar. Wynik pozostaje na urządzeniu do przeładowania gry.','Move and look around for 30 seconds. Return here for results. Menus and hiding the game pause the test. Results stay on this device until reload.','Loop en kijk 30 seconden rond. Kom hier terug voor de uitslag. Menu’s en een verborgen spel pauzeren de test. De uitslag blijft op dit apparaat tot het spel herlaadt.')+'</p>'+
+ (sample80?Math.floor(sample80.time/1000)+' / 30 s':report80?'<div class="sky80"><b>'+report80.fps+' FPS</b><span>'+report80.size+'</span></div><p>'+t('Odstępy powyżej 100 ms','Intervals over 100 ms','Intervallen boven 100 ms')+' · '+report80.slow+'</p>':'')+
+ '<button class="primary" id="start80">'+t('Rozpocznij pomiar','Start test','Start de test')+'</button><button class="secondary" id="resume80">'+t('Wróć do gry','Back to game','Terug naar het spel')+'</button></section>');
+ $('#start80').onclick=()=>{sample80={last:0,time:0,frames:0,slow:0};close()};
+ $('#resume80').onclick=close
+}
+function sampleFrame80(t){
+ const s=sample80;
+ if(!s)return;
+ if(!localOnly()){sample80=null;return}
+ if(s.last){
+  const d=t-s.last;
+  s.time+=d;s.frames++;if(d>100)s.slow++
+ }
+ s.last=t;
+ if(s.time>=30000){
+  report80={fps:Math.round(s.frames*10000/s.time)/10,slow:s.slow,size:gl.drawingBufferWidth+' × '+gl.drawingBufferHeight};
+  sample80=null;toast(meterTitle80()+' · '+report80.fps+' FPS')
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(sample80)sample80.last=0});
 
 /* end lab55 modules */
 const N=40,Y=19,SAVE_KEY='blokoria_save_v1', STARTSEED=46211;
@@ -3302,8 +3459,9 @@ function adventureMenu(){
  const team=profile?.team||'none',pet=profile?.pet||'none';
  const people=online.active?roster.map(p=>`<div class="adventure-row"><span><bdi translate="no">${safeHTML(p.nick)}</bdi> · ${p.team==='red'?'🔴':p.team==='blue'?'🔵':'⚪'} · ⭐${p.score} · PvP ${p.pvpKills}</span>${p.id!==online.id?`<button data-gift="${safeHTML(p.id)}">🎁 +1</button>`:''}</div>`).join(''):'<p>Uruchom pokój online, aby walczyć wspólnie, wybrać drużynę i podarować gwiazdkę znajomemu.</p>';
  const mobs=online.active?adventure.monsters.map(m=>`${m.kind==='boss'?'👑':m.kind==='golem'?'🪨':'👹'} ${safeHTML(creatureNames[m.kind]||m.kind)} ${m.hp>0?m.hp+'/'+m.maxHp:m.crowned?'Strażnik Doliny':'odradza się'}`).join(' · '):'Strażnicy lokalni';
- open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="heartLink" hidden><svg width="30" height="40" viewBox="0 0 30 40"><path fill="#96fff2" d="M15 0L30 15L15 40L0 15Z"/><path fill="#24dac7" d="M15 0L22 18L15 40L10 15Z"/><path fill="#328cb6" d="M22 18L30 15L15 40Z"/></svg><span>Serce BLOKORII<small></small></span>›</button><button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, ma zaliczony udział. Nagroda kosztuje 5 energii.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
+ open(`<div class="tag">BLOKORIA 2.0 LAB</div><h2>⚔️ Królestwa i przygody</h2><p>🌍 ${biome()} · ${safeHTML(adventure.weather)}<br>Tryb: ${online.active?'<b>Wspólny online</b>':'<b>Solo</b> – do wspólnych walk dołącz online'}</p>${online.active?'<button id="bridgeLink80" translate="no">✧ '+bridgeTitle80()+' ›</button><button id="heartLink" hidden><svg width="30" height="40" viewBox="0 0 30 40"><path fill="#96fff2" d="M15 0L30 15L15 40L0 15Z"/><path fill="#24dac7" d="M15 0L22 18L15 40L10 15Z"/><path fill="#328cb6" d="M22 18L30 15L15 40Z"/></svg><span>Serce BLOKORII<small></small></span>›</button><button id="missionLink">🛡️ Strażnicy obozu</button><section class="team-guide"><strong>⚔️ Wspólna walka</strong><p>Traf potwora i zostań w pobliżu. Każdy, kto trafił w ostatnich 20 sekundach i jest bliżej niż 10 bloków, ma zaliczony udział. Nagroda kosztuje 5 energii.</p><span>Potwór · 12 monet i 9 XP</span><span>Boss · 40 monet i 28 XP</span></section>':''}<div class="guide"><div>👹 <strong>Potwory i boss</strong><br>${mobs}</div><div>🏟️ <strong>Arena PvP</strong><br>Walcz tylko na arenie. Przyjazny ogień w drużynie jest wyłączony.</div><div>🛡️ <strong>Drużyny</strong><br>Twoja: ${team==='red'?'czerwona':team==='blue'?'niebieska':'bez drużyny'}</div><div>🐉 <strong>Pupil</strong><br>${pet==='none'?'Brak':safeHTML(pet)} · dekoracyjny</div></div><h3>🌀 Portale do krain</h3><div class="buttons" id="portalBtns"><button class="secondary" data-portal="oboz">🏕️ Obóz</button><button class="secondary" data-portal="las">🌲 Las</button><button class="secondary" data-portal="pustynia">🏜️ Pustynia</button><button class="secondary" data-portal="ruiny">💎 Ruiny</button><button class="secondary" data-portal="arena">⚔️ Arena</button></div><h3>🛡️ Wybierz drużynę</h3><div class="buttons"><button class="secondary" data-team="red">🔴 Czerwona</button><button class="secondary" data-team="blue">🔵 Niebieska</button><button class="secondary" data-team="none">⚪ Bez drużyny</button></div><h3>🐾 Wybierz pupila</h3><div class="buttons"><button class="secondary" data-pet="fox">🦊 Lis</button><button class="secondary" data-pet="wolf">🐺 Wilk</button><button class="secondary" data-pet="dragon">🐉 Smok</button><button class="secondary" data-pet="none">Bez pupila</button></div><h3>🎁 Codzienna wyprawa</h3><p>Odbierz dzienny pakiet testowy: 15 monet i 10 XP. Nagrody są lokalne i nie stanowią płatnej waluty.</p><button class="secondary" id="dailyReward">🎁 ODBIERZ NAGRODĘ DNIA</button><button class="secondary" id="managePlots" style="margin:14px auto;display:block">🏡 Działki i współbudowniczowie</button><h3>🏆 Wyniki i prezenty</h3>${people}<p class="note">Gwiazdki służą wyłącznie do testowania wymiany. Żadnych prawdziwych zakupów. Po restarcie pokoju wyniki mogą zniknąć.</p><button class="primary" id="adventureBack">WRÓĆ DO GRY ▶</button>`);
  $('#adventureBack').onclick=close;
+ if($('#bridgeLink80'))$('#bridgeLink80').onclick=bridgeMenu80;
  if($('#heartLink')){$('#heartLink').onclick=heartMenu;updateHeart()}
  if($('#missionLink')){$('#missionLink').onclick=missionMenu;updateMission()}
  $('#managePlots').onclick=openPlotsMenu;
@@ -4388,7 +4546,7 @@ function startRoomSocket(mode,nick,code,resuming){
  },resuming?15000:10000);
  ws.onopen=()=>{
   if(online.socket!==ws)return;
-  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,trial:true,journey:true,battleReceipt:true,groupHunt:true,guardianReceipt:true};
+  const request={type:mode,nick,guestToken:reconnect.token,compact:true,liveSafety:true,heart:true,mane:true,bridge80:true,trial:true,journey:true,battleReceipt:true,groupHunt:true,guardianReceipt:true};
   if(mode==='join')request.code=code;
   if(resuming)request.resumeTag=reconnect.tag;
   else if(pin){request.resumeTag=pin.tag;request.shortcut=true}
@@ -4435,7 +4593,7 @@ function startRoomSocket(mode,nick,code,resuming){
    online.trialPause=m.trialPause===true;
    online.trialProbe=online.shieldResult=null;
    online.guardPending=online.nextSwing=online.focusUntil=0;
-   online.active=true;online.heart=null;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.eraseAvailable=m.eraseAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
+   online.active=true;online.bridge80=null;online.heart=null;online.gear=null;gearPending=false;gearSlot='blade';online.energy=null;energyPending=false;potionPending=false;potionQuote=null;online.progressReady=false;online.mission=null;online.guardiansClaimed=false;online.sharedProgress=m.sharedProgress===true;online.recoveryAvailable=m.recoveryAvailable===true;online.eraseAvailable=m.eraseAvailable===true;online.pending=resuming;online.code=m.code;online.id=m.id;online.peers.clear();adventure.monsters=[];adventure.profiles.clear();plotState=null;
    if(Array.isArray(m.players))for(const p of m.players)if(p.id!==m.id)online.peers.set(p.id,p);
    player.x=20.5;player.z=20.5;player.y=surface(20,20)+1.62;player.vy=0;player.ground=true;
    probeTrial();sendPlayerOnline(true);seedCreatures();shieldUntil=gameTime+25;onlineLabel();
@@ -4503,6 +4661,7 @@ function startRoomSocket(mode,nick,code,resuming){
    if(!overlay.hidden&&($('#safetyPanel')||($('#safeConfirm')&&m.message)))safetyMenu(m.message);
    else if(m.message)toast(m.message);
    break;
+  case 'bridge80':online.bridge80=m;paintBridge80();break;
   case 'adv_state':applyAdventureState(m);break;
   case 'plot_state':if(Array.isArray(m.plots)){plotState=m;if($('#plotMenuMarker'))plotsMenu()}break;
   case 'potion_offer':{
@@ -5062,7 +5221,7 @@ function readSolo(text){
  try{
   const d=JSON.parse(text),object=v=>v&&typeof v==='object'&&!Array.isArray(v);
   const count=n=>Number.isSafeInteger(n)&&n>=0;
-  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5,6].includes(d.contentVersion)||
+  if(!object(d)||d.version!==1||![undefined,1,2,3,4,5,6,7].includes(d.contentVersion)||
     typeof d.w!=='string'||d.w.length!==40536||!object(d.player)||
     !['x','y','z','yaw','pitch'].every(k=>Number.isFinite(d.player[k]))||
     !object(d.inv)||!object(d.stats)||!Object.values(d.inv).every(count)||!Object.values(d.stats).every(count)||
@@ -5071,7 +5230,7 @@ function readSolo(text){
   for(const k of ['hp','maxHp','sword','travelSpeed','boostUntil','gameTime','savedAt']){
    if(d[k]!==undefined&&(!Number.isFinite(d[k])||d[k]<0))return null;
   }
-  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion>=5&&!valid73(d.journal61.life,d.gameTime||0)||d.contentVersion>=6&&!valid74(d.journal61.life)))return null;
+  if(d.contentVersion>=3&&(!valid61(d.journal61)||d.contentVersion>=4&&!valid67(d.journal61)||d.contentVersion>=5&&!valid73(d.journal61.life,d.gameTime||0)||d.contentVersion>=6&&!valid74(d.journal61.life)||d.contentVersion>=7&&!valid80(d.journal61)))return null;
   if(d.openedChests!==undefined&&(!Array.isArray(d.openedChests)||!d.openedChests.every(count)))return null;
   if(d.enemies!==undefined&&(!Array.isArray(d.enemies)||d.enemies.some(e=>!object(e)||!Number.isFinite(e.hp))))return null;
   if(d.skin!==undefined&&!['emerald','amber','purple'].includes(d.skin))return null;
@@ -5083,10 +5242,10 @@ function readSolo(text){
 function soloData(){
  let raw='';
  for(let i=0;i<blocks.length;i+=8192)raw+=String.fromCharCode.apply(null,blocks.subarray(i,i+8192));
- return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:6,savedAt:Date.now()});
+ return JSON.stringify({version:1,w:btoa(raw),player,inv,selected,coins,xp,stats,questStep,boostUntil,skin,gameTime,hp,maxHp,sword,travelSpeed,openedChests,enemies,awards55,journal61,contentVersion:7,savedAt:Date.now()});
 }
 function newerSave(raw){
- try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>6}catch{return false}
+ try{const item=JSON.parse(raw);return item?.version>1||item?.contentVersion>7}catch{return false}
 }
 function currentPrimary(){
  const current=localStorage.getItem(SAVE_KEY);
@@ -5156,6 +5315,7 @@ function recover(){
  if(d.contentVersion===3)journal61.extra=fresh67();
  if(d.contentVersion===3||d.contentVersion===4)journal61.life=fresh73();
  if(d.contentVersion===5)journal61.life.route=fresh74();
+ if([5,6].includes(d.contentVersion))journal61.life.story=fresh80();
  for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
  player={...player,...d.player};player.x=clamp(player.x,1,N-2);player.z=clamp(player.z,1,N-2);player.y=clamp(player.y,2,Y+4);player.vy=0;
  inv={...inv,...d.inv};selected=d.selected;coins=d.coins;xp=d.xp;stats={...stats,...d.stats};questStep=d.questStep;
@@ -5218,7 +5378,7 @@ function copyMenu(){
   if(copy&&confirm('Przywrócić wcześniejszy świat? Obecny świat trafi do kopii na tym urządzeniu.'))replaceSolo(text,true);
  };
 }
-function open(html){exitPractice();disposeSecret();clearBlockGuide();blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
+function open(html){if(sample80)sample80.last=0;exitPractice();disposeSecret();clearBlockGuide();blockFx?.clear();resetControls();trackJourney(false,true);running=false;panel.innerHTML=html;overlay.hidden=false;panel.scrollTop=0}
 function close(mode){exitPractice();disposeSecret();$('#techPanel')?.remove();overlay.hidden=true;running=true;trackJourney(mode!=='resume');lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
 // Practice island. All positions, inventory and completed work are derived
@@ -5568,10 +5728,13 @@ function renderJourney(){
 
 function menu(isNew){
  document.body.classList.toggle('familySolo',familyOnly());
- open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${homeLinks61()}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+ open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button>${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
- <button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
- menu55();roomShortcut();if($('#open61'))$('#open61').onclick=()=>homePanel61();
+ <button class="secondary" id="meter80" translate="no">${meterTitle80()} · 30 s</button><button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+ menu55();roomShortcut();
+ if($('#campaign80'))$('#campaign80').onclick=()=>homePanel61('story');
+ if($('#meter80'))$('#meter80').onclick=meter80;
+ if($('#open61'))$('#open61').onclick=()=>homePanel61();
  $('#screenOptions').onclick=screenOptions;
  $('#soundOpen').onclick=effects.settings;
  $('#techOpen').onclick=()=>techPanel();
@@ -6266,6 +6429,7 @@ gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`
  varying vec3 vColor,vOffset;
  varying float vDistance;
  uniform vec3 uFog,uTone73,uSky73;
+ uniform float uVeil80;
  uniform vec2 uCutaway;
  void main(){
   /* sky73 */
@@ -6279,6 +6443,15 @@ if(uSky73.z>0.0){
    float moon=distance(dir,-sun);
    sky+=vec3(.83,.94,1.)*night*(1.-smoothstep(.056,.060,moon));
    if(night>.05&&dir.y>0.){
+    if(uVeil80>0.){
+     float t=uVeil80-1.;
+     float wave=sin(5.*dir.x+3.*dir.z+3.*t);
+     float ridge=.33+.098*wave+.046*sin(12.*dir.z-6.*t);
+     float h=dir.y-ridge;
+     float curtain=smoothstep(-.046,.01,h)*(1.-smoothstep(.0,.32,h));
+     float shimmer=.66+.16*sin(dir.z*85.+wave*6.+t*9.)+.1*sin(dir.x*110.+t*12.);
+     sky+=night*curtain*shimmer*mix(vec3(.04,.91,.67),vec3(.69,.28,1.),smoothstep(.0,.2,h));
+    }
     vec2 grid=dir.xz/(dir.y+.3)*51.;
     float rnd=fract(sin(dot(floor(grid),vec2(12.37,7.13)))*67.35);
     sky+=night*step(.958,rnd)*(1.-smoothstep(.025,.11,length(fract(grid)-.5)));
@@ -6301,6 +6474,7 @@ if(uSky73.z>0.0){
 gl.linkProgram(pr);
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
 gl.useProgram(pr);
+const uVeil80=gl.getUniformLocation(pr,'uVeil80');
 const uSky73=gl.getUniformLocation(pr,'uSky73'),uTone73=gl.getUniformLocation(pr,'uTone73');
 const uCutaway=gl.getUniformLocation(pr,'uCutaway'),leafBuffer=gl.createBuffer();
 let leafFaces=0;
@@ -6585,7 +6759,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.74';
+const labVersion='2.0-lab.80';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -6601,7 +6775,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 74</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 80</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -6745,7 +6919,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 74</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 80</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -6905,6 +7079,7 @@ function render(){online.renderAt=performance.now();resize();if(dirty)rebuild();
   if(w&&w.translate)w.translate=false;
   if(w&&w.textContent!==label)w.textContent=label
  }
+ if(online.active&&online.bridge80?.step===6)drawSky73({angle:-Math.PI/2,alt:-1});
  drawTerrain(buffer,solidFaces);
  const scene={climate};
  const aim=inspectWorld(scene);
@@ -6937,7 +7112,7 @@ function frame(t){
  if(running&&!checking&&!document.hidden&&!journeyPaused){
   physics(dt);updateFocus(t);sendPlayerOnline();
   if(online.active&&t-online.lastRadar>600){online.lastRadar=t;updateTeamRadar()}
-  if(!saver55||t-lastScene55>=32){render();lastScene55=t}
+  if(!saver55||t-lastScene55>=32){render();sampleFrame80(t);lastScene55=t}
   if(t-lastSave>5000){lastSave=t;persist()}
  }else if(!runes&&!document.hidden&&t-lastScene55>=180){
   render();lastScene55=t;
@@ -7011,11 +7186,12 @@ $('#place').onclick=place;$('#jump').onclick=jump;$('#openMenu').onclick=()=>{pe
 window.addEventListener('keydown',e=>{if(checking||document.hidden)return;
  if(!overlay.hidden&&$('#camera67')){if(e.code==='Escape')menu(!hadSave);return}
  if(!overlay.hidden&&$('#book61')&&e.target instanceof HTMLInputElement){if(e.code==='Escape')e.target.blur();return}
+ if(e.code==='KeyK'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('story');return}
  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('lights');return}
  if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('village');return}
  if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61('trails');return}
  if(e.code==='KeyH'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&overlay.hidden&&running&&localOnly()){homePanel61();return}
- if(!overlay.hidden&&$('#book61')){if(['Escape','KeyH','KeyJ','KeyV','KeyL'].includes(e.code))close();return}
+ if(!overlay.hidden&&$('#book61')){if(['Escape','KeyH','KeyJ','KeyV','KeyL','KeyK'].includes(e.code))close();return}
  if(!overlay.hidden&&($('#playground')||$('#family55')||$('#medals55'))){if(e.code==='Escape')menu(!hadSave);return}
 if(!overlay.hidden&&$('#soundPanel')){
  if(e.code==='Escape'){e.preventDefault();$('#soundBack').click()}
