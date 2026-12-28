@@ -38,12 +38,15 @@ function digAgain85(press){
   press.timer=setTimeout(()=>digAgain85(press),100);
   return;
  }
- // Only mine actual blocks. Never turn a held pick into an attack or an
- // interaction with a chest, a door or another player.
- const aim=inspectWorld(false);
- if(aim.mode!=='mine'||!aim.h)return stopTouch85(actionKey);
+ // Keep the hold across gaps. Never replay a tap (or another action) on
+ // release, even if the crosshair moved before the first swing.
  press.repeating=true;
  actionKey.classList.add('held85');
+ const aim=inspectWorld(false);
+ if(aim.mode!=='mine'||!aim.h){
+  press.timer=setTimeout(()=>digAgain85(press),120);
+  return;
+ }
  if(online.active){press.waiting=aim.h;press.sentAt=performance.now()}
  mineBlock(aim.h);
  if(touchKeys85.get(actionKey)===press)press.timer=setTimeout(()=>digAgain85(press),340);
@@ -86,7 +89,7 @@ function bindTouch85(key){
   }
   key.setPointerCapture(e.pointerId);
   touchKeys85.set(key,press);
-  if(press.aim?.mode==='mine'&&press.aim.h&&press.mob==null&&!tapLock){
+  if((press.aim?.mode==='mine'||press.aim?.distantBlock)&&press.mob==null&&!tapLock){
    press.timer=setTimeout(()=>digAgain85(press),380);
   }
  });

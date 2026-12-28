@@ -13,6 +13,7 @@ const cases = [
   ["Liść", "Leaf", "Blad"],
   ["WYSPA UKOŃCZONA", "ISLAND COMPLETE", "EILAND VOLTOOID"],
   ['❤️ +3 serca', '❤️ +3 hearts', '❤️ +3 hartjes'],
+  ['🌐 GRAJ ONLINE · 2–4 OSOBY', '🌐 PLAY ONLINE · 2–4 PLAYERS', '🌐 ONLINE · 2–4 SPELERS'],
   ['🌐 UTWÓRZ POKÓJ', '🌐 CREATE ROOM', '🌐 KAMER MAKEN'],
   ['DOŁĄCZ DO POKOJU', 'JOIN ROOM', 'DEELNEMEN'],
   ['Następna osada przy 10', 'Next settlement at 10', 'Volgend dorp bij 10'],

@@ -12,6 +12,19 @@ window.test85={
  },
  step(){physics(.05);return player.z},
  state:()=>[stats.mined,joy.y,player.z,player.vy,inspectWorld(false).mode,touchKeys85.size],
+ aim(yaw){
+  player.yaw=yaw;
+  const a=inspectWorld(false);
+  showAim(a);
+  return [a.mode,!!a.h];
+ },
+ gap(){
+  for(let z=1;z<=21;z++)for(let y=4;y<Y;y++)put(21,y,z,0);
+  put(21,5,12,3);
+  put(21,5,13,3);
+  player.x=21.5;
+  return this.aim(0);
+ },
  put,resetControls,
  room(){
   reconnect.lastSeen=Date.now();online.active=true;online.id='tester';online.strikeFeedback=true;
@@ -90,6 +103,27 @@ def run(p):
         assert state()[0]==s[0]
         touch('End')
         print('PASS walking, tapping, jumping and holding',w,h)
+        # A continuous press must survive both an empty ray and distant terrain.
+        e('test85.start()')
+        n=state()[0]
+        touch('Start',pick)
+        p.wait_for_function(f'test85.state()[0]>={n+1}')
+        assert e('test85.gap()')==['info',False]
+        p.wait_for_timeout(1150)
+        assert state()[0]==n+1 and state()[5]==1,state()
+        e('test85.put(21,5,18,3);test85.aim(0)')
+        p.wait_for_function(f'test85.state()[0]==={n+2}')
+        assert e('test85.put(21,5,12,0);test85.put(21,5,13,0);test85.aim(0)')==['mine',False]
+        p.wait_for_timeout(1200)
+        assert state()[0]==n+2 and state()[5]==1,state()
+        e('test85.put(21,5,17,3);test85.aim(0)')
+        p.wait_for_function(f'test85.state()[0]==={n+3}')
+        p.wait_for_timeout(480)
+        touch('End')
+        e('test85.put(21,5,16,3);test85.aim(0)')
+        p.wait_for_timeout(440)
+        assert state()[0]==n+3 and state()[5]==0,state()
+        print('PASS hold through range and air gaps, release in air',w,h)
     e('test85.start()')
     n=state()[0]
     touch('Start',pick)
@@ -125,7 +159,11 @@ def run(p):
     e('test85.step()')
     p.wait_for_timeout(865)
     assert e("test85.count('block')")==1,state()
+    assert e('test85.aim(Math.PI/2)')==['mine',False]
     e('test85.reply(true)')
+    p.wait_for_timeout(1250)
+    assert e("test85.count('block')")==1 and state()[5]==1,state()
+    e('test85.aim(0)')
     p.wait_for_function("test85.count('block')===2")
     e('test85.reply(false)')
     p.wait_for_timeout(510)
