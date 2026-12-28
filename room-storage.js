@@ -112,10 +112,18 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
    fs.writeFileSync(tmp,JSON.stringify(data),{mode:0o600});
    fs.renameSync(tmp,dest);
    writePlayers();
+   return true;
   }catch(e){
    console.error('[room-storage] snapshot write failed:',e.message);
    try{fs.unlinkSync(tmp)}catch{}
   }
+ }
+ function checkpoint(room){
+  if(!enabled)return false;
+  const ok=write(room)===true;
+  if(ok){clearTimeout(pending.get(room.code));pending.delete(room.code)}
+  else schedule(room);
+  return ok;
  }
  function schedule(room){
   if(!enabled)return;
@@ -131,7 +139,7 @@ function createRoomStore(dir=process.env.BLOKORIA_DATA_DIR){
   pending.clear();
   for(const room of rooms)write(room);
  }
- return {enabled,load,schedule,flush,progressFor,hasCode:code=>enabled&&VALID_CODE.test(code)&&fs.existsSync(filename(code)),
+ return {enabled,load,schedule,checkpoint,flush,progressFor,hasCode:code=>enabled&&VALID_CODE.test(code)&&fs.existsSync(filename(code)),
   resolveDeviceKey:devices.resolveDeviceKey,issueDeviceLink:devices.issueDeviceLink,
   redeemDeviceLink:devices.redeemDeviceLink};
 }

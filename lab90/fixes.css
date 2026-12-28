@@ -1,0 +1,11 @@
+#save90{margin:10px 0 7px;text-align:center}
+#save90 button{display:block;width:100%;margin:5px 0;min-height:44px;background:#174459;color:#acffdf;border:1px solid #4f9f9e;font-size:15px}
+#save90 button:disabled{opacity:.68}
+#saveNote90{display:block;color:#d0e8fa;font-size:13px;line-height:1.35;padding:0 6px}
+#roomShortcut #playPinned{font-size:15px;padding-inline:5px}
+.hud #mine.treasure90{border-color:#ffe8a6;background:linear-gradient(145deg,#ffe186,#f39d34);color:#32240e;text-shadow:none}
+/* A short socket interruption should keep the last scene visible. */
+.overlay:has(#brief90){background:transparent;backdrop-filter:none;align-items:flex-start;padding-top:calc(10px + env(safe-area-inset-top))}
+#panel:has(#brief90){padding:10px 14px;background:#0d2438f5;border:1px solid #65d8c1;width:min(350px,100%);border-radius:16px}
+#brief90 #returnTitle{font-size:16px;margin:0 0 3px;color:#ffdd91}
+#brief90 #returnStatus{margin:0;font-size:13px;color:#def5ff}

@@ -120,7 +120,11 @@ async function scenario() {
   const mine = { type: 'block', x: 18, y: 3, z: 18, id: 0 };
   a.send(mine);
   await a.read('adv_progress', (p) => p.coins === 26);
-  await until(async () => (await wallet()).progress.coins === 26, 'initial save');
+  assert.equal(a.welcome.canSave, true);
+  a.send({type:'checkpoint',id:1});
+  assert.equal((await a.read('checkpoint_result',m=>m.id===1)).ok,true);
+  assert.equal((await wallet()).progress.coins,26);
+  console.log('PASS checkpoint confirmed only after durable progress');
   await interrupt();
   await wait(300);
   assert.equal(game.exitCode, null, 'Loss of an idle PostgreSQL connection crashed the game');
@@ -129,6 +133,9 @@ async function scenario() {
   for (let x = 18; x < 22; x++) for (let z = 18; z < 20; z++) if (x !== 18 || z !== 18) a.send(block(x, z));
   await Promise.all([a, b].map((p) => p.read('save_status', (s) => s.delayed)));
   assert.equal((await status()).saves, 'delayed');
+  b.send({type:'checkpoint',id:2});
+  assert.equal((await b.read('checkpoint_result',m=>m.id===2)).ok,false);
+  console.log('PASS no false checkpoint receipt during outage');
   assert.equal((await fetch('http://127.0.0.1:' + port + '/health')).status, 200);
   await until(async () => (await status()).database === 'unavailable', 'failed readiness check');
   const initial = await a.read('adv_progress', (p) => p.stats.mined === 8);

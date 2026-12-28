@@ -104,6 +104,7 @@ function touchAction85(press){
   if(a.mode==='attack'&&a.enemy?.id===id)attack(a.enemy);
   return;
  }
+ if(press.aim?.chest)return tapChest90(press.aim.chest);
  mine(press.mob,press.aim);
 }
 function bindTouch85(key){
@@ -126,7 +127,7 @@ function bindTouch85(key){
     press.mob=pressedMob;
    }else{
     press.mob=shownMob;
-    press.aim=inspectWorld(false);
+    press.aim=shownChest90?{mode:"chest",chest:shownChest90}:inspectWorld(false);
    }
   }
   key.setPointerCapture(e.pointerId);

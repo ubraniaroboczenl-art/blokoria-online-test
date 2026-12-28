@@ -33,6 +33,9 @@ modules=folder.parent/'lab89'
 css+='\n'+(modules/'wardrobe.css').read_text()
 script+='\n'+(modules/'wardrobe.js').read_text()
 avatar=(modules/'model.js').read_text().replace('AVATAR_CATALOG',json.dumps(json.loads((modules/'catalog.json').read_text()),ensure_ascii=False,separators=(',',':')))
+modules=folder.parent/'lab90'
+css+='\n'+(modules/'fixes.css').read_text()
+script+='\n'+'\n'.join((modules/(p+'.js')).read_text() for p in ['save','treasure'])
 assert '</script' not in avatar
 html,count=re.subn(r'/\* avatar89 \*/.*?/\* end avatar89 \*/',lambda _: '/* avatar89 */\n'+avatar+'/* end avatar89 */',html,flags=re.S)
 assert count==1

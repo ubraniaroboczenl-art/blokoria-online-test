@@ -114,7 +114,7 @@ public final class LabTest extends Instrumentation {
                 runOnMainSync(app::onBackPressed);
                 check("back from sound", "!document.getElementById('soundPanel') && document.getElementById('startGame')", 10);
                 click("techOpen");
-                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.89 · Android')", 10);
+                check("report starts local", "document.getElementById('techCopy').disabled && document.getElementById('techPreview').value.includes('2.0-lab.90-rc · Android')", 10);
                 js("document.getElementById('techIssue').selectedIndex=6;document.getElementById('techIssue').dispatchEvent(new Event('change'))");
                 check("report privacy", "document.getElementById('techPreview').value.includes('Sterowanie') && !document.getElementById('techPreview').value.includes(localStorage.blokoria_lab_guest_token_v1)", 10);
                 runOnMainSync(app::onBackPressed);

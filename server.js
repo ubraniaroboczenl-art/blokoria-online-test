@@ -182,7 +182,7 @@ async function enter(ws,room,nick,token,expectedTag,shortcut=false){
  // Only a validated automatic return can continue an abandoned attempt.
  const continued=expedition.resume(room,returning&&ws.expeditionTag,Date.now());
  room.members.add(ws);
- send(ws,{type:'welcome',strikeFeedback:true,...(ws.trialClient?{continued,trialClock:true,trialPause:!!roomStore.enabled}:{}),nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
+ send(ws,{type:'welcome',strikeFeedback:true,canSave:!!(roomStore.enabled&&progress),...(ws.trialClient?{continued,trialClock:true,trialPause:!!roomStore.enabled}:{}),nick:ws.nick,liveSafety:!!(key&&safety&&ws.liveSafety),safety:!!(key&&safety),saveDelayed:!!roomStore.delayed,resumeTag,code:room.code,id:ws.pid,world:snapshot(room),players:prev,sharedProgress:!!progress,recoveryAvailable:!!(key&&roomStore.activateRecovery),eraseAvailable:!!(key&&roomStore.eraseProfile&&key!==removal.probe)});
  // A participant who disconnected before victory receives the prize on return.
  const guardianTag=resumeTag?'guardian:'+resumeTag:null;
  ws.guardianTag=ws.guardianClient?guardianTag:null;
@@ -521,6 +521,16 @@ wss.on('connection',ws=>{
    if(Number.isSafeInteger(m.id)&&m.id>0)send(ws,{type:'trial_pong',id:m.id});
    return;
   }
+  if(m.type==='checkpoint'){
+   if(!Number.isSafeInteger(m.id)||m.id<=0)return;
+   const room=ws.room,id=m.id;
+   const reply=ok=>{if(ws.room===room)send(ws,{type:'checkpoint_result',id,ok:ok===true})};
+   if(!ws.guestKey||!roomStore.enabled||ws.saving||now<ws.nextSave)return reply(false);
+   ws.saving=true;ws.nextSave=now+1200;
+   Promise.resolve().then(()=>roomStore.checkpoint(room)).then(reply,()=>reply(false))
+    .finally(()=>{ws.saving=false});
+   return;
+  }
   if(m.type==='session_check'){
    if(ws.heartClient)send(ws,heart.state(ws.room));
    if(Number.isSafeInteger(m.id)&&m.id>0)send(ws,{type:'session_ok',id:m.id,code:ws.room.code,player:ws.pid});
@@ -643,6 +653,8 @@ wss.on('connection',ws=>{
    const {x,y,z,id}=m;
    if(![x,y,z,id].every(Number.isInteger)||x<0||x>=N||z<0||z>=N||y<1||y>=Y||id<0||id>10)return;
    const k=index(x,y,z), old=ws.room.world[k];
+   // Do not turn a late open into removal of a replacement building block.
+   if(m.chest===true&&(old!==10||id!==0))return send(ws,{type:'block_reject',x,y,z,id:old,chestError:'gone'});
    if(Math.hypot(x+.5-ws.state.x,z+.5-ws.state.z)>7 || Math.abs(y+.5-(ws.state.y-1))>7){send(ws,{type:'block_reject',x,y,z,id:old});return}
    if(old===id)return;
    if(safety?.restricted(ws.guestKey)||ws.hides(protection.protectedBy(ws.room,k))){
@@ -673,19 +685,19 @@ wss.on('connection',ws=>{
    const mining=id===0&&!wasBuilt;
    const chest=mining&&old===10;
    if(chest&&!combat.canOpen(ws.room.world,ws.state,x,y,z)){
-    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'block_reject',x,y,z,id:old,chestError:'reach'});
     send(ws,{type:'notice',message:'Podejdź bliżej skrzyni i usuń przeszkodę.'});
     return;
    }
    const progress=economy.ensure(ws.profile);
    if(chest&&energy.view(progress,now).left<energy.rules.prize){
-    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'block_reject',x,y,z,id:old,chestError:'energy'});
     send(ws,{type:'notice',message:'Skrzynia wymaga 5 energii. Skarb zostaje na miejscu.'});
     return;
    }
    const minedReward=mining&&limits.claimCell(progress,'mined',k);
    if(chest&&!minedReward){
-    send(ws,{type:'block_reject',x,y,z,id:old});
+    send(ws,{type:'block_reject',x,y,z,id:old,chestError:'claimed'});
     send(ws,{type:'notice',message:'Dziś masz już skarb z tego miejsca. Skrzynia zostaje dla innych.'});
     return;
    }

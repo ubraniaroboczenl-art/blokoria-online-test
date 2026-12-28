@@ -161,9 +161,21 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   for(const member of room.members)if(member.guestKey)changedKeys.add(member.guestKey);
   arm();
  }
+ // Join the existing batched writer. Only the transaction that picked up
+ // this request (or a later one) may confirm it, never an older in-flight save.
+ const receipts=new Set();
+ function checkpoint(room){
+  if(closing||deleting||delayed)return false;
+  schedule(room);
+  return new Promise(resolve=>{
+   const done=ok=>{clearTimeout(timer);receipts.delete(done);resolve(ok)};
+   const timer=setTimeout(()=>done(false),8500);
+   receipts.add(done);
+  });
+ }
  async function commit(){
   const db=await pool.connect();
-  let rooms,keys,discard=false;
+  let rooms,keys,batch=[],discard=false;
   try{
    await db.query('BEGIN');
    // A previous COMMIT may have reached PostgreSQL even though its reply
@@ -172,6 +184,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
     await players.reconcile(db,unconfirmed);
     unconfirmed=null;
    }
+   batch=[...receipts];
    rooms=[...pending.values()];
    keys=[...changedKeys];
    pending.clear();changedKeys.clear();
@@ -197,6 +210,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
    if(finish)await finish().catch(()=>console.error('[registry] check pending change before recovery'));
    for(const {room,item} of reviews)room.reviewWrites.delete(item.id);
    players.committed(changes);
+   for(const done of batch)done(true);
    unconfirmed=null;
   }catch(err){
    // Discard the connection, rolling back any open transaction even if
@@ -214,6 +228,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   writing=commit().then(()=>report(false),err=>{
    if(!delayed)console.error('[postgres-room-storage] save failed, retrying');
    report(true);
+   for(const done of receipts)done(false);
    throw err;
   }).finally(()=>{clearTimeout(slow);writing=null});
   return writing;
@@ -273,7 +288,7 @@ function createPostgresRoomStore(connectionString=process.env.BLOKORIA_DATABASE_
   return rows[0].bytes;
  }
  return {enabled:true,probe,databaseBytes,mode:'postgres',safety,get delayed(){return delayed},load,findRoom,reserveRoom,progressFor:players.progressFor,
-  hasCode:code=>knownCodes.has(code),schedule,flush,
+  hasCode:code=>knownCodes.has(code),schedule,checkpoint,flush,
   sessionEpoch:players.epoch,eraseProfile,fromRecovery:hash=>removal.fromRecovery(pool,hash),
   canResume:async key=>(await pool.query('SELECT 1 FROM blokoria_player_progress WHERE principal_key=$1',[key])).rowCount>0,
   resolveDeviceKey,issueDeviceLink,redeemDeviceLink,...recovery.createRecovery(pool)};
