@@ -37,6 +37,7 @@
  function arrive61(wide=false){
   const z=wide?25:20;
   Object.assign(player,{x:20.5,z:z+.5,y:surface(20,z)+1.62,vy:0,ground:true,yaw:area61()?0:1.05,pitch:wide?.17:area61()?-.10:-.34});
+  if(!wide&&!area61())Object.assign(player,campSpot84());
   resetControls();blockFx?.clear();clearBlockGuide();shieldUntil=gameTime+25;
  }
  function travel61(next){

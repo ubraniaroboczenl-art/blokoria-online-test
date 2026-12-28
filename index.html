@@ -1340,7 +1340,7 @@ function exitPractice(){if(practiceOff){practiceOff();practiceOff=null}}
 function intro55(){
  return `<div id="welcome55" translate="no">
  <div class="langs55" role="group" aria-label="Language">${['pl','en','nl'].map(k=>'<button type="button" lang="'+k+'" data-lang55="'+k+'" aria-pressed="'+(k===locale55)+'">'+k.toUpperCase()+'</button>').join('')}</div>
- <div class="lab55">LAB 83</div>
+ <div class="lab55">LAB 84</div>
  <h1>BLOKORIA</h1><b>${choose('Odkrywcy Krain','Realm Explorers','Ontdekkingsreis')}</b></div>
  ${localOnly()?`<button id="training55" translate="no"><span aria-hidden="true">✦</span><strong>${choose('Poznaj sterowanie','Learn the controls','Leer de besturing')}</strong><small>${choose('Telefon lub komputer · 7 kroków','Phone or computer · 7 steps','Telefoon of computer · 7 stappen')}</small></button>`:''}`
 }
@@ -1582,6 +1582,7 @@ switch55(locationLang||pref('blokoria_language55','pl'));
  function arrive61(wide=false){
   const z=wide?25:20;
   Object.assign(player,{x:20.5,z:z+.5,y:surface(20,z)+1.62,vy:0,ground:true,yaw:area61()?0:1.05,pitch:wide?.17:area61()?-.10:-.34});
+  if(!wide&&!area61())Object.assign(player,campSpot84());
   resetControls();blockFx?.clear();clearBlockGuide();shieldUntil=gameTime+25;
  }
  function travel61(next){
@@ -2902,7 +2903,7 @@ function paintBridge80(){
  if(!r){el.textContent=t('Oczekiwanie na pokój…','Waiting for room…','Wachten op de kamer…');return}
  const runes=['✦','☾','❄'];
  el.innerHTML='<div class="spans80">'+Array.from({length:6},(_,i)=>'<i class="'+(i<r.step?'lit':'')+'"></i>').join('')+'</div><strong>'+r.step+'/6 · '+
- (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 83','Invite a second LAB 83 player','Nodig een tweede LAB 83-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
+ (r.step===6?t('Most gotowy! Spójrz w niebo.','Bridge complete! Look up.','Brug klaar! Kijk omhoog.'):r.count<2?t('Zaproś drugą osobę z LAB 84','Invite a second LAB 84 player','Nodig een tweede LAB 84-speler uit'):r.turn?t('Twój ruch','Your turn','Jouw beurt'):t('Ruch innej osoby','Another player’s turn','Een ander is aan de beurt'))+'</strong>';
  if(r.step===6)return;
  el.innerHTML+='<div class="rune80">'+runes[r.index]+'</div><div class="tools80">'+[0,1,2].map(n=>{
   const i=(n+r.step)%3;
@@ -3187,7 +3188,7 @@ function water83(v,visible){
  for(let a=-7;a<=7;a++){
   const length=Math.floor(5*Math.sqrt(1-(a/7)**2));
   for(let b=3-length;b<=3+length;b++){
-   if(at(x+a,2,z+b))continue;
+   if(at(x+a,2,z+b)||!at(x+a,1,z+b))continue;
    const l=.5+.5*Math.sin(.94*a+b*.69+t*2);
    drawCube(v,x+a+.5,2.01,z+b+.5,1,.62+.08*l,1,[.08+.07*l,.59+.13*l,.83+.14*l])
   }
@@ -3272,6 +3273,67 @@ function atlas83(c,ctx){
   return '<div><b>'+(k+1)+'</b> '+names[k]+'<small>'+dir+' '+Math.round(Math.hypot(dx,dz))+' m</small></div>'
  }).join('');
  c.after(list)
+}
+
+// Only assist open shafts. Flood the small flat bottom, never cross a roof,
+// locked structure or map boundary, and keep ordinary jumps on walkable paths.
+const sides84=[[0,-1],[1,0],[0,1],[-1,0]];
+function pitExit84(){
+ if(!localOnly()||!player.ground)return null;
+ const x=Math.floor(player.x),z=Math.floor(player.z),feet=Math.round(player.y-1.62);
+ if(surface(x,z)!==feet)return null;
+ const cells=[[x,z]],seen=new Set([key83(x,z)]);
+ let best=null,score=Infinity;
+ for(const [a,b] of cells){
+  for(const [dx,dz] of sides84){
+   const u=a+dx,v=b+dz,k=key83(u,v);
+   if(!within83(u,v)||seen.has(k))continue;
+   seen.add(k);
+   const h=surface(u,v);
+   if(h<=feet+1){
+    if(h!==feet||cells.length>=9||!canWalk61(u,v,feet))return null;
+    cells.push([u,v]);continue
+   }
+   // A tunnel or an overhang is not a climbable wall.
+   if(protected61(u,h-1,v)||!canWalk61(u,v,h)||at(u,h-1,v)===10||at(u,h,v)||at(u,h+1,v))continue;
+   let solid=true;
+   for(let y=feet;y<h;y++)if(!at(u,y,v)||at(u,y,v)===5){solid=false;break}
+   if(!solid)continue;
+   const distance=Math.hypot(u-x,v-z);
+   const rank=h*10+distance-.1*((u-x)*Math.sin(player.yaw)-(v-z)*Math.cos(player.yaw))/distance;
+   if(rank<score){
+    best={x:clamp(u+.5,.6-EDGE83,N+EDGE83-.6),z:clamp(v+.5,.6-EDGE83,N+EDGE83-.6),y:h+1.62};
+    score=rank
+   }
+  }
+ }
+ return best
+}
+function climb84(){
+ const ledge=pitExit84();
+ if(!ledge)return false;
+ resetControls();
+ Object.assign(player,ledge,{vy:0,ground:true,pitch:-.2});
+ updateSafetyUI();
+ if(persist()&&!soloProblem)toast(choose('Jesteś na brzegu dołu.','Back on the rim.','Je staat weer op de rand.'));
+ return true
+}
+// The original camp can itself be excavated. Prefer its nearest intact
+// walkable surface, without repairing or replacing any of the player's blocks.
+function campSpot84(){
+ const h=surface(20,20);
+ const center={x:CAMP_X,z:CAMP_Z,y:h+1.62};
+ if(!localOnly()||area61()||h===4)return center;
+ let best=center,score=Infinity;
+ for(let x=14;x<=26;x++)for(let z=14;z<=26;z++){
+  if(!inSafeCamp(x+.5,z+.5))continue;
+  const top=surface(x,z);
+  if(top<1||at(x,top-1,z)===10||at(x,top,z)||at(x,top+1,z))continue;
+  if(!sides84.some(([dx,dz])=>Math.abs(surface(x+dx,z+dz)-top)<=1))continue;
+  const rank=Math.abs(top-4)*10+Math.hypot(x-20,z-20);
+  if(rank<score){score=rank;best={x:x+.5,z:z+.5,y:top+1.62}}
+ }
+ return best
 }
 
 /* end lab55 modules */
@@ -3920,7 +3982,7 @@ function quickCamp(){
  resetControls();setRadar(false);
  if(online.active){returnToCamp();return}
  if(!localOnly())return;
- if(area61())arrive61();else{player.x=CAMP_X;player.z=CAMP_Z;player.y=surface(20,20)+1.62;
+ if(area61())arrive61();else{Object.assign(player,campSpot84());
  player.vy=0;player.ground=true;player.yaw=1.05;player.pitch=-.34;}
  updateSafetyUI();updateUI();
  if(persist()&&!soloProblem)toast('🏕️ Witaj w obozie!');
@@ -5154,7 +5216,7 @@ function damage(v){
   damageTime=gameTime;hp=Math.max(0,hp-v);updateUI();
   if(hp<=0){
     running=false;hp=maxHp;coins=Math.max(0,coins-15);
-    player.x=CAMP_X;player.z=CAMP_Z;player.y=surface(20,20)+1.62;
+    Object.assign(player,campSpot84());
     player.vy=0;player.ground=true;
     // Strażnicy wracają na swoje pozycje, aby nie atakowali od razu po odrodzeniu.
     for(const e of enemies){if(!e.dead){e.x=e.homeX;e.z=e.homeZ}}
@@ -5683,7 +5745,7 @@ function recover(){
  if(d.contentVersion===5)journal61.life.route=fresh74();
  if([5,6].includes(d.contentVersion))journal61.life.story=fresh80();
  for(let i=0;i<raw.length;i++)blocks[i]=raw.charCodeAt(i);
- player={...player,...d.player};player.x=clamp(player.x,.6-EDGE83,N+EDGE83-.6);player.z=clamp(player.z,.6-EDGE83,N+EDGE83-.6);player.y=clamp(player.y,2,Y+4);player.vy=0;
+ player={...player,...d.player};player.x=clamp(player.x,.6-EDGE83,N+EDGE83-.6);player.z=clamp(player.z,.6-EDGE83,N+EDGE83-.6);player.y=clamp(player.y,2,Y+4);player.pitch=clamp(player.pitch,-1.34,1.34);player.vy=0;
  inv={...inv,...d.inv};selected=d.selected;coins=d.coins;xp=d.xp;stats={...stats,...d.stats};questStep=d.questStep;
  boostUntil=d.boostUntil||0;skin=d.skin||'emerald';gameTime=d.gameTime||0;
  hp=d.hp??5;maxHp=d.maxHp??5;sword=d.sword||1;travelSpeed=d.travelSpeed||1;openedChests=d.openedChests||[];
@@ -6776,7 +6838,7 @@ if(!h){toast('Podejdź bliżej i wyceluj w blok');return}if(protected61(h.x,h.y,
 function place(){if(!running)return;let h=raycast();if(raycastPeer(h)){toast('👤 Gracz zasłania miejsce budowania. Wyceluj obok.');return}if(!h||!h.prev){toast('Wyceluj w sąsiedni blok');return}if(!(inv[selected]>0)){toast(`Brakuje materiału: ${NAME[selected]}`);return}let p=h.prev;if(p.y<1)return;
  if(protected61(p.x,p.y,p.z))return toast(choose('Tu obowiązuje plan domu i obozu.','Reserved for the house and camp.','Gereserveerd voor huis en kamp.'));
  if(area61()&&(!inside(p.x,p.y,p.z)||p.y>Y-2))return;const feet=player.y-1.6;if(Math.abs(p.x+0.5-player.x)<.72&&Math.abs(p.z+0.5-player.z)<.72&&p.y<feet+1.8&&p.y+1>feet){toast('Nie możesz zamurować swojej postaci');return}if(at(p.x,p.y,p.z))return;if(online.active){sendBlockOnline(p.x,p.y,p.z,selected);return}put(p.x,p.y,p.z,selected);sendBlockOnline(p.x,p.y,p.z,selected);inv[selected]--;stats.placed++;work55();blockFx.add(p.x,p.y,p.z,selected,true,false,0);effects.play('build');earn(3);persist();toast(`${ICON[selected]} Postawiono: ${NAME[selected]}`)}
-function jump(){if(!running)return;if(player.ground){player.vy=6.8;player.ground=false}}
+function jump(){if(!running)return;if(player.ground&&!climb84()){player.vy=6.8;player.ground=false}}
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'default'});if(!gl){open('<h2>Brak obsługi grafiki 3D</h2><p>Ta wersja gry wymaga przeglądarki obsługującej WebGL. Spróbuj w aktualnej wersji Safari na iPhonie albo Chrome na Androidzie.</p>');return}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const pr=gl.createProgram();
@@ -7130,7 +7192,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 arrangeHud();
 // Build the preview only from fixed choices and coarse local state. Never
 // append an error message, room or player record, device string or free text.
-const labVersion='2.0-lab.83';
+const labVersion='2.0-lab.84';
 const techIssues=[
  'Nie mogę wejść do pokoju','Pokój jest pełny','Nie znaleziono pokoju',
  'Rozłączenie w grze','Gra się zacina','Sterowanie nie reaguje',
@@ -7146,7 +7208,7 @@ function techPanel(initial){
  const scroll=panel.scrollTop;
  panel.insertAdjacentHTML('beforeend',`<article id="techPanel" aria-labelledby="techTitle">
   <header><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M24 2 44 14v21L24 46 4 35V14Z" fill="#133643" stroke="#88ead6"/><path d="M4 14 24 25 44 14M24 25v21" stroke="#508c8d"/><path d="M10 26h8l4-11 5 18 4-9h7" stroke="#ffdf91"/></svg>
-  <div><small>BLOKORIA · LAB 83</small><h2 id="techTitle">Problem techniczny</h2></div></header>
+  <div><small>BLOKORIA · LAB 84</small><h2 id="techTitle">Problem techniczny</h2></div></header>
   <div class="tech-body"><section>
    <label for="techIssue">Co się stało?</label>
    <select id="techIssue"><option value="">Wybierz problem</option>${techIssues.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
@@ -7290,7 +7352,7 @@ const effects=(()=>{
   const examples=[['dig','⛏️','Kopanie'],['build','🧱','Budowanie'],['gain','✨','Surowiec'],['heart','💎','Serce BLOKORII']];
   open(`<section id="soundPanel" aria-labelledby="soundTitle">
    <header><svg width="39" height="39" viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#99f7de" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h7L21 7v28L11 26H4Z" fill="#28736e"/><path d="M27 14q7 7 0 14M32 8q13 13 0 26"/></svg>
-   <div><small>BLOKORIA · LAB 83</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
+   <div><small>BLOKORIA · LAB 84</small><h2 id="soundTitle">Dźwięki gry</h2></div></header>
    <div class="soundBody"><div>
    <label for="soundLevel">Głośność <output id="soundValue" for="soundLevel"></output></label>
    <input type="range" id="soundLevel" min="0" max="100" step="1" value="${volume}">
@@ -7467,8 +7529,16 @@ function physics(dt){rotate67(dt);const forward=(pressed.KeyW||pressed.ArrowUp?1
  function canGo(x,z){const margin=solo83()?EDGE83:0;if(x<.6-margin||z<.6-margin||x>N+margin-.6||z>N+margin-.6)return false;if(area61()||outer83(Math.floor(x),Math.floor(z)))return canWalk61(x,z,player.y-1.62);let floor=surface(x,z),feet=player.y-1.62;if(floor>feet+1.12)return false;if(online.active&&floor>surface(player.x,player.z)+1)return false;return true}
  if(canGo(player.x+dx,player.z))player.x+=dx;if(canGo(player.x,player.z+dz))player.z+=dz;
  let feet=player.y-1.62,floor=floor61(player.x,player.z,feet);if(player.ground){if(floor>feet-.45&&floor<=feet+1.12)player.y=floor+1.62;else player.ground=false}
- if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if((area61()||outer83(Math.floor(player.x),Math.floor(player.z)))&&player.vy>0){const limit=ceiling61(player.x,player.z,feet)-.17;if(player.y>limit){player.y=limit;player.vy=0}}if(player.y-1.62<=floor){player.y=floor+1.62;player.vy=0;player.ground=true}}
- if(player.y<1){player.y=surface(20,20)+1.62;player.x=20.5;player.z=20.5;player.vy=0;player.ground=true}
+ if(!player.ground){player.vy-=17.5*dt;player.y+=player.vy*dt;if((area61()||outer83(Math.floor(player.x),Math.floor(player.z)))&&player.vy>0){const limit=ceiling61(player.x,player.z,feet)-.17;if(player.y>limit){player.y=limit;player.vy=0}}if(player.y-1.62<=floor){
+  player.y=floor+1.62;player.vy=0;player.ground=true;
+  if(pitExit84()){
+   // Leave room between the camera near plane and the shaft walls.
+   player.x=clamp(player.x,Math.floor(player.x)+.25,Math.floor(player.x)+.75);
+   player.z=clamp(player.z,Math.floor(player.z)+.25,Math.floor(player.z)+.75);
+   if(!soloProblem)toast(choose('Głęboki dół · SKOK lub spacja, aby wyjść','Deep pit · JUMP or Space to climb out','Diepe kuil · SPRING of spatie om eruit te klimmen'))
+  }
+ }}
+ if(player.y<1){Object.assign(player,campSpot84());player.vy=0;player.ground=true}
  gameTime+=dt;animateCreatures(dt);updateSafetyUI()}
 function frame(t){
  if(online.active)trackJourney(!!(joy.x||joy.y||pressed.KeyW||pressed.KeyA||pressed.KeyS||pressed.KeyD||pressed.ArrowUp||pressed.ArrowDown));

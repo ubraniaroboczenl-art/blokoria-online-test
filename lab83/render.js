@@ -76,7 +76,7 @@ function water83(v,visible){
  for(let a=-7;a<=7;a++){
   const length=Math.floor(5*Math.sqrt(1-(a/7)**2));
   for(let b=3-length;b<=3+length;b++){
-   if(at(x+a,2,z+b))continue;
+   if(at(x+a,2,z+b)||!at(x+a,1,z+b))continue;
    const l=.5+.5*Math.sin(.94*a+b*.69+t*2);
    drawCube(v,x+a+.5,2.01,z+b+.5,1,.62+.08*l,1,[.08+.07*l,.59+.13*l,.83+.14*l])
   }

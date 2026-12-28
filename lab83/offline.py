@@ -10,7 +10,7 @@ for name in ['combat-geometry.js','sound-bank.js']:
     assert '</script' not in js
     html=html.replace('<script src="./'+name+'"></script>','<script>'+js+'</script>')
 html=html.replace('</style>', '#goOnline,#roomShortcut{display:none!important}</style>',1)
-html=html.replace('LAB 83</div>','LAB 83 · SOLO</div>')
+html=html.replace('LAB 84</div>','LAB 84 · SOLO</div>')
 html=html.replace('function onlineMenu(){',"""function onlineMenu(){
  return toast(choose('Wersja solo','Solo version','Soloversie'));""")
 html=html.replace("menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);","menu(!hadSave);requestAnimationFrame(frame);")
