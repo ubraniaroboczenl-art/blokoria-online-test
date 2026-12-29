@@ -29,6 +29,8 @@ jobs:
           node --check /tmp/blokoria-inline-1.js
           node --check /tmp/blokoria-inline-2.js
           node --check sound-bank.js
+      - name: Validate slower progression and consistent saved XP across clients
+        run: node progression-level-test.mjs
       - name: Protected building unit test
         run: node block-protection-test.mjs
       - name: Plots and collaborators unit test
