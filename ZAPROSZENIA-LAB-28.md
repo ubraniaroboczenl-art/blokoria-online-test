@@ -1,5 +1,12 @@
 # LAB 28 · Zapraszanie znajomych
 
+## Nowe zaproszenia przez link (LAB 94+)
+
+1. Już w menu startowym wybierz **„👥 Zaproś znajomego · gra online”**. Jeśli grasz solo, najpierw wybierz pseudonim i utwórz **oddzielny pokój online**; Twojego świata solo nie da się udostępnić jako pokoju.
+2. Po wejściu do pokoju otwórz **☰ → „👥 Zaproś znajomych do pokoju”**. Przycisk **„🔗 Zaproś znajomych · wyślij link”** otwiera systemowe udostępnianie telefonu albo kopiuje link `https://blokoria-2-0-lab.onrender.com/?room=ABC123` (przykładowy kod).
+3. Zaproszona osoba wybiera **„Dołącz do pokoju”**. Gra wpisuje sześci znakowy kod z linku, a gracz podaje pseudonim i sam potwierdza dołączenie. Nie ma automatycznego wejścia bez zgody ani przekazywania sekretów postaci.
+4. Pokój mieści maksymalnie **4 graczy**. Link i kod udostępniaj zaufanym osobom. Nie wstawiaj publicznie linku do prywatnego pokoju: nieznajomi mogą wykorzystać jego miejsca.
+
 ## Jak zaprosić znajomego
 
 1. Wejdź do pokoju online. Otwórz menu gry i wybierz przycisk z kodem pokoju.
