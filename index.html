@@ -37,12 +37,21 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-c
 .peerName{position:absolute;max-width:170px;transform:translate(-50%,-100%);background:rgba(16,49,66,.94);border:1px solid #91fce4;border-radius:12px;padding:4px 7px;text-align:center;color:#fff4bb;font:bold 12px system-ui,sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;box-shadow:0 2px 6px #0006;pointer-events:none}
 @media(max-width:390px){#teamRadar{width:min(245px,68vw);font-size:11px;top:calc(env(safe-area-inset-top) + 168px);padding:6px}.radar-person button{padding:4px 6px}}
 @media(orientation:landscape) and (max-height:550px){#teamRadar{top:calc(env(safe-area-inset-top) + 114px);max-height:115px;width:210px}}
+
+/* Accessible fullscreen control on game menu and small-screen HUD. */
+#quickFullscreenMenu{display:block;min-height:44px;margin:7px auto 10px;border-color:#76dfd1;background:#164b58;color:#e5fff7}
+#quickFullscreenHud{display:none;align-items:center;justify-content:center;flex:none;width:40px;height:42px;font-size:26px;touch-action:manipulation}
+#quickFullscreenHint{margin:4px 10px 12px;padding:10px 12px;border:1px solid #78d7ca;border-radius:12px;background:#102e3a;color:#eafff8;font-size:13px;line-height:1.45}
+#quickFullscreenTip{position:fixed;z-index:10000;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));background:#0d2b3b;color:#effffb;border:1px solid #85dfd6;border-radius:16px;box-shadow:0 12px 40px #000b;padding:15px;max-width:520px;margin:auto;font:14px/1.5 system-ui,sans-serif;pointer-events:auto}
+#quickFullscreenTip p{margin:0 0 12px}#quickFullscreenTip button{min-height:44px;border-radius:10px;border:1px solid #81d8cb;background:#285e65;padding:8px 18px;font-weight:700}
+@media (pointer:coarse),(max-width:800px){#quickFullscreenHud{display:inline-flex}}
+@media(max-width:370px){#quickFullscreenHud{width:36px;height:40px;font-size:23px}}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Trójwymiarowy świat gry BLOKORIA"></canvas><div id="tint"></div>
 <div class="hud">
- <div class="top"><div class="brand"><strong>◆ BLOKORIA</strong><small>KRYSZTAŁOWA PRZYGODA · 1.5</small></div><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
+ <div class="top"><div class="brand"><strong>◆ BLOKORIA</strong><small>KRYSZTAŁOWA PRZYGODA · 1.5</small></div><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button type="button" class="menuBtn" id="quickFullscreenHud" aria-label="Włącz pełny ekran" title="Pełny ekran">⛶</button><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
  <div id="teamRadar" hidden aria-label="Znajomi w pokoju online"></div><div id="peerLabels" aria-hidden="true"></div><div id="onlineIndicator" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></div><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
  <div class="tool"><button id="openCraft">🔨 <b>Warsztat</b></button><button id="openShop">🛍️ Sklep</button><button id="openMap">🧭 Mapa</button></div>
  <div class="cross"></div><div class="target" id="target">Rozejrzyj się po świecie</div><div class="toast" id="toast"></div>
@@ -273,7 +282,7 @@ function recover(){try{let d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d||d
 function open(html){running=false;panel.innerHTML=html;overlay.hidden=false}
 function close(){overlay.hidden=true;running=true;lastTime=performance.now();updateUI();updateSafetyUI()}
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('visible');clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>el.classList.remove('visible'),1900)}
-function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 1.5</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button></div><div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div><p class="note" id="installHelp">Gra działa na Androidzie, iPhonie i komputerze. Po opublikowaniu jej pod adresem HTTPS będzie można dodać ikonę do ekranu głównego. Zapisy są lokalne — między urządzeniami przeniesiesz je plikiem.</p>${isNew?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
+function menu(isNew){open(`<div class="tag">GRA 3D • WERSJA 1.5</div><h1>BLOKORIA</h1><p style="font-size:18px;color:#f9e3b1;margin-top:3px">Odkrywcy Krain</p><p>Odkrywaj świat, otwieraj skrzynie ze skarbami, walcz ze strażnikami i buduj własną osadę. 🛡️ Obóz startowy jest bezpieczny, a po uruchomieniu masz 25 sekund ochrony.</p><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div><button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':'WRÓĆ DO GRY'} ▶</button><button type="button" id="quickFullscreenMenu" class="secondary">⛶ Pełny ekran</button><button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE – TEST 2–4 OSÓB'}</button><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button></div><div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div><p class="note" id="installHelp">Gra działa na Androidzie, iPhonie i komputerze. Po opublikowaniu jej pod adresem HTTPS będzie można dodać ikonę do ekranu głównego. Zapisy są lokalne — między urządzeniami przeniesiesz je plikiem.</p>${isNew?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#exportSave').onclick=exportSave;$('#importSave').onclick=()=>$('#saveFileInput').click();if($('#resetWorld'))$('#resetWorld').onclick=()=>{if(confirm('Usunąć zapis i stworzyć nowy świat?')){localStorage.removeItem(SAVE_KEY);location.reload()}}}
 
 function exportSave(){
@@ -391,6 +400,81 @@ if ('serviceWorker' in navigator && (location.protocol==='https:' || location.ho
     navigator.serviceWorker.register('./service-worker.js').catch(err => console.info('BLOKORIA: tryb offline niedostępny',err));
   });
 }
+</script>
+
+<script>
+/* Opt-in Fullscreen API: on iPhone Safari guide the user to the existing PWA. */
+(() => {
+ 'use strict';
+ const doc=document;
+ const isIos=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const installed=()=>navigator.standalone===true ||
+   (typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches);
+ const current=()=>doc.fullscreenElement||doc.webkitFullscreenElement;
+ function feedback(message){
+  const menu=doc.getElementById('quickFullscreenMenu');
+  if(menu&&doc.getElementById('overlay')?.hidden===false){
+   let hint=doc.getElementById('quickFullscreenHint');
+   if(!hint){hint=doc.createElement('p');hint.id='quickFullscreenHint';hint.setAttribute('role','status');menu.insertAdjacentElement('afterend',hint)}
+   hint.textContent=message;
+   return;
+  }
+  let tip=doc.getElementById('quickFullscreenTip');
+  if(!tip){
+   tip=doc.createElement('div');tip.id='quickFullscreenTip';tip.setAttribute('role','dialog');
+   tip.setAttribute('aria-label','Pełny ekran BLOKORII');
+   const p=doc.createElement('p'),close=doc.createElement('button');
+   close.type='button';close.textContent='Zamknij';close.addEventListener('click',()=>tip.remove());
+   tip.append(p,close);doc.body.append(tip);
+  }
+  tip.querySelector('p').textContent=message;
+ }
+ function fallback(){
+  if(isIos()){
+   feedback(installed()?
+    'BLOKORIA jest już uruchomiona z ekranu głównego, bez pasków Safari. Możesz grać na całej dostępnej powierzchni.':
+    'Na iPhonie Safari nie pozwala włączyć pełnego ekranu zwykłym przyciskiem. Otwórz grę w Safari, wybierz Udostępnij → Dodaj do ekranu początkowego, włącz „Otwórz jako aplikację” i uruchom BLOKORIĘ z nowej ikony.');
+  }else{
+   feedback(installed()?
+    'BLOKORIA działa już bez paska przeglądarki. W tym widoku system nie pozwala ukryć dodatkowych pasków.':
+    'Ta przeglądarka nie zezwala na pełny ekran. Otwórz grę bezpośrednio w Chrome lub dodaj BLOKORIĘ do ekranu głównego i uruchom ją z ikony.');
+  }
+ }
+ function update(){
+  const active=!!current();
+  const menu=doc.getElementById('quickFullscreenMenu');
+  const label=active?'⛶ Wyłącz pełny ekran':'⛶ Pełny ekran';
+  if(menu&&menu.textContent!==label)menu.textContent=label;
+  const hud=doc.getElementById('quickFullscreenHud');
+  if(hud){const text=active?'Wyłącz pełny ekran':'Włącz pełny ekran';hud.title=text;hud.setAttribute('aria-label',text)}
+ }
+ function toggle(){
+  try{
+   if(current()){
+    const exit=doc.exitFullscreen||doc.webkitExitFullscreen;
+    if(!exit){fallback();return}
+    const result=exit.call(doc);
+    if(result&&typeof result.catch==='function')result.catch(fallback);
+    return;
+   }
+   const root=doc.documentElement;
+   const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+   if(!enter||(doc.fullscreenEnabled===false&&!doc.webkitFullscreenEnabled)){fallback();return}
+   const result=enter.call(root);
+   if(result&&typeof result.catch==='function')result.catch(fallback);
+  }catch{fallback()}
+ }
+ doc.addEventListener('click',event=>{
+  if(!event.target.closest?.('#quickFullscreenMenu,#quickFullscreenHud'))return;
+  event.preventDefault();toggle();
+ });
+ doc.addEventListener('fullscreenchange',update);
+ doc.addEventListener('webkitfullscreenchange',update);
+ const panel=doc.getElementById('panel');
+ if(panel)new MutationObserver(update).observe(panel,{childList:true});
+ update();
+})();
 </script>
 </body>
 </html>
