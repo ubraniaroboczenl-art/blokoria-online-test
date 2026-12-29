@@ -6,6 +6,18 @@ from playwright.sync_api import sync_playwright, expect
 
 fixture="""
 window.qa90={
+  blocked(){
+   critters=[];enemies=[];
+   const old=at(23,4,22),before={...player};
+   put(23,4,22,3);
+   Object.assign(player,{x:23.5,y:surface(23,21)+1.62,z:21.5,yaw:Math.PI,pitch:.95,ground:true,vy:0});
+   const allowed=window.BlokoriaCombat.canOpen(blocks,player,23,4,23);
+   const nearby=nearbyTreasure();
+   const action=inspectWorld(false);
+   put(23,4,22,old);
+   Object.assign(player,before);
+   return [allowed,!!nearby,action.mode];
+  },
   aim(){
    critters=[];enemies=[];
    Object.assign(player,{x:22.5,y:5.62,z:22.5,yaw:Math.PI*.75,pitch:-.66,ground:true,vy:0});
@@ -31,6 +43,8 @@ def test(page,base,folder):
     page.goto(base+'/')
     e=page.evaluate
     page.tap('#startGame')
+    assert e('qa90.blocked()')==[False,False,'mine'],e('qa90.blocked()')
+    print('PASS no gift-open button appears for a chest behind a wall')
     assert e('qa90.aim()')==['chest',23,23]
     b=page.locator('#mine').bounding_box()
     c=page.context.new_cdp_session(page)
