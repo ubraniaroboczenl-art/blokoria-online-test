@@ -1276,6 +1276,12 @@ body:has(#overlay:not([hidden])) #battleResult{visibility:hidden}
 #market92 .notice92{background:#21445a;padding:8px;border-radius:10px;color:#ffe4a3}
 @media(max-width:370px){#market92 button{font-size:12px}#panel:has(#market92){padding:11px}}
 
+/* Invite flow: available from the starting menu; sharing is opt-in. */
+#inviteFriendsFromMenu{display:block;width:100%;margin:7px auto 10px;min-height:44px;background:linear-gradient(115deg,#156452,#19465c);border:1px solid #8cebc3;color:#f2ffea;font-weight:800}
+#joinInvited{display:block;width:100%;min-height:48px;margin:9px auto;background:#185e5d;border:1px solid #95eccf;color:#eafff8;overflow-wrap:anywhere}
+#shareRoom{display:block;width:100%;min-height:46px;margin:8px 0;background:#165952;border:1px solid #74d8bf;color:#eaffee;font-weight:800}
+#roomShareUrl{display:block;box-sizing:border-box;width:100%;min-height:42px;padding:9px;margin:6px 0;font:13px ui-monospace,monospace;background:#0c2937;color:#d4fcf6;border:1px solid #679f9c;border-radius:9px;user-select:text;touch-action:auto}
+#inviteLandingNote{padding:10px 12px;border:1px solid #6ac2b2;border-radius:10px;background:#143f45;color:#d7ffec}
 /* Accessible fullscreen control on game menu and small-screen HUD. */
 #quickFullscreenMenu{display:block;min-height:44px;margin:7px auto 10px;border-color:#76dfd1;background:#164b58;color:#e5fff7}
 #quickFullscreenHud{display:none;position:absolute;right:96px;top:0;align-items:center;justify-content:center;flex:none;width:40px;height:42px;font-size:26px;touch-action:manipulation}
@@ -5349,6 +5355,39 @@ window.addEventListener('storage',e=>{
   if(online.active&&$('#pinRoom'))pinControls();
  }
 });
+function invitedRoomCode(){
+ try{
+  const code=String(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();
+  return /^[A-F0-9]{6}$/.test(code)?code:'';
+ }catch{return ''}
+}
+function roomInviteUrl(code){
+ if(!/^[A-F0-9]{6}$/.test(code||''))return '';
+ const url=new URL('/',location.origin);
+ url.searchParams.set('room',code);
+ return url.href;
+}
+async function shareRoomLink(){
+ const url=roomInviteUrl(online.code),button=$('#shareRoom'),input=$('#roomShareUrl'),note=$('#copyNote');
+ if(!online.active||!url||!button||!input||overlay.hidden||button.disabled)return;
+ // Share only the public room locator, never the character's recovery or device key.
+ if(navigator.share){
+  try{
+   await navigator.share({title:'BLOKORIA · zaproszenie',text:'Zagraj ze mną w BLOKORIĘ!',url});
+   if(button.isConnected&&!overlay.hidden)note.textContent='✓ Zaproszenie udostępnione.';
+   return;
+  }catch(error){if(error?.name==='AbortError')return}
+ }
+ try{
+  await navigator.clipboard.writeText(url);
+  if(button.isConnected&&!overlay.hidden)note.textContent='✓ Skopiowano link do pokoju. Wyślij go znajomemu.';
+ }catch{
+  if(button.isConnected&&!overlay.hidden){
+   note.textContent='Przytrzymaj link i wybierz „Kopiuj” lub przepisz go ręcznie.';
+   input.focus();input.select();
+  }
+ }
+}
 async function copyRoomCode(){
  const button=$('#copyRoom'),input=$('#inviteCode'),note=$('#copyNote'),code=online.code;
  if(!button||button.disabled||!online.active||overlay.hidden||input.value!==code)return;
@@ -5376,7 +5415,9 @@ function onlineMenu(){
     <button id="copyRoom"><svg aria-hidden="true" width="17" height="18" viewBox="0 0 18 19" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="6" width="10" height="11" rx="2"/><path d="M3 13q-1 0-1-2V4q0-2 2-2h6q2 0 2 2"/></svg>Kopiuj kod</button>
    </div>
    <div class="room-seats" id="roomSeats"><b role="status"></b><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-   <small id="copyNote" role="status">Udostępniaj kod tylko zaufanym osobom.</small>
+   <button id="shareRoom" type="button">🔗 Zaproś znajomych · wyślij link</button>
+   <input id="roomShareUrl" aria-label="Link z kodem pokoju" readonly value="${safeHTML(roomInviteUrl(online.code))}" />
+   <small id="copyNote" role="status">Link pozwala dołączyć do tego pokoju. Udostępniaj go zaufanym osobom; maksymalnie 4 graczy.</small>
   </section>
   ${online.safety?'<button id="openSafety" class="secondary">🛡️ Bezpieczeństwo i zgłoszenia<span id="decisionInfo" aria-live="polite"></span></button>':''}
   <button class="secondary" id="roomJourney">Podsumowanie wyprawy</button>
@@ -5393,6 +5434,7 @@ function onlineMenu(){
   <button class="secondary" id="switchRoom">Zmień pokój</button></div>
   <button class="secondary" id="deviceLinkIssue" style="margin-top:12px">🔗 Przenieś postać na inne urządzenie</button>${online.recoveryAvailable?'<button class="secondary" id="setupRescue" style="margin-top:12px">🔑 Zapisz klucz ratunkowy</button>':''}<button class="secondary" id="onlineLeave" style="margin-top:12px">Opuść pokój i wróć do mojej gry</button>${online.eraseAvailable?'<button class="secondary" id="eraseStart">Usuń postać online</button>':''}`:`
   <h2 style="margin-top:12px">🌍 Wspólna kraina</h2>
+  ${invitedRoomCode()?'<p id="inviteLandingNote" role="status">👥 Otrzymałeś zaproszenie do pokoju <b>'+invitedRoomCode()+'</b>. Wybierz pseudonim i kliknij „DOŁĄCZ DO POKOJU”.</p>':''}
   <p id="onlineHint">Jedna postać we wszystkich pokojach online. Postępy z gry solo zapisują się oddzielnie.</p>
   <div class="guide"><div>👥 Maksymalnie 4 osoby</div><div>🛡️ Bez czatu i opłat</div></div>
   <p>⚡ 100 energii dziennie na nagrody. Porażka z potworem, którego zaatakujesz, może kosztować 20% niewydanych monet z dzisiejszych polowań, do 20 monet. Szczegóły w sklepie.</p>
@@ -5405,7 +5447,9 @@ function onlineMenu(){
   updateOnlineProfile();
   pinControls();
   $('#copyRoom').onclick=copyRoomCode;
+  $('#shareRoom').onclick=shareRoomLink;
   $('#inviteCode').onclick=e=>e.target.select();
+  $('#roomShareUrl').onclick=e=>e.target.select();
   $('#roomJourney').onclick=()=>journeyPanel(onlineMenu);
   updateRoomSafety();$('#switchRoom').onclick=switchRoom;
  }
@@ -5416,6 +5460,7 @@ function onlineMenu(){
  const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
  if(online.active){$('#onlineBack').onclick=close;$('#deviceLinkIssue').onclick=()=>emitOnline({type:'link_issue'});$('#onlineLeave').onclick=exitRoom}
  else{
+  if(invitedRoomCode())$('#onlineCode').value=invitedRoomCode();
   $('#onlineCode').oninput=e=>{
    e.target.removeAttribute('aria-invalid');
    $('#codeWarning').hidden=true;
@@ -7375,7 +7420,7 @@ function renderJourney(){
 
 function menu(isNew){
  document.body.classList.toggle('familySolo',familyOnly());
- open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':localOnly()&&hadSave?choose('Kontynuuj solo','Continue solo','Solo verder'):'WRÓĆ DO GRY'} ▶</button><button type="button" id="quickFullscreenMenu" class="secondary">⛶ Pełny ekran</button>${saveMenu90()}<button id="menuPack91" class="secondary" translate="no">🎒 ${bagName91()}</button>${door92()}${door89()}${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE · 2–4 OSOBY'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+ open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':localOnly()&&hadSave?choose('Kontynuuj solo','Continue solo','Solo verder'):'WRÓĆ DO GRY'} ▶</button><button type="button" id="quickFullscreenMenu" class="secondary">⛶ Pełny ekran</button><button type="button" id="inviteFriendsFromMenu" class="secondary">👥 ${online.active?'Zaproś znajomych do pokoju':'Zaproś znajomego · gra online'}</button>${!online.active&&invitedRoomCode()&&!familyOnly()?'<button type="button" id="joinInvited">🎮 Dołącz do pokoju '+invitedRoomCode()+'</button>':''}${saveMenu90()}<button id="menuPack91" class="secondary" translate="no">🎒 ${bagName91()}</button>${door92()}${door89()}${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE · 2–4 OSOBY'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="meter80" translate="no">${meterTitle80()} · 30 s</button><button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  menu55();roomShortcut();
@@ -7391,7 +7436,7 @@ function menu(isNew){
  if($('#openTrip'))$('#openTrip').onclick=tripPanel;
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
  $('#controls67').onclick=controls67;
- $('#startGame').onclick=close;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
+ $('#startGame').onclick=close;$('#inviteFriendsFromMenu').onclick=onlineMenu;if($('#joinInvited'))$('#joinInvited').onclick=onlineMenu;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
  if(!localOnly())return;
  $('#familyOptions').onclick=familyPanel;
  $('#sparkStart').onclick=sparkPlay;
