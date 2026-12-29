@@ -1278,6 +1278,7 @@ body:has(#overlay:not([hidden])) #battleResult{visibility:hidden}
 
 /* Invite flow: available from the starting menu; sharing is opt-in. */
 #inviteFriendsFromMenu{display:block;width:100%;margin:7px auto 10px;min-height:44px;background:linear-gradient(115deg,#156452,#19465c);border:1px solid #8cebc3;color:#f2ffea;font-weight:800}
+body.familySolo #inviteFriendsFromMenu{display:none!important}
 #joinInvited{display:block;width:100%;min-height:48px;margin:9px auto;background:#185e5d;border:1px solid #95eccf;color:#eafff8;overflow-wrap:anywhere}
 #shareRoom{display:block;width:100%;min-height:46px;margin:8px 0;background:#165952;border:1px solid #74d8bf;color:#eaffee;font-weight:800}
 #roomShareUrl{display:block;box-sizing:border-box;width:100%;min-height:42px;padding:9px;margin:6px 0;font:13px ui-monospace,monospace;background:#0c2937;color:#d4fcf6;border:1px solid #679f9c;border-radius:9px;user-select:text;touch-action:auto}
