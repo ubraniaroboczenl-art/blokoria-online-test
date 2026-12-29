@@ -1728,7 +1728,11 @@ switch55(locationLang||pref('blokoria_language55','pl'));
  const fresh61=()=>({area:0,maps:Array(6).fill(null),wild83:mods83(),stage:0,door:false,decor:[],rest:0,extra:fresh67(),life:fresh73()});
  let journal61=fresh61();
  const area61=()=>online.active||online.wasOnline?0:journal61.area;
- const level61=()=>1+Math.floor(xp/45);
+ // Progressive levels: crossing level L requires 100 × (L-1)² total XP.
+ // XP itself is never rewritten when the displayed level changes.
+ function xpForLevel(level){const n=Math.max(0,Math.floor(level)-1);return 100*n*n}
+ function levelForXp(points){const value=Number.isFinite(points)?Math.max(0,points):0;return 1+Math.floor(Math.sqrt(value/100))}
+ const level61=()=>levelForXp(xp);
  const region61=i=>[
   choose('Zielona Kraina','Green Realm','Groene Wereld'),
   choose('Dolina Miodowych Sosen','Honey Pine Valley','Honingdennenvallei'),
@@ -2055,7 +2059,8 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
   const detail=(a,b)=>`<div class="detail61"><strong>${a}</strong><p>${b}</p></div>`;
   const travel=(i,label)=>go('visit61-'+i,label,i===2&&l<2);
   const title=choose('Poziom','Level','Niveau');
-  const progress=`<div class="xp61"><b>★ ${title} ${l}</b><progress value="${xp%45}" max="45"></progress><span>${xp%45} / 45 XP</span></div>`;
+  const xpStart=xpForLevel(l),xpNext=xpForLevel(l+1),xpGained=xp-xpStart,xpGoal=xpNext-xpStart;
+  const progress=`<div class="xp61"><b>★ ${title} ${l}</b><progress value="${xpGained}" max="${xpGoal}"></progress><span>${xpGained} / ${xpGoal} XP · ${xpNext} XP ${choose('do poziomu','for level','voor niveau')} ${l+1}</span></div>`;
   let body='';
   if(tab==='story')body=story80();
   else if(tab==='lights')body=lights74();
@@ -2074,8 +2079,8 @@ const houseTitle61=()=>choose('Mój pierwszy dom','My first home','Mijn eerste h
    }).join('')+`<p>${choose('Ekwipunek zabierasz ze sobą. R przenosi do obozu w bieżącej krainie.','You keep your inventory. R returns to the current realm’s camp.','Je neemt je spullen mee. R brengt je terug naar het kamp in deze wereld.')}</p>`
   }else if(tab==='levels'){
    const unlocks=[houseTitle61(),region61(2)+' · '+decorNames61().slice(0,2).join(' · '),decorNames61()[2],decorNames61()[3]];
-   body=`<p>${choose('Zbieraj XP za wydobycie, budowanie, walkę i odkrywanie skrzyń. Każde 45 XP daje kolejny poziom.','Earn XP by mining, building, fighting and finding chests. Gain a level every 45 XP.','Verdien XP met graven, bouwen, vechten en schatkisten. Elke 45 XP stijg je een niveau.')}</p>`+
-   unlocks.map((s,i)=>detail((l>i?'✓ ':'🔒 ')+title+' '+(i+1)+' · '+i*45+' XP',s)).join('')+`<p>${choose('Łącznie','Total','Totaal')} · ${xp} XP</p>`
+   body=`<p>${choose('Zbieraj XP za wydobycie, budowanie, walkę i odkrywanie skrzyń. Każdy kolejny poziom wymaga coraz więcej XP.','Earn XP by mining, building, fighting and finding chests. Each new level takes more XP.','Verdien XP met graven, bouwen, vechten en schatkisten. Elk volgend niveau vraagt meer XP.')}</p>`+
+   unlocks.map((s,i)=>detail((l>i?'✓ ':'🔒 ')+title+' '+(i+1)+' · '+xpForLevel(i+1)+' XP',s)).join('')+`<p>${choose('Łącznie','Total','Totaal')} · ${xp} XP</p>`
   }else{
    body=`<div class="drawing61" data-stage="${n}"><span></span><i></i><b></b></div><h2>${houseTitle61()} · ${n}/4</h2><ol>${steps61().map((s,i)=>`<li data-current="${i===n}">${i<n?'✓':i+1}　${s}</li>`).join('')}</ol>`;
    if(area61()!==1)body+=detail(region61(1),choose('Postaw dom na wyznaczonej polanie. Weź ze sobą 3 kamienie, 4 kawałki drewna, 4 deski i 2 porcje piasku. Braki uzupełnisz na miejscu.','Build on the marked plot. Bring 3 stone, 4 wood, 4 planks and 2 sand. Gather anything missing in the valley.','Bouw op de gemarkeerde plek. Neem 3 stenen, 4 stukken hout, 4 planken en 2 porties zand mee. Verzamel de rest in de vallei.'))+travel(1,choose('Idź na polanę','Visit the clearing','Ga naar de open plek'));
@@ -5151,7 +5156,7 @@ function updateOnlineProfile(){
  if(!online.progressReady){section.textContent='Wczytuję profil…';return}
  const task=TASKS[questStep];
  const goal=task?task.name+' · '+Math.min(stats[task.key]||0,task.goal)+' / '+task.goal:'Wszystkie misje osobiste ukończone';
- section.innerHTML=`<div class="profile-heading"><b>Wspólny profil</b><span>Poziom ${Math.floor(xp/45)+1}</span></div>
+ section.innerHTML=`<div class="profile-heading"><b>Wspólny profil</b><span>Poziom ${levelForXp(xp)}</span></div>
  <div class="profile-balance"><span>🪙 ${coins} monet</span><span>⭐ ${xp} XP</span></div>
  <div class="profile-items">${[2,3,4,5,6,7,8,9].map(id=>`<span title="${NAME[id]}" aria-label="${NAME[id]}: ${inv[id]||0}">${ICON[id]} ${inv[id]||0}</span>`).join('')}</div>
  <div class="profile-goal">🎯 ${goal}</div>`;
@@ -7970,7 +7975,7 @@ function aimAtSurface(cells){
  player.yaw=yaw;player.pitch=pitch;return false;
 }
 
-function updateUI(){if(!gl)return;refreshBag91();$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+(Math.floor(xp/45)+1);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';tripBadge();badge61();$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('')+'<button id="bag91" class="'+(selected===6?'crystal91':'')+'" translate="no" aria-label="'+bagName91()+'" title="'+bagName91()+' (B)">🎒'+(selected===6?'<small>💎'+(inv[6]||0)+'</small>':'')+'</button>';$('#bag91').onclick=bag91;document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);toast(NAME[selected]+' · '+(inv[selected]||0));updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
+function updateUI(){if(!gl)return;refreshBag91();$('#coins').textContent='🪙 '+coins;$('#xp').textContent='⭐ POZIOM '+levelForXp(xp);$('#health').textContent='❤️ '+hp+'/'+maxHp;let t=TASKS[questStep];$('#quest').innerHTML=t?`🎯 <b>${t.name}</b><small>Postęp: ${Math.min(stats[t.key]||0,t.goal)} / ${t.goal} · Nagroda: 30 monet ${boostUntil>gameTime?'· ⚡ BONUS':''}</small>`:'🏆 <b>Wszystkie misje ukończone!</b><small>Rozwijaj dalej swoją osadę i odkrywaj skarby.</small>';tripBadge();badge61();$('#hotbar').innerHTML=hotKeys.map((id,i)=>`<button class="slot ${selected===id?'active':''}" data-id="${id}" title="${NAME[id]}"><span class="count">${inv[id]||0}</span><span class="ico">${ICON[id]}</span><span class="num">${i+1}</span></button>`).join('')+'<button id="bag91" class="'+(selected===6?'crystal91':'')+'" translate="no" aria-label="'+bagName91()+'" title="'+bagName91()+' (B)">🎒'+(selected===6?'<small>💎'+(inv[6]||0)+'</small>':'')+'</button>';$('#bag91').onclick=bag91;document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.id);toast(NAME[selected]+' · '+(inv[selected]||0));updateUI()});document.documentElement.style.setProperty('--gold',skin==='purple'?'#debaff':skin==='amber'?'#ffd180':'#ffdf80')}
 // Walk grid boundaries so even a thin exposed edge occludes a floating model.
 function raycast(distance=6){
  const ray=sightRay(distance),dir=[ray.x,ray.y,ray.z],pos=[player.x,player.y,player.z];
