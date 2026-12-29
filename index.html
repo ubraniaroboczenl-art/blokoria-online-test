@@ -400,9 +400,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:' || location.ho
     navigator.serviceWorker.register('./service-worker.js').catch(err => console.info('BLOKORIA: tryb offline niedostępny',err));
   });
 }
-</script>
 
-<script>
 /* Opt-in Fullscreen API: on iPhone Safari guide the user to the existing PWA. */
 (() => {
  'use strict';
