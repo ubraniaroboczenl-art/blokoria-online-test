@@ -3,6 +3,7 @@ const limits=require('./reward-limits.js');
 const energy=require('./expedition-energy.js');
 const wardrobe=require('./wardrobe');
 const equipment=require('./equipment.js');
+const {levelForXp}=require('./level-progression.js');
 // BLOKORIA 2.0 LAB: online currency/XP/inventory is server-authoritative.
 // Never accept coins, XP or inventory balances from WebSocket clients.
 const START_INV=Object.freeze({2:8,3:5,4:7,5:0,6:0,7:0,8:0,9:0});
@@ -135,7 +136,7 @@ function battleReward(profile,coins,xp,isMonster=true){
 }
 function state(profile){
  const p=ensure(profile);
- return {type:'adv_progress',...(p.wardrobe?{wardrobe:p.wardrobe}:{}),gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:Math.floor(p.xp/45)+1,
+ return {type:'adv_progress',...(p.wardrobe?{wardrobe:p.wardrobe}:{}),gear:equipment.view(p),energy:energy.view(p),coins:p.coins,xp:p.xp,level:levelForXp(p.xp),
   inv:{...p.inv},stats:{...p.stats},questStep:p.questStep,guardiansClaimed:!!p.guardiansClaimed};
 }
 module.exports={trophy,GUARDIANS_BONUS,awardGuardians,QUEST_COINS,QUEST_XP,advance,freshProgress,sanitizeProgress,ensure,mined,canPlace,placed,refundMaterial,craft,craftOrder,battleReward,settleBattle,state};
