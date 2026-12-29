@@ -21,6 +21,7 @@ function terrain91(ctx,x0,z0,size,scale){
 }
 function marks91(ctx,size,scale,x0,z0,mini){
  const pos=p=>[(p.x-x0)*scale,(p.z-z0)*scale];
+ outline92(ctx,pos,scale);
  const center=size/2;
  const [px,py]=pos(player);
  const occupied=[[px,py]];

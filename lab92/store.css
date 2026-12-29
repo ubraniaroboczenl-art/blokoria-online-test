@@ -1,0 +1,19 @@
+#estate92{width:100%;margin:5px 0;background:linear-gradient(115deg,#17565b,#13344e);border:1px solid #5cc8af;color:#a6ffe4}
+#panel:has(#market92){width:min(440px,100%);background:linear-gradient(155deg,#123b50,#091d33 72%);padding:16px}
+#market92 header{display:flex;align-items:center;justify-content:space-between;font-size:21px}
+#market92 strong{color:#ffdc81;font-size:18px}
+#market92 small,#market92 p{display:block;color:#c2dfe9;font-size:13px;margin:6px 0;line-height:1.45}
+#market92 .row92,#market92 .grid92{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:10px 0}
+#market92 .grid92{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);gap:4px}
+#market92 button{font-family:inherit;font-weight:750;font-size:14px;line-height:1.35;box-shadow:none;background:#193d59;border:1px solid #47708f;color:#e3f7ff;margin:3px 0;min-height:44px;width:100%;border-radius:11px;padding:8px 3px;overflow-wrap:anywhere;white-space:normal}
+#market92 .row92 button,#market92 .grid92 button{margin:0}
+#market92 .grid92 button{background:#1b5759;border-color:#59a894;color:#bdffdb}
+#market92 button:disabled{background:#0b2238;color:#8aa2b4;border-color:#274058}
+#market92 button.on92{background:#75ebd8;border-color:#a1ffed;color:#062838}
+#market92 button[data-act92=order],#market92 button[data-act92=confirm],#market92 .grid92 button.on92{background:linear-gradient(#ffe078,#ffba3d);color:#182333;border-color:#ffdf8d}
+#market92 button[data-act92=back]{background:none;border-color:transparent;color:#bfd6ea}
+#market92 .tile92{background:#0e283e;border:1px solid #2d5771;border-radius:16px;margin:10px 0;padding:12px}
+#market92 h3{margin:0;color:#ffdd91;font-size:18px}
+#market92 svg{display:block;margin:auto auto 6px;max-width:100%}
+#market92 .notice92{background:#21445a;padding:8px;border-radius:10px;color:#ffe4a3}
+@media(max-width:370px){#market92 button{font-size:12px}#panel:has(#market92){padding:11px}}

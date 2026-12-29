@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm';
 
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const section=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to,html.indexOf(from)));
-const code=[section('const area61=', '\n'),section('const FACES=','\n'),section('function clamp(','\n'),
+const code=[section('const estate92=', 'function outline92('),section('const area61=', '\n'),section('const FACES=','\n'),section('function clamp(','\n'),
   section('function drawCube(','function drawEntities('),
   section('function perspective(','function makeHighlight('),
   section('function sightRay(distance)','function inspectWorld(')].join('\n');
@@ -17,7 +17,7 @@ const monsters=[
   {kind:'boss',x:26,z:19,hp:5},
 ];
 const scene={
-  player,gameTime:.7,online:{active:true,peers,heart:{unlocked:true}},
+  player,plotState:null,gameTime:.7,online:{active:true,peers,heart:{unlocked:true}},
   adventure:{monsters,profiles:new Map([['one',{armor:2,blade:2}]])},
   surface:()=>4,visiblePeer:p=>p,ownProfile:()=>null,blockFx:{draw(){}},
   critters:[{x:12,z:11,phase:0}],innerWidth:390,innerHeight:844

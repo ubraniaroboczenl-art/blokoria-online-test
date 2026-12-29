@@ -591,6 +591,23 @@ wss.on('connection',ws=>{
    return;
   }
   if(m.type==='adv_progress_request'){send(ws,economy.state(ws.profile));return}
+  if(m.type==='estate_buy'){
+   const room=ws.room;
+   const reply=error=>{if(ws.room===room)send(ws,{type:'estate_result',error})};
+   if(!ws.guestKey||safety?.restricted(ws.guestKey)||roomStore.delayed||!roomStore.enabled||ws.estatePending)return reply('delay');
+   const outcome=plots.purchase(room,ws,economy.ensure(ws.profile),m,now);
+   if(outcome.error){
+    send(ws,economy.state(ws.profile));send(ws,plots.state(room,ws));return reply(outcome.error)
+   }
+   for(const [x,y,z,id] of outcome.blocks)broadcast(room,{type:'block',x,y,z,id});
+   sendAction(ws,economy.state(ws.profile),'shop');
+   broadcastPlots(room);
+   roomStore.schedule(room);
+   ws.estatePending=true;
+   Promise.resolve().then(()=>roomStore.checkpoint(room)).then(ok=>reply(ok?null:'pending'),()=>reply('pending'))
+    .finally(()=>{ws.estatePending=false});
+   return;
+  }
   if(m.type==='plot_state_request'){send(ws,plots.state(ws.room,ws));return}
   if(['plot_claim','plot_grant','plot_revoke','plot_release'].includes(m.type)){
    const room=ws.room;
@@ -628,10 +645,17 @@ wss.on('connection',ws=>{
    }
    return;
   }
-  // Teleportacja działa wyłącznie do postaci w tym samym pokoju; cel wybiera serwer.
-  if(m.type==='teleport_to'||m.type==='teleport_camp'){
+  // Serwer wyznacza cel w tym samym pokoju: gracza, obóz lub własną działkę.
+  if(m.type==='teleport_to'||m.type==='teleport_camp'||m.type==='estate_visit'){
    if(now-(ws.lastTeleportAt||0)<5000){send(ws,{type:'notice',message:'⚡ Teleportacja dostępna co 5 sekund'});return}
    let x=20.5,z=20.5,description='🏕️ Powrót do bezpiecznego obozu';
+   if(m.type==='estate_visit'){
+    const estate=require('./estate');
+    const plot=estate.allowed(m.root)&&ws.room.plots?.[m.root];
+    if(!plot||plot.ownerKey!==ws.guestKey)return send(ws,{type:'notice',message:'Działka niedostępna'});
+    ({x,z}=estate.arrival(m.root,plot.house));
+    description='🏡 '+String.fromCharCode(65+Number(m.root[0]))+(Number(m.root[2])+1)
+   }
    if(m.type==='teleport_to'){
     const friend=Array.from(ws.room.members).find(other=>other!==ws&&other.pid===m.id);
     if(!friend)return fail(ws,'Nie znaleziono znajomego w tym pokoju');
@@ -643,7 +667,7 @@ wss.on('connection',ws=>{
    }
    ws.lastTeleportAt=now;
    const y=movement.relocate(ws,x,z,now);
-   send(ws,{type:'teleported',x,y,z,message:description});
+   send(ws,{type:'teleported',x,y,z,...(m.type==='estate_visit'?{estate:true}:{}),message:description});
    send(ws,plots.state(ws.room,ws));
    broadcast(ws.room,{type:'player',player:ws.state},ws);
    return;

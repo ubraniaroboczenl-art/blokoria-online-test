@@ -5,6 +5,17 @@ const {randomBytes}=require('node:crypto');
 const WORLD=40,HEIGHT=19,SIZE=8,MAX_OWNED=2,MAX_GRANTS=3;
 const KEY=/^[a-f0-9]{64}$/,ID=/^[0-4]:[0-4]$/,GRANT=/^[a-f0-9]{12}$/;
 const goodKey=k=>typeof k==='string'&&KEY.test(k);
+const estate=require('./estate');
+const {debit}=require('./expedition-energy');
+function extras(p){
+ return {...(typeof p.lot==='string'&&estate.allowed(p.lot)?{lot:p.lot}:{}),
+  ...(estate.validHouse(p.house)?{house:{model:p.house.model,x:p.house.x,y:p.house.y,z:p.house.z}}:{})}
+}
+function linked(map,id){
+ const p=map[id];
+ return estate.cells(map,p.lot||id).filter(k=>map[k].ownerKey===p.ownerKey)
+}
+function owned(map,key){return estate.roots(map).filter(k=>map[k].ownerKey===key)}
 const cleanNick=require('./nickname');
 function idAt(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<0||x>=WORLD||z<0||z>=WORLD)return null;
@@ -38,7 +49,7 @@ function decode(raw){
    if(!g||!GRANT.test(g.id||'')||!goodKey(g.key)||g.key===p.ownerKey||seen.has(g.key))continue;
    seen.add(g.key);grants.push({id:g.id,key:g.key,nick:cleanNick(g.nick)});
   }
-  result[id]={ownerKey:p.ownerKey,ownerNick:cleanNick(p.ownerNick),grants};
+  result[id]={...extras(p),ownerKey:p.ownerKey,ownerNick:cleanNick(p.ownerNick),grants};
  }
  return result;
 }
@@ -46,7 +57,7 @@ function encode(room){
  const result={};
  for(const [id,p] of Object.entries(ensure(room))){
   if(!ID.test(id)||reserved(id)||!goodKey(p.ownerKey))continue;
-  result[id]={ownerKey:p.ownerKey,ownerNick:cleanNick(p.ownerNick),
+  result[id]={...extras(p),ownerKey:p.ownerKey,ownerNick:cleanNick(p.ownerNick),
    grants:(p.grants||[]).filter(g=>goodKey(g.key)&&GRANT.test(g.id)).slice(0,MAX_GRANTS)
     .map(g=>({id:g.id,key:g.key,nick:cleanNick(g.nick)}))};
  }
@@ -80,7 +91,7 @@ function claim(room,ws){
  if(reserved(id))return result(false,'🏕️ Obóz i arena są wspólne — przejdź w inne miejsce');
  const plots=ensure(room);
  if(plots[id])return result(false,'🏡 Ta działka ma już właściciela');
- if(Object.values(plots).filter(p=>p.ownerKey===ws.guestKey).length>=MAX_OWNED)
+ if(owned(plots,ws.guestKey).length>=MAX_OWNED)
   return result(false,'🏡 Możesz mieć najwyżej 2 działki w pokoju');
  if(foreignBuild(room,id,ws.guestKey))
   return result(false,'🛡️ Nie możesz zająć działki z cudzymi budowlami');
@@ -96,6 +107,7 @@ function grant(room,ws,id,target){
  if(p.grants.some(g=>g.key===target.guestKey))return result(false,'Gracz ma już uprawnienia');
  if(p.grants.length>=MAX_GRANTS)return result(false,'Maksymalnie 3 współbudowniczych');
  p.grants.push({id:randomBytes(6).toString('hex'),key:target.guestKey,nick:cleanNick(target.nick)});
+ for(const k of linked(room.plots,id))room.plots[k].grants=p.grants.slice();
  return result(true,'🤝 '+cleanNick(target.nick)+' może teraz budować na działce '+id,id);
 }
 function revoke(room,ws,id,grantId){
@@ -105,12 +117,13 @@ function revoke(room,ws,id,grantId){
  const index=p.grants.findIndex(g=>g.id===grantId);
  if(index<0)return result(false,'Nie znaleziono współbudowniczego');
  const [removed]=p.grants.splice(index,1);
+ for(const k of linked(room.plots,id))room.plots[k].grants=p.grants.slice();
  return result(true,'🔒 Odebrano dostęp: '+(ws.mask?.(removed.key)?'Gracz':removed.nick),id);
 }
 function release(room,ws,id){
  const plots=ensure(room),p=plots[id];
  if(!ID.test(id)||!p||p.ownerKey!==ws.guestKey)return result(false,'Nie jesteś właścicielem tej działki');
- delete plots[id];
+ for(const k of linked(plots,id))delete plots[k];
  return result(true,'🏡 Działka '+id+' została zwolniona',id);
 }
 function state(room,ws){
@@ -118,8 +131,42 @@ function state(room,ws){
  return {type:'plot_state',size:SIZE,current:id,reserved:reserved(id),maxOwned:MAX_OWNED,
   plots:Object.entries(ensure(room)).map(([plotId,p])=>{
    const mine=!!key&&p.ownerKey===key;
-   return {id:plotId,owner:ws.mask?.(p.ownerKey)?'Gracz':p.ownerNick,mine,allowed:canEdit(room,plotId,ws),
+   return {...extras(p),id:plotId,owner:ws.mask?.(p.ownerKey)?'Gracz':p.ownerNick,mine,allowed:canEdit(room,plotId,ws),
     ...(mine?{grants:p.grants.map(g=>({id:g.id,nick:ws.mask?.(g.key)?'Gracz':g.nick}))}:{})};
   })};
 }
-module.exports={SIZE,idAt,bounds,reserved,ensure,encode,decode,canEdit,canEditAt,isClaimed,claim,grant,revoke,release,state};
+// Both operations are synchronous. Resolve ownership, cost and terrain again on
+// the authoritative snapshot before changing the wallet or a single block.
+function purchase(room,ws,progress,m,now){
+ const map=ensure(room),key=ws.guestKey,{root,model}=m;
+ if(!goodKey(key)||!estate.allowed(root)||m.confirm!==true)return {error:'invalid'};
+ let ids,plan,price;
+ if(m.item==='land'){
+  ids=estate.parcel(root,m.count,m.vertical);
+  if(!ids.length)return {error:'invalid'};
+  if(owned(map,key).length>=MAX_OWNED)return {error:'limit'};
+  if(ids.some(id=>map[id]||foreignBuild(room,id,key)))return {error:'busy'};
+  price=estate.lots[ids.length-1]
+ }else if(m.item==='house'){
+  if(!map[root]||map[root].ownerKey!==key||map[root].house||(map[root].lot||root)!==root)return {error:'busy'};
+  ids=linked(map,root);
+  plan=estate.plan(room.world,ids,model);
+  if(!plan||!['x','y','z'].every(k=>m.site?.[k]===plan.house[k]))return {error:'site'};
+  if([...room.members].some(p=>plan.blocks.some(([x,y,z])=>Math.floor(p.state.x)===x&&Math.floor(p.state.z)===z)))return {error:'stand'};
+  price=estate.houses[model-1][2]
+ }else return {error:'invalid'};
+ if(m.price!==price||m.balance!==progress.coins)return {error:'stale'};
+ if(progress.coins<price)return {error:'funds'};
+ debit(progress,price,now);
+ if(plan){
+  map[root].house=plan.house;
+  for(const [x,y,z,b] of plan.blocks){
+   const k=estate.index(x,y,z);
+   room.world[k]=b;
+   // Prefab materials aren't mined resources and don't grant a refund.
+   room.blockMarks.set(k,null)
+  }
+ }else for(const id of ids)map[id]={lot:root,ownerKey:key,ownerNick:cleanNick(ws.nick),grants:[]};
+ return {blocks:plan?.blocks||[]}
+}
+module.exports={purchase,SIZE,idAt,bounds,reserved,ensure,encode,decode,canEdit,canEditAt,isClaimed,claim,grant,revoke,release,state};
