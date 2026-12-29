@@ -1275,12 +1275,21 @@ body:has(#overlay:not([hidden])) #battleResult{visibility:hidden}
 #market92 svg{display:block;margin:auto auto 6px;max-width:100%}
 #market92 .notice92{background:#21445a;padding:8px;border-radius:10px;color:#ffe4a3}
 @media(max-width:370px){#market92 button{font-size:12px}#panel:has(#market92){padding:11px}}
+
+/* Accessible fullscreen control on game menu and small-screen HUD. */
+#quickFullscreenMenu{display:block;min-height:44px;margin:7px auto 10px;border-color:#76dfd1;background:#164b58;color:#e5fff7}
+#quickFullscreenHud{display:none;align-items:center;justify-content:center;flex:none;width:40px;height:42px;font-size:26px;touch-action:manipulation}
+#quickFullscreenHint{margin:4px 10px 12px;padding:10px 12px;border:1px solid #78d7ca;border-radius:12px;background:#102e3a;color:#eafff8;font-size:13px;line-height:1.45}
+#quickFullscreenTip{position:fixed;z-index:10000;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));background:#0d2b3b;color:#effffb;border:1px solid #85dfd6;border-radius:16px;box-shadow:0 12px 40px #000b;padding:15px;max-width:520px;margin:auto;font:14px/1.5 system-ui,sans-serif;pointer-events:auto}
+#quickFullscreenTip p{margin:0 0 12px}#quickFullscreenTip button{min-height:44px;border-radius:10px;border:1px solid #81d8cb;background:#285e65;padding:8px 18px;font-weight:700}
+@media (pointer:coarse),(max-width:800px){#quickFullscreenHud{display:inline-flex}}
+@media(max-width:370px){#quickFullscreenHud{width:36px;height:40px;font-size:23px}}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Trójwymiarowy świat gry BLOKORIA"></canvas><div id="tint"></div>
 <div class="hud">
- <div class="top"><button id="campReturn" aria-label="Wróć do obozu" aria-keyshortcuts="R" title="Wróć do obozu (R)"><svg aria-hidden="true" viewBox="0 0 28 26"><path d="M2 22 14 4 26 22Z" fill="#ffc15d"/><path d="m14 4 5 18h7Z" fill="#f58940"/><path d="m8 22 5-10 4 10Z" fill="#15363f"/><path d="m11 1 4 6m2-6-4 6M1 22h26" fill="none" stroke="#fff1b5" stroke-width="2" stroke-linecap="round"/></svg><span><span class="wideCamp">Wróć </span>do obozu</span></button><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
+ <div class="top"><button id="campReturn" aria-label="Wróć do obozu" aria-keyshortcuts="R" title="Wróć do obozu (R)"><svg aria-hidden="true" viewBox="0 0 28 26"><path d="M2 22 14 4 26 22Z" fill="#ffc15d"/><path d="m14 4 5 18h7Z" fill="#f58940"/><path d="m8 22 5-10 4 10Z" fill="#15363f"/><path d="m11 1 4 6m2-6-4 6M1 22h26" fill="none" stroke="#fff1b5" stroke-width="2" stroke-linecap="round"/></svg><span><span class="wideCamp">Wróć </span>do obozu</span></button><div class="stats"><span class="pill" id="coins">🪙 0</span><span class="pill" id="xp">⭐ 1</span><span class="pill hp" id="health">❤️ 5/5</span><span class="pill" id="weather">☀️ Dzień</span><span class="pill" id="shield" hidden>🛡️ Bezpieczny obóz</span></div><button type="button" class="menuBtn" id="quickFullscreenHud" aria-label="Włącz pełny ekran" title="Pełny ekran">⛶</button><button class="menuBtn" id="openMenu" aria-label="Otwórz menu">☰</button></div>
  <div id="teamRadar" hidden aria-label="Znajomi w pokoju online"></div><div id="peerLabels" aria-hidden="true"></div><button id="onlineIndicator" aria-controls="teamRadar" aria-expanded="false" title="Znajomi w pokoju" hidden style="position:fixed;top:118px;left:16px;z-index:16;background:#183c46;color:#d5fff3;border:1px solid #4fbeaa;border-radius:30px;font-weight:700;font-size:12px;padding:5px 13px"></button><div class="quest" id="quest">🎯 <b>Twoja misja</b><small>Przygotowywanie świata...</small></div>
  <button id="toolToggle" aria-controls="toolList" aria-expanded="true" aria-label="Pokaż lub schowaj narzędzia">•••</button>
  <button id="mini91" translate="no"><canvas width="192" height="192" aria-hidden="true"></canvas></button>
@@ -7364,7 +7373,7 @@ function renderJourney(){
 
 function menu(isNew){
  document.body.classList.toggle('familySolo',familyOnly());
- open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':localOnly()&&hadSave?choose('Kontynuuj solo','Continue solo','Solo verder'):'WRÓĆ DO GRY'} ▶</button>${saveMenu90()}<button id="menuPack91" class="secondary" translate="no">🎒 ${bagName91()}</button>${door92()}${door89()}${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE · 2–4 OSOBY'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
+ open(`${intro55()}${localOnly()?'<section class="room-pin" id="roomShortcut" hidden></section>':''}<button class="primary" id="startGame">${isNew?'ROZPOCZNIJ PRZYGODĘ':localOnly()&&hadSave?choose('Kontynuuj solo','Continue solo','Solo verder'):'WRÓĆ DO GRY'} ▶</button><button type="button" id="quickFullscreenMenu" class="secondary">⛶ Pełny ekran</button>${saveMenu90()}<button id="menuPack91" class="secondary" translate="no">🎒 ${bagName91()}</button>${door92()}${door89()}${homeLinks61()}${localOnly()?'<button id="campaign80" translate="no">✦ '+campaign80()+' · '+skyName80()+' ›</button>':''}${firstTripState()?'<button id="openTrip" class="secondary">Pierwsza wyprawa</button>':''}${online.active?'<button id="openJourney" class="secondary">Podsumowanie wyprawy</button>':''}<button class="secondary" id="goOnline" style="display:block;margin:10px auto 4px;border:1px solid #53d7c6;background:#124b59;color:#e8fffc;font-weight:750">🌐 ${online.active?'POKÓJ '+online.code:'GRAJ ONLINE · 2–4 OSOBY'}</button>${localOnly()?sparkLink()+'<button class="secondary" translate="no" id="awards55">🏆 '+choose('Osiągnięcia i nagrody','Achievements and rewards','Prestaties en beloningen')+'</button>':''}${localOnly()?'<button id="familyOptions" class="secondary">'+(familyOnly()?'🔒 Tryb rodzinny · tylko solo':'Tryb rodzinny · dla opiekuna')+'</button>':''}<button class="secondary" translate="no" id="controls67">🎮 ${choose('Ustawienia sterowania','Control settings','Besturingsinstellingen')}</button><details id="keyGuide"><summary>Sterowanie w grze</summary><div class="guide"><div>🕹️ <strong>Poruszanie</strong><br>Lewy joystick lub WASD</div><div>🏕️ <strong>Powrót do obozu</strong><br>Namiot u góry ekranu lub klawisz R</div><div>👀 <strong>Rozglądanie</strong><br>Przesuń palcem po prawej stronie</div><div>⛏️ <strong>Kopanie</strong><br>Celuj i kliknij KOP. Blisko strażnika przycisk zmieni się w ATAK</div><div>🧱 <strong>Budowanie</strong><br>Wybierz materiał i kliknij BUDUJ</div></div></details><div class="buttons"><button class="secondary" id="goCraft">🔨 Warsztat</button><button class="secondary" id="goShop">🛍️ Sklep (demo)</button><button class="secondary" id="goMap">🧭 Mapa i osada</button><button class="secondary" id="goAdventure">⚔️ Przygody 2.0</button></div><button id="screenOptions" class="secondary">Ekran, płynność i napisy</button><button class="secondary" id="soundOpen">🔊 Dźwięki gry</button>${techLink()}${localOnly()?`<p id="soloStatus" class="solo-status" role="status" hidden></p>
  <div class="buttons" style="margin-top:10px"><button class="secondary" id="exportSave">💾 Pobierz zapis</button><button class="secondary" id="importSave">📂 Wczytaj zapis</button></div>
  <button class="secondary" id="meter80" translate="no">${meterTitle80()} · 30 s</button><button class="secondary" id="soloCopies">🛡️ Zapisy solo i kopia</button>`:''}${dataGuide()}<p class="note" id="installHelp">Zapis solo przeniesiesz plikiem. Aby grać tą samą postacią online na innym urządzeniu, połącz je kodem z menu pokoju.</p>${!localOnly()||isNew&&!soloBlocked?'':`<button class="secondary" style="font-size:11px;opacity:.7;margin-top:4px" id="resetWorld">🔄 Nowy świat (kasuje zapis)</button>`}`);
  menu55();roomShortcut();
@@ -8889,6 +8898,81 @@ if ('serviceWorker' in navigator && (location.protocol==='https:' || location.ho
     navigator.serviceWorker.register('./service-worker.js').catch(err => console.info('BLOKORIA: tryb offline niedostępny',err));
   });
 }
+</script>
+
+<script>
+/* Opt-in Fullscreen API: on iPhone Safari guide the user to the existing PWA. */
+(() => {
+ 'use strict';
+ const doc=document;
+ const isIos=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const installed=()=>navigator.standalone===true ||
+   (typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches);
+ const current=()=>doc.fullscreenElement||doc.webkitFullscreenElement;
+ function feedback(message){
+  const menu=doc.getElementById('quickFullscreenMenu');
+  if(menu&&doc.getElementById('overlay')?.hidden===false){
+   let hint=doc.getElementById('quickFullscreenHint');
+   if(!hint){hint=doc.createElement('p');hint.id='quickFullscreenHint';hint.setAttribute('role','status');menu.insertAdjacentElement('afterend',hint)}
+   hint.textContent=message;
+   return;
+  }
+  let tip=doc.getElementById('quickFullscreenTip');
+  if(!tip){
+   tip=doc.createElement('div');tip.id='quickFullscreenTip';tip.setAttribute('role','dialog');
+   tip.setAttribute('aria-label','Pełny ekran BLOKORII');
+   const p=doc.createElement('p'),close=doc.createElement('button');
+   close.type='button';close.textContent='Zamknij';close.addEventListener('click',()=>tip.remove());
+   tip.append(p,close);doc.body.append(tip);
+  }
+  tip.querySelector('p').textContent=message;
+ }
+ function fallback(){
+  if(isIos()){
+   feedback(installed()?
+    'BLOKORIA jest już uruchomiona z ekranu głównego, bez pasków Safari. Możesz grać na całej dostępnej powierzchni.':
+    'Na iPhonie Safari nie pozwala włączyć pełnego ekranu zwykłym przyciskiem. Otwórz grę w Safari, wybierz Udostępnij → Dodaj do ekranu początkowego, włącz „Otwórz jako aplikację” i uruchom BLOKORIĘ z nowej ikony.');
+  }else{
+   feedback(installed()?
+    'BLOKORIA działa już bez paska przeglądarki. W tym widoku system nie pozwala ukryć dodatkowych pasków.':
+    'Ta przeglądarka nie zezwala na pełny ekran. Otwórz grę bezpośrednio w Chrome lub dodaj BLOKORIĘ do ekranu głównego i uruchom ją z ikony.');
+  }
+ }
+ function update(){
+  const active=!!current();
+  const menu=doc.getElementById('quickFullscreenMenu');
+  const label=active?'⛶ Wyłącz pełny ekran':'⛶ Pełny ekran';
+  if(menu&&menu.textContent!==label)menu.textContent=label;
+  const hud=doc.getElementById('quickFullscreenHud');
+  if(hud){const text=active?'Wyłącz pełny ekran':'Włącz pełny ekran';hud.title=text;hud.setAttribute('aria-label',text)}
+ }
+ function toggle(){
+  try{
+   if(current()){
+    const exit=doc.exitFullscreen||doc.webkitExitFullscreen;
+    if(!exit){fallback();return}
+    const result=exit.call(doc);
+    if(result&&typeof result.catch==='function')result.catch(fallback);
+    return;
+   }
+   const root=doc.documentElement;
+   const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+   if(!enter||(doc.fullscreenEnabled===false&&!doc.webkitFullscreenEnabled)){fallback();return}
+   const result=enter.call(root);
+   if(result&&typeof result.catch==='function')result.catch(fallback);
+  }catch{fallback()}
+ }
+ doc.addEventListener('click',event=>{
+  if(!event.target.closest?.('#quickFullscreenMenu,#quickFullscreenHud'))return;
+  event.preventDefault();toggle();
+ });
+ doc.addEventListener('fullscreenchange',update);
+ doc.addEventListener('webkitfullscreenchange',update);
+ const panel=doc.getElementById('panel');
+ if(panel)new MutationObserver(update).observe(panel,{childList:true});
+ update();
+})();
 </script>
 </body>
 </html>
