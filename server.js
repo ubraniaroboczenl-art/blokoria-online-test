@@ -48,16 +48,22 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/sound-bank.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/statystyki.html','/statystyki.js','/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/sound-bank.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const audience=require('./audience').createAudience(roomStore.audience,()=>{
+ const profiles=new Set();
+ for(const room of ROOMS.values())for(const ws of room.members)if(ws.readyState===WebSocket.OPEN)profiles.add(ws.guestKey||ws);
+ return {connected:profiles.size,rooms:activeRoomCount()};
+});
 const server = http.createServer((req,res)=>{
  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
+ if(pathname==='/audience.json'||pathname==='/pulse')return audience.handle(req,res,pathname);
  if(pathname==='/health'){
   const commit=process.env.RENDER_GIT_COMMIT;
   const build=/^[0-9a-f]{40}$/.test(commit||'')?commit.slice(0,12):'lab-48';
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
   return res.end(JSON.stringify({ok:true,activeRooms:activeRoomCount(),version:'2.0-test',build}));
  }
- if(pathname==='/status.json'||pathname==='/status.html'||pathname==='/status.js'){
+ if(pathname==='/statystyki.html'||pathname==='/statystyki.js'||pathname==='/status.json'||pathname==='/status.html'||pathname==='/status.js'){
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end()}
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cache-Control','no-store');
@@ -817,6 +823,7 @@ const expiryTimer=safety&&setInterval(()=>safety.prune().catch(()=>console.warn(
 let stopping=false;
 async function stop(signal){
  if(stopping)return;stopping=true;
+ const finalCounters=audience.stop();
  monitor.stop();
  capacity.stop();
  clearInterval(moderationTimer);clearInterval(expiryTimer);
@@ -825,6 +832,7 @@ async function stop(signal){
  setTimeout(()=>process.exit(1),10000).unref();
  try{if(removing)await removing;await roomStore.flush(ROOMS.values())}
  catch{console.error('[room-storage] final flush failed');process.exitCode=1}
+ await finalCounters;
  for(const client of wss.clients)client.terminate();
  server.close(()=>process.exit(process.exitCode||0));
 }

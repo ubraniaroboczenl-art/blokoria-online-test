@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {createAudience} from './audience.js';
+let now=Date.parse('2026-12-29T22:59:55Z');
+const first={id:'d'.repeat(32),seq:1,open:true,start:false,mode:'menu',fb:true};
+const counter=createAudience(null,()=>({rooms:0,connected:0}),()=>now);
+assert.equal(counter.accept({...first,id:'room'}),400);
+assert.equal(counter.accept(first),204);
+assert.equal(counter.accept(first),204);
+const play={...first,seq:2,open:false,start:true,mode:'solo'};
+counter.accept(play);
+counter.accept({...play,seq:3});
+counter.accept(first);
+let d=await counter.snapshot();
+assert.deepEqual(d.live,{solo:1,online:0});
+assert.deepEqual(d.all,{opens:1,plays:1,facebook:1,fbplays:1});
+assert.ok(!JSON.stringify(d).includes(first.id));
+now+=45000;
+d=await counter.snapshot();
+assert.equal(d.live.solo,0);
+assert.equal(d.week.at(-1).opens,0);
+assert.equal(d.week.at(-2).day,'2026-12-29');
+counter.accept({...play,seq:4,mode:'online',start:false});
+assert.equal((await counter.snapshot()).live.online,1);
+counter.accept({...play,seq:5,mode:'away',start:false});
+assert.equal((await counter.snapshot()).live.online,0);
+await counter.stop();
+let fail=true;
+const writes=[];
+const retry=createAudience({
+ async save(day,row){if(fail)throw Error('offline');writes.push({day,...row})},
+ async read(){return {rows:writes,profiles:5}}
+},()=>({rooms:1,connected:2}),()=>now);
+retry.accept(first);
+await assert.rejects(retry.flush());
+fail=false;
+retry.accept(play);
+await Promise.all([retry.flush(),retry.flush()]);
+d=await retry.snapshot();
+assert.equal(d.all.plays,1);
+assert.equal(d.all.opens,1);
+assert.equal(writes.length,1);
+assert.equal(d.profiles,5);
+await retry.stop();
+console.log('PASS session deduplication, expiry, Amsterdam day, private aggregates and write retries');

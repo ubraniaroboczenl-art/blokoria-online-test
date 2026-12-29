@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gracze • BLOKORIA LAB</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#aac3d4;--gold:#ffdb78;--mint:#69f1cb;--line:#284458}
+body{margin:0;background:#081624;color:#f3f8ff;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(920px,92%);margin:24px auto 50px}
+header,nav,.row,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:17px;font-weight:950;letter-spacing:1px}
+img{border-radius:11px}
+small,p,footer,.muted{color:var(--muted);font-size:14px}
+h1{font-size:clamp(26px,4vw,36px);margin:24px 0 0;letter-spacing:-.03em}
+h2{font-size:18px;margin:0 0 12px}
+nav{flex-wrap:wrap;margin:8px 0 18px}
+button,input{font:inherit;font-weight:650;border-radius:12px;padding:11px 15px;border:1px solid #41657b;background:#132c40;color:inherit;max-width:100%}
+button{cursor:pointer}
+button:hover{border-color:var(--mint)}
+input{width:100%;margin:8px 0 14px;background:#081624;font-weight:400}
+form,section,details{border-radius:20px;background:#102537;border:1px solid var(--line);padding:clamp(15px,3vw,23px)}
+form{margin:9vh auto 0;max-width:470px}
+form button,#copy{background:var(--gold);color:#13283a;border:0}
+form button{width:100%}
+#msg{color:#ffb194}
+#msg:empty{display:none}
+.grid{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-bottom:14px}
+.hero{background:linear-gradient(115deg,#104449,#0c303e);border-color:#23706a}
+.hero h2{color:var(--mint)}
+.hero h2:before{display:inline-block;content:'';background:currentColor;box-shadow:0 0 0 5px #69f1cb19;width:9px;height:9px;border-radius:100%;margin:0 12px 2px 3px}
+#live{font-size:62px;line-height:1;font-weight:850}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 0}
+.twin b{display:block;font-size:28px}
+.row{padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:none;padding-bottom:0}
+.row b{font-size:21px}
+#trend{display:grid;grid-template-columns:repeat(7,1fr);margin:26px 0 4px;gap:6px}
+.day{text-align:center;min-width:0}
+.bars{height:115px;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid #395569}
+.bars i{width:min(36%,22px);background:var(--gold);border-radius:4px 4px 0 0}
+.bars i+i{background:var(--mint)}
+.day small,.day span{display:block;margin:6px 0;font-size:13px}
+.gold{color:var(--gold)}.mint{color:var(--mint)}
+.toggle{display:flex;gap:6px}
+.toggle button{padding:8px 12px;font-size:14px}
+[aria-pressed=true]{color:#102537;background:var(--mint);border-color:transparent}
+details,footer{margin-top:14px}
+summary{cursor:pointer;font-weight:bold}
+footer{flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:650px){.grid{grid-template-columns:1fr}#trend{gap:1px}.day span,.day small{font-size:11px}.row b{font-size:18px}main{margin-top:14px}.brand{font-size:14px}nav{gap:6px}header button{font-size:14px;padding:10px}.hero .twin{margin-top:8px}}
+</style>
+<main>
+<header><div class="brand"><img src="/icons/icon-192.png" width="40" height="40" alt=""> BLOKORIA LAB</div><button hidden id="logout">Wyloguj</button></header>
+<p id="msg" role="alert"></p>
+<form id="gate">
+<h2>Prywatne statystyki</h2><p>Wpisz klucz właściciela z pliku dostępu do panelu.</p>
+<label for="key">Klucz dostępu</label><input id="key" type="password" autocomplete="off" required maxlength="200" spellcheck="false">
+<button>Pokaż statystyki</button>
+</form>
+<div id="dash" hidden>
+<h1>Aktywność graczy</h1>
+<nav><small id="updated"></small><button id="refresh">Odśwież</button></nav>
+<div class="grid">
+<section class="hero"><h2>Gra teraz</h2><strong id="live"></strong><div>Aktywne sesje</div>
+<div class="twin"><div>Solo<b id="solo"></b></div><div>Online<b id="online"></b></div></div>
+<small>W przeglądarce, z aktywnością w ostatniej minucie.</small></section>
+<section>
+<h2>Ruch w grze</h2>
+<div class="toggle"><button aria-pressed="true" id="today">Dzisiaj</button><button aria-pressed="false" id="total">Od początku pomiaru</button></div>
+<div class="row"><span>Otwarcia gry</span><b id="opens" class="gold"></b></div>
+<div class="row"><span>Rozpoczęte sesje</span><b id="plays" class="mint"></b></div>
+<div class="row"><span>Odsetek wejść do gry</span><b id="ratio"></b></div>
+</section>
+</div>
+<section><h2>Ostatnie 7 dni</h2>
+<small><span class="gold">■ Otwarcia</span>　<span class="mint">■ Rozpoczęte sesje</span></small>
+<div id="trend"></div><small id="since"></small></section>
+<div class="grid" style="margin-top:14px">
+<section><h2>Pokoje online</h2>
+<div class="row">Połączone postacie <b id="connected"></b></div>
+<div class="row">Aktywne pokoje <b id="rooms"></b></div>
+<div class="row">Zapisane profile ogółem <b id="profiles"></b></div>
+<p>Obejmuje również połączone postacie w menu i w aplikacji. Nie dodawaj ich do aktywnych sesji.</p>
+</section>
+<section><h2 id="fbtitle">Facebook</h2>
+<div class="row">Otwarcia z Facebooka <b id="facebook"></b></div>
+<div class="row">Rozpoczęte sesje z Facebooka <b id="fbplays"></b></div>
+<p>Do reklamy skopiuj publiczny link do gry. Klucz panelu pozostaje prywatny.</p>
+<button id="copy">Kopiuj link do reklamy</button>
+<input id="share" readonly hidden aria-label="Publiczny link do gry">
+</section></div>
+<details><summary>Jak odczytywać liczby?</summary>
+<p>Otwarcie liczymy po załadowaniu gry w widocznej karcie. Rozpoczęcie sesji to pierwsze wejście do świata z aktywnością gracza. Wznowienie z menu w tej samej karcie nie dodaje sesji. Odświeżenie strony to nowe otwarcie. Sesję przypisujemy do dnia otwarcia.</p>
+<p>Gra teraz obejmuje aktywne karty na pierwszym planie. Ukrycie karty lub menu zatrzymuje licznik. Po utracie połączenia sesja znika po maksymalnie 45 sekundach od ostatniego sygnału. Panel odświeża się co 15 sekund.</p>
+<p>Statystyki sesji dotyczą strony LAB z dostępem do internetu. Pomijają m.in. tryb rodzinny, przeglądarki z GPC lub Do Not Track i aplikację Android. Liczymy sesje, a jedna osoba może mieć kilka sesji lub profili. Liczba profili obejmuje zachowane zapisy online, również sprzed uruchomienia liczników i z testów.</p>
+<p>Facebook obejmuje wejścia oznaczone linkiem do reklamy lub rozpoznane po stronie odsyłającej. Nie mierzymy wyświetleń reklamy ani kliknięć, które nie załadowały gry. Dzień liczymy według czasu w Amsterdamie.</p></details>
+<footer>DragonTide Games · Panel prywatny <small>Strefa czasowa Amsterdam</small></footer>
+</div></main>
+<script src="/statystyki.js"></script>
+</html>

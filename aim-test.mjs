@@ -8,6 +8,7 @@ const player = {x:.5, y:1.5, z:6.5, pitch:0, yaw:0};
 let wall = null, objects = [];
 const none = () => null;
 const env = {
+  window:{BlokoriaCombat:{canOpen:()=>true}}, blocks:[], chestReason90:()=>'',
   player, journal61:{area:0}, online:{active:true, heart:{unlocked:false}}, inSafeCamp:()=>true,
   inside:()=>true, at:(x,y,z)=>z===wall?1:0, raycastPeer:none, nearestEnemy:none,
   nearestPvpOpponent:none, lostTarget:none, nearbyTreasure:none, alliedPeer:none, isArena:none,
