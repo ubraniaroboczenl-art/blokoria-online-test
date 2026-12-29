@@ -6740,7 +6740,9 @@ function drawForestGoblin(v,e){
 }
 // Conservative bounding spheres include equipment and full animation range.
 // Keep all intersecting models, even if their centre is outside the frame.
-const sceneFov=Math.PI/2.65;
+// A wider phone camera makes blocks appear about 22% smaller without changing world coordinates.
+// This keeps multiplayer builds, collision and the central aim ray unchanged.
+const sceneFov=(typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<=600)?Math.PI/2.2:Math.PI/2.65;
 function modelVisibility(ray,draw){
  if(!draw)return (x,y,z,r)=>{
   // Taps need only the finite centre ray. Its end moves closer after a hit.
