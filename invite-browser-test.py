@@ -33,6 +33,21 @@ def play(browser, base):
         if folder := os.getenv('INVITE_SHOTS'):
             page.screenshot(path=Path(folder)/(name+'.png'))
 
+    landing = browser.new_page(viewport={'width': 390, 'height': 844},
+                               is_mobile=True, has_touch=True, service_workers='block')
+    landing.on('pageerror', lambda e: errors.append(str(e)))
+    landing.goto(base)
+    expect(landing.locator('#inviteFriendsFromMenu')).to_be_visible()
+    landing.tap('#inviteFriendsFromMenu')
+    expect(landing.locator('#onlineCreate')).to_be_visible()
+    landing.goto(base + '?room=ABC123')
+    expect(landing.locator('#joinInvited')).to_be_visible()
+    landing.tap('#joinInvited')
+    expect(landing.locator('#onlineCode')).to_have_value('ABC123')
+    expect(landing.locator('#inviteLandingNote')).to_contain_text('ABC123')
+    landing.close()
+    print('PASS new player invite shortcut and join-link room prefill')
+
     host = phone()
     host.fill('#onlineNick', 'Iskra')
     host.fill('#onlineCode', 'ABC123')
@@ -48,13 +63,19 @@ def play(browser, base):
     expect(host.locator('#copyNote')).to_contain_text('Skopiowano')
     assert host.evaluate('writes') == ['ABC123']
     shot(host, 'copied')
+    host.evaluate("Object.defineProperty(navigator,'share',{value:undefined,configurable:true})")
+    host.tap('#shareRoom')
+    expect(host.locator('#copyNote')).to_contain_text('Skopiowano link')
+    assert host.evaluate('writes') == ['ABC123', base+'?room=ABC123']
+    assert host.locator('#roomShareUrl').input_value() == base+'?room=ABC123'
+    print('PASS opt-in share copies only room code as a link')
     host.evaluate('window.denied=true')
     host.tap('#copyRoom')
     expect(host.locator('#copyNote')).to_contain_text('ręcznie')
     assert host.locator('#inviteCode').evaluate('e=>e.selectionStart===0 && e.selectionEnd===6')
-    assert host.evaluate('writes') == ['ABC123']
+    assert host.evaluate('writes') == ['ABC123', base+'?room=ABC123']
     shot(host, 'manual')
-    print('PASS only the invitation code copied, denied permission selects the code')
+    print('PASS code copy and denied clipboard permission select the code')
 
     peers = browser.new_page()
     peers.goto(base+'health')
