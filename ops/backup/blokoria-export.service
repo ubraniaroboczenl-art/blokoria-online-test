@@ -1,0 +1,21 @@
+[Unit]
+Description=BLOKORIA LAB daily encrypted snapshot
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/srv/blokoria-vault
+
+[Service]
+Type=oneshot
+User=blokoria-backup
+WorkingDirectory=/opt/blokoria
+EnvironmentFile=/etc/blokoria/monitor.env
+EnvironmentFile=/etc/blokoria/export.env
+ExecStart=/usr/bin/env node /opt/blokoria/backup-cycle.mjs run
+TimeoutStartSec=7min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/srv/blokoria-vault
+LimitCORE=0

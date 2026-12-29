@@ -1,0 +1,10 @@
+<resources>
+    <color name="sky">#101c2a</color>
+    <style name="GameTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sky</item>
+        <item name="android:colorAccent">#83f0d7</item>
+        <item name="android:statusBarColor">@color/sky</item>
+        <item name="android:navigationBarColor">@color/sky</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

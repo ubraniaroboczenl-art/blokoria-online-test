@@ -1,0 +1,10 @@
+#book61 article[data-land="3"]{background:linear-gradient(130deg,#743c22,#34253c)}
+#book61 article[data-land="4"]{background:linear-gradient(130deg,#076966,#0e3855)}
+#book61 article[data-land="5"]{background:linear-gradient(130deg,#593970,#162b4c)}
+.sites83{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:390px;margin:0 auto 14px;text-align:left}
+.sites83 div{padding:8px;border-radius:10px;background:#102842;border:1px solid #6597bb66;font:700 14px system-ui;color:#fff4d8;overflow-wrap:anywhere}
+.sites83 b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffe5ac;color:#102842}
+.sites83 small{display:block;color:#9be7f0;margin-left:27px;font-size:13px}
+#panel .legend83{font:600 13px/1.6 system-ui;color:#d4ede8;white-space:pre-wrap}
+#panel:has(.sites83) #atlas61{margin-top:8px}
+.sites83 i{display:inline-block;font:800 16px/1 system-ui;color:#ffd565}

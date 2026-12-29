@@ -1,0 +1,10 @@
+[Unit]
+Description=BLOKORIA LAB independent check every fifteen minutes
+
+[Timer]
+OnCalendar=*-*-* *:05,20,35,50:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

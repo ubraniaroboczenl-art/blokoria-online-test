@@ -1,0 +1,10 @@
+[Unit]
+Description=BLOKORIA LAB hourly tick for one snapshot per UTC day
+
+[Timer]
+OnCalendar=*-*-* *:00:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

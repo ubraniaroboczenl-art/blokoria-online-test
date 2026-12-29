@@ -1,0 +1,20 @@
+{
+  "bodies":[["Klasyczna","Classic","Klassiek"],["Kobieta","Woman","Vrouw"],["Mężczyzna","Man","Man"]],
+  "cuts":[["Krótkie","Short","Kort"],["Długie","Long","Lang"],["Kucyk","Ponytail","Paardenstaart"],["Loki","Curls","Krullen"],["Irokez","Mohawk","Hanenkam"],["Bez włosów","Bald","Kaal"]],
+  "hair":[
+    ["352437","Czarne","Black","Zwart"],["85482c","Brązowe","Brown","Bruin"],
+    ["ffcc57","Blond","Blond","Blond"],["f36230","Rude","Ginger","Rood"],
+    ["dce8f8","Srebrne","Silver","Zilver"],["329ff5","Niebieskie","Blue","Blauw"],
+    ["ab60eb","Fioletowe","Purple","Paars"],["fa588c","Różowe","Pink","Roze"]
+  ],
+  "tones":[["ffdbb0","Jasna","Light","Licht"],["e9a671","Złocista","Golden","Goud"],["b16b47","Brązowa","Brown","Bruin"],["754338","Ciemna","Dark","Donker"]],
+  "suits":[
+    {"name":["Leśnik","Forester","Boswachter"],"price":0,"colors":["168569","92e67a","293e50","ffbf52"]},
+    {"name":["Żeglarz","Sailor","Matroos"],"price":0,"colors":["2e64c5","e1faff","243367","ff6650"]},
+    {"name":["Odkrywca","Explorer","Verkenner"],"price":0,"colors":["de702e","ffdc7f","563946","42e0d4"]},
+    {"name":["Wrzos","Heather","Heide"],"price":0,"colors":["9553c3","f4baff","3b2865","ffe770"]},
+    {"name":["Iskra","Spark","Vonk"],"price":20,"colors":["be2840","ff9d33","4c263f","ffec82"]},
+    {"name":["Zorza","Aurora","Poollicht"],"price":60,"colors":["195a88","37e8df","172e60","a2ffeb"]},
+    {"name":["Smoczy strażnik","Dragon guard","Drakenwacht"],"price":100,"colors":["4a326f","ffc94f","261f45","ec467c"]}
+  ]
+}

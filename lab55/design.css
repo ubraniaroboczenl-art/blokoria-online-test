@@ -1,0 +1,43 @@
+#panel:has(>#welcome55){padding:0 18px 20px;background:linear-gradient(180deg,#133551,#0b2036 55%,#0a1a2c);border-color:#5a9aba66;max-height:94dvh;scrollbar-width:thin}
+#welcome55{position:relative;text-align:left;overflow:hidden;padding:70px 18px 22px;isolation:isolate;margin:0 -18px 10px;background:#1f6495}
+#welcome55:before,#welcome55:after{content:"";position:absolute;inset:0;z-index:-1}
+#welcome55:before{background:center 53%/cover url("HERO_DATA");transform:scale(1.02)}
+#welcome55:after{background:linear-gradient(0deg,#12324c 0%,#07274166 48%,#03193644),linear-gradient(90deg,#0319378c,transparent)}
+#welcome55 h1{font:1000 clamp(29px,9vw,49px)/1.07 system-ui;letter-spacing:-.04em;color:white;text-shadow:0 3px #124875,0 6px #051b38;margin:0 0 7px}
+#welcome55>b{color:#ffdc76;text-transform:uppercase;letter-spacing:.11em;font:900 15px system-ui;text-shadow:0 2px 6px #021023}
+.lab55{position:absolute;top:17px;left:16px;background:#05203fc9;padding:7px 10px;border-radius:10px;font-weight:850;font-size:13px;color:#b1ffed}
+.langs55{display:flex;position:absolute;top:10px;right:10px;border-radius:13px;background:#031a36d9;padding:3px;z-index:2}
+.langs55 button{background:transparent;font:800 14px system-ui;border:none;border-radius:10px;width:44px;height:40px;padding:0}
+.langs55 button[aria-pressed=true]{color:#102d41;background:#8bf3db}
+#training55{display:grid;grid-template-columns:42px 1fr;align-items:center;width:100%;border:1px solid #61d9c9;border-radius:15px;text-align:left;gap:3px 9px;background:linear-gradient(125deg,#13565f,#14384e);padding:10px 12px;color:#e3fff8}
+#training55 span{grid-row:span 2;color:#ffdd75;font-size:33px;text-align:center}
+#training55 strong{font:800 17px system-ui}
+#training55 small{font:500 14px system-ui;color:#b4edec}
+#panel:has(>#welcome55) #startGame{display:block;width:100%;background:linear-gradient(#ffdf80,#ffb842);color:#152e43;box-shadow:0 3px #c46a1b;min-height:48px}
+#panel:has(>#welcome55) #goOnline,#awards55,#eco55{display:block;width:100%;min-height:44px;margin:9px auto}
+#panel:has(>#welcome55) #goOnline{margin-top:0!important}
+body.familySolo #panel:has(>#welcome55) #goOnline{display:none!important}
+#panel:has(>#welcome55) .buttons{display:grid;grid-template-columns:1fr 1fr}
+#panel:has(>#welcome55) .secondary{min-height:44px;padding:10px 7px;overflow-wrap:anywhere}
+#family55 input{display:block;width:100%;max-width:245px;border:1px solid #91ccc8;border-radius:10px;margin:9px auto 14px;font:18px system-ui;background:#081e30;color:white;padding:11px}
+#family55 label{display:block;font-weight:750;margin:10px auto}
+#familyNote{color:#ffdd92}
+#panel:has(#playground){width:min(720px,100%);padding:12px;max-height:95dvh}
+#eco55[aria-pressed=true],.badge55[data-earned=true]{background:#135058;color:#adffe0}
+.badge55,.gifts55{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.badge55{text-align:left;font-size:15px;padding:12px;background:#09253a;border-radius:12px}
+.gifts55 button{flex:1;padding:13px 5px}
+.gifts55 button:disabled{opacity:.76;cursor:default}
+#medals55 progress{width:65%;accent-color:#79ebca}
+@media(prefers-reduced-motion:no-preference){
+ #welcome55:before{animation:dawn55 1.15s ease-out}
+ #welcome55 h1,#welcome55>b{animation:appear55 .4s ease-out}
+ @keyframes dawn55{from{transform:scale(1.14)}}
+ @keyframes appear55{from{opacity:.2;transform:translateY(8px)}}
+}
+@media(max-height:460px){
+ #welcome55{padding:42px 12px 11px}#welcome55 h1{font-size:30px}
+ #panel:has(>#welcome55){padding-inline:12px}
+ #welcome55{margin-inline:-12px}
+ #panel:has(#playground){padding:7px}
+}

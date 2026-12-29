@@ -1,0 +1,19 @@
+[Unit]
+Description=BLOKORIA LAB independent snapshot alarm
+RequiresMountsFor=/srv/blokoria-vault
+
+[Service]
+Type=oneshot
+User=blokoria-backup
+WorkingDirectory=/opt/blokoria
+EnvironmentFile=/etc/blokoria/monitor.env
+ExecStart=/usr/bin/env node /opt/blokoria/backup-cycle.mjs check
+TimeoutStartSec=2min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ReadOnlyPaths=/srv/blokoria-vault
+LimitCORE=0

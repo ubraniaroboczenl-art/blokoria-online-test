@@ -1,0 +1,64 @@
+.hud{--mini91:104px}
+.hud #mini91{position:absolute;top:var(--row);right:var(--right);width:var(--mini91);height:var(--mini91);padding:3px;border-radius:16px;border:1px solid #9de8d4;background:#0a233a;box-shadow:0 3px 12px #05142366;overflow:hidden}
+#mini91 canvas{width:100%;height:100%;display:block;border-radius:12px;pointer-events:none}
+.hud #toolList{top:calc(var(--row) + var(--mini91) + 6px);max-height:calc(100dvh - var(--row) - var(--mini91) - 258px - env(safe-area-inset-bottom))}
+#bag91{border-radius:11px;width:44px;background:linear-gradient(145deg,#196674,#113852);border:1px solid #6be2cd;font-size:22px;padding:0;flex-shrink:0}
+#menuPack91{width:100%;color:#ffdc91;margin:4px 0}
+#panel:has(#pack91){width:min(450px,100%);padding:16px;background:linear-gradient(155deg,#143c53,#091e34 65%)}
+#pack91 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#pack91 h2{margin:0;color:#ffdd91;font-size:24px}
+#leave91,#mapClose91{border:1px solid #94bfd270;border-radius:12px;background:#0e293f;color:#cff7f2;font-size:19px;width:42px;height:42px}
+#mapClose91{float:right}
+#mapNote91,#pack91 p{color:#bbd3e2;font-size:13px;line-height:1.4;margin:8px 0}
+#pack91 h3{font-size:14px;text-align:left;color:#c3e6ee;margin:15px 0 8px}
+.wallet91,.gear91{font-size:14px;padding:10px 6px;background:#082137;border-radius:12px;color:#c1faf3;line-height:1.6}
+.wallet91{display:flex;justify-content:space-evenly;flex-wrap:wrap;font-size:16px}
+.wallet91 strong{color:#ffdb85}
+.items91{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:6px 0 12px}
+.items91 button{padding:9px 1px 6px;background:linear-gradient(#244e68,#17344d);border-radius:13px;border:1px solid #44718a;display:grid;justify-items:center;gap:2px;color:#f5fcff;align-content:start}
+.items91 button:disabled{opacity:.64;background:#112c43;cursor:default}
+.items91 [aria-pressed=true]{border:2px solid #ffd16a;padding-top:8px;background:linear-gradient(#6f5636,#473934)}
+.items91 span{font-size:26px;line-height:1.3}
+.items91 b{font-size:17px;color:#ffdf91}
+.items91 small{font-size:12px;font-weight:650;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.gear91+.gear91{margin-top:5px}
+#receipt91{font-weight:bold;font-size:15px;border:1px solid #48bba988;padding:8px;border-radius:12px;color:#ffdd8e;background:#13515480;margin-top:8px}
+#receipt91 b{font-size:13px;color:#86f1d8}
+#pack91 .buttons button{margin:2px 0;padding:10px 12px;min-height:44px;font-size:14px}
+@media(max-width:570px){
+ .hud{--mini91:clamp(72px,23vw,94px)}
+ .hud .slot,#bag91{width:min(calc((100vw - 49px)/8),44px)}
+ .hud #toolList{max-height:calc(100dvh - var(--row) - var(--mini91) - 242px - env(safe-area-inset-bottom))}
+ .hud #toolList button{padding:5px 7px;min-height:34px}
+}
+@media(max-width:360px){
+ #panel:has(#pack91){padding:10px}
+ .items91{gap:4px}
+ .items91 small{font-size:11px}
+ .gear91,#pack91 .buttons button{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .hud{--mini91:clamp(68px,21dvh,94px)}
+ .hud #toolList{top:var(--row);max-height:calc(100dvh - var(--row) - 109px - env(safe-area-inset-bottom))}
+ .hud:not(.tools-closed) #mini91{display:none}
+ .hud .slot,#bag91{width:clamp(25px,calc((100vw - 365px)/8),43px)}
+ #bag91{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:550px) and (max-width:640px){
+ .hud .slot,#bag91{width:min(calc((100vw - 315px)/8),39px)}
+}
+@media(orientation:portrait) and (max-width:570px) and (max-height:610px){
+ .hud{--mini91:68px}
+ .hud #toolList{gap:3px;max-height:calc(100dvh - var(--row) - var(--mini91) - 235px - env(safe-area-inset-bottom))}
+ .hud #toolList button{min-height:31px;padding-block:4px}
+ .hud:not(.tools-closed) .target:not(.active-fight){max-width:calc(100vw - 224px);font-size:11px;padding:4px}
+}
+@media(orientation:portrait) and (max-width:570px){
+ .hud:not(.tools-closed) #battleResult[data-defeat=false]:has(#guardianResult:empty){
+  left:var(--edge);top:calc(50% - 14px);transform:translateY(-100%);max-width:calc(100vw - 138px);padding:6px 5px;font-size:13px
+ }
+}
+#bag91.crystal91{border:2px solid #ffdc80;display:grid;place-content:center;font-size:17px}
+#bag91 small{font-weight:bold;font-size:10px;color:#c3f5ff;overflow-wrap:anywhere;line-height:1.2}
+#mapFriends button{max-width:100%;overflow-wrap:anywhere}
+body:has(#overlay:not([hidden])) #battleResult{visibility:hidden}

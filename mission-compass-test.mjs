@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import geometry from './combat-geometry.js';
+import terrain from './world-generator.js';
+import adventure from './adventure.js';
+import movement from './movement.js';
+
+const { N, Y, index } = terrain;
+const { approach, bearing, canHit, surface } = geometry;
+const canEnter = (p) => !adventure.inArena(p);
+const canFight = (p) => canEnter(p) && !adventure.inCamp(p);
+const rules = { canEnter, canFight };
+const north = { x: 5, z: 5, yaw: 0 };
+const almost = (a, b) => assert.ok(Math.abs(a - b) < 1e-8);
+almost(bearing(north, { x: 5, z: 3 }), 0);
+almost(bearing(north, { x: 6, z: 5 }), Math.PI / 2);
+almost(bearing(north, { x: 4, z: 5 }), -Math.PI / 2);
+almost(bearing({ ...north, yaw: Math.PI * 2 + 0.03 }, { x: 5, z: 3 }), -0.03);
+almost(bearing({ ...north, yaw: Math.PI - 0.02 }, { x: 5, z: 7 }), 0.02);
+almost(bearing(north, north), 0);
+const { monsters } = adventure.createAdventure();
+const world = terrain.createWorld();
+const forest = adventure.PORTALS.las;
+const player = { ...forest, yaw: 1.05, y: surface(world, forest.x, forest.z) + 1.62 };
+const route = approach(world, player, monsters, rules);
+assert.equal(route.mob.id, 'mob0');
+assert.equal(route.ready, false);
+assert.ok(bearing(player, route.waypoint) > 0);
+assert.ok(movement.canWalk(world, player, route.waypoint));
+const around = { ...route.waypoint, y: surface(world, route.waypoint.x, route.waypoint.z) + 1.62 };
+assert.ok(canHit(world, around, route.mob, 'mob'));
+assert.equal(approach(world, around, monsters, rules).ready, true);
+assert.equal(approach(world, player, [], rules), null);
+monsters[0].hp = 0;
+assert.notEqual(approach(world, player, monsters, rules).mob.id, 'mob0');
+monsters[0].hp = 3;
+assert.equal(approach(world, player, monsters, rules).mob.id, 'mob0');
+console.log('PASS compass relative turns, forest portal, attack range and new target after death');
+
+function flat() {
+  const w = new Uint8Array(N * Y * N);
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) w[index(x, 0, z)] = 3;
+  return w;
+}
+const from = { x: 4.5, z: 5.5, y: 2.62 };
+const mob = { x: 7.5, z: 5.5, hp: 3 };
+const field = flat();
+assert.equal(approach(field, from, [mob], rules).ready, true);
+for (let z = 3; z < 9; z++) for (let y = 1; y < 5; y++) field[index(6, y, z)] = 4;
+assert.equal(canHit(field, from, mob, 'mob'), false);
+const detour = approach(field, from, [mob], rules);
+assert.ok(detour && !detour.ready);
+assert.ok(movement.canWalk(field, from, detour.waypoint));
+assert.notEqual(detour.waypoint.z, mob.z);
+for (let z = 0; z < N; z++) for (let y = 1; y < 5; y++) field[index(6, y, z)] = 4;
+assert.equal(approach(field, from, [mob], rules), null);
+const alternative = { x: 1.5, z: 11.5, hp: 3 };
+assert.equal(approach(field, from, [mob, alternative], rules).mob, alternative);
+for (let y = 1; y < 5; y++) field[index(6, y, 5)] = 5;
+assert.equal(approach(field, from, [mob], rules).ready, true);
+assert.equal(approach(field, { x: 20, z: 15 }, [{ x: 20, z: 13, hp: 3 }], rules).ready, false);
+assert.equal(approach(flat(), { x: 26.5, z: 33.5 }, [{ x: 34, z: 34, hp: 3 }], rules), null);
+const origin = { x: 27.5, z: 31.5 };
+const across = approach(flat(), origin, [{ x: 39.5, z: 32.5, hp: 3 }], rules);
+assert.ok(across && movement.canWalk(flat(), origin, across.waypoint, canEnter));
+assert.ok(!movement.canWalk(flat(), origin, { x: 39.5, z: 32.5 }, canEnter));
+const portalMessages = [];
+const visitor = { room: { world }, profile: {}, state: player };
+const send = (_, message) => portalMessages.push(message);
+for (const where of ['unknown', ['las'], 'las']) {
+  adventure.handle(visitor, { type: 'adv_portal', where }, send, () => {});
+}
+assert.equal(portalMessages.length, 1);
+assert.equal(portalMessages[0].portal, 'las');
+assert.equal(portalMessages[0].type, 'teleported');
+console.log('PASS compass detour, sealed wall, alternate target, passable leaves and safe zones');

@@ -1,0 +1,21 @@
+#book61 nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+#book61 nav button,#book61 nav button[data-tab61=trails]{grid-column:span 2}
+#book61 nav button[data-tab61=lights],#book61 nav button[data-tab61=story]{grid-column:span 3;font-size:13px;overflow-wrap:anywhere;letter-spacing:0}
+#book61 nav button[data-tab61=story]:not([aria-pressed=true]){background:#154c53;color:#74ffed}
+.sky80,.spans80,.order80,.tools80{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.sky80,.rune80{background:radial-gradient(ellipse at 68% 140%,#43ffc8aa,transparent 56%),linear-gradient(145deg,#191e47,#304182 40%,#125274);color:white;padding:16px;border:1px solid #68ebdf77;border-radius:14px;font-size:18px}
+.sky80 b:before{content:'✦ ';color:#ffe598}
+#book61 .part80{width:100%;margin:4px 0;text-align:left;background:linear-gradient(120deg,#153753,#154849);border:1px solid #68ebdf50;white-space:normal;padding:11px;color:#ffe598}
+.part80 span{display:block;color:#dbf8fc;font-size:14px;margin-top:6px;font-weight:450;line-height:1.45}
+.stars80{width:min(100%,324px);margin:10px auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#book61 .stars80 button,.tools80 button{margin:0;min-height:44px;background:#1a455e;border:1px solid #69c4f6;font-size:21px;color:#fce18d;padding:4px;box-shadow:none}
+#book61 .stars80 button:disabled{opacity:1;filter:none;background:#10293e;color:#b4cadb;border-color:#264761}
+#book61 .stars80 button.lit,.spans80 i.lit{background:#46c3bd;color:#062932}
+#book61 .stars80 button.here,#book61 .stars80 button.hint{background:#ffe5a0;color:#061a30;box-shadow:0 0 12px #ffdc976e}
+.tools80 button{flex:1;font-size:14px}
+.order80{font-size:13px;color:#ffdc91;flex-wrap:wrap}
+.rune80{font-size:48px;text-shadow:0 0 14px #b4efff;margin-top:12px}
+#bridge80{text-align:center}
+#bridge80 button[data-rune80]{font-size:32px;min-height:64px}
+.spans80 i{height:14px;flex:1;background:#10253d;border-radius:3px;transition:background .3s}
+#bridgeLink80,#campaign80,#gentle80{width:100%;margin:6px 0;min-height:44px;background:#184363;color:#9cffee;border:1px solid #4d9dad}

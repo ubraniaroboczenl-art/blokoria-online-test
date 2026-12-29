@@ -1,0 +1,60 @@
+#panel:has(>#closet89){width:min(440px,100%);padding:0;max-height:calc(100dvh - 40px);background:#0d2339;border:1px solid #49748b;scrollbar-width:thin}
+#dress89{display:block;width:100%;margin:9px auto;background:#19485c;color:#a6f6e5;border-color:#509b9d;min-height:44px}
+#closet89{--mint:#89f4dc;--sun:#ffda80;color:#f1fbff;display:grid;grid-template-columns:100%;line-height:1.2}
+#closet89 button{border:1px solid #37536a;background:#183650;border-radius:11px;padding:7px 3px;min-height:40px;font-size:13px;font-weight:720;color:#e5f6ff;touch-action:manipulation;overflow-wrap:anywhere}
+#closet89 button:focus-visible{outline:2px solid white;outline-offset:1px}
+#closet89 button[aria-pressed=true]{border-color:var(--mint);background:#12505a;box-shadow:inset 0 0 0 1px var(--mint);color:var(--mint)}
+#closet89 header{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:20px}
+#closet89 header b{margin-left:auto;color:var(--sun);background:#061a2b;border-radius:18px;font-size:14px;padding:7px 12px}
+#closet89 header button,.mirror89 button{width:40px}
+#closet89 #leave89{font:700 29px/1 system-ui;padding:0}
+.mirror89{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;justify-items:center;padding:0 12% 9px;background:radial-gradient(ellipse at 50% 77%,#438b91 0,#1d5166 43%,#102d48 85%);isolation:isolate}
+.mirror89::before{content:'';position:absolute;bottom:15%;width:40%;height:11%;border-radius:50%;background:#102c40aa;box-shadow:0 0 0 2px #8cfff378,0 5px #16394a;z-index:-1}
+.mirror89 canvas{width:min(100%,clamp(124px,24dvh,198px));aspect-ratio:1}
+#closet89 .mirror89 button{border-radius:50%;font-size:22px;line-height:1;color:var(--mint);background:#0f273bbb}
+.mirror89 strong{grid-column:1/-1;color:var(--sun);font-size:14px}
+.pick89{padding:10px 12px 0}
+#closet89 nav,.choices89{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#closet89 nav{padding:4px;background:#061b2d;border-radius:13px;margin:0 0 10px}
+#closet89 nav button{border:0;background:transparent;min-height:36px}
+#closet89 nav button[aria-pressed=true]{color:#102b3c;background:var(--mint)}
+#closet89 h3{margin:11px 0 7px;font-size:12px;color:#c5dfea;text-align:left}
+.choices89.hair,.choices89.tone{grid-template-columns:repeat(4,minmax(0,1fr))}
+#closet89 :is(.hair,.tone) button{font-size:11px}
+.choices89 i{display:block;width:21px;height:21px;margin:0 auto 4px;box-shadow:inset 0 0 0 2px #ffffff38;border-radius:50%}
+.choices89.suit{grid-template-columns:repeat(2,minmax(0,1fr))}
+#closet89 .suit button{display:grid;grid-template-columns:30px auto;grid-template-rows:auto auto;align-items:center;gap:2px 6px;padding:6px 7px;text-align:left;font-size:12px;min-height:48px}
+.choices89.suit i{grid-row:1/3;width:28px;height:25px;margin:0;border-radius:0;background:linear-gradient(to bottom,var(--trim) 0 20%,var(--cloth) 20% 79%,var(--trim) 79% 90%,var(--cloth) 90%);clip-path:polygon(0 18%,32% 0,40% 15%,60% 15%,68% 0,100% 18%,94% 52%,78% 44%,78% 100%,22% 100%,22% 44%,6% 52%)}
+.choices89.suit small{color:var(--sun);font-size:11px}
+#closet89 footer{position:sticky;bottom:0;background:#0d2339;padding:10px 12px 12px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+#closet89 footer small{width:100%;color:#bee4e5;font-size:12px}
+#closet89 footer button{flex:1}
+#closet89 #wear89{flex:2;min-height:45px;color:#182538;background:linear-gradient(#ffe49b,#ffb938);font-size:15px;border-color:#ffe293}
+#closet89 #wear89:disabled{background:#193b50;border-color:#335c74;color:#bad7de}
+.review89{padding:16px 5px}
+.review89 b{color:var(--sun)}
+@media(orientation:landscape) and (max-height:560px){
+ #panel:has(>#closet89){width:min(750px,100%);max-width:100%}
+ #closet89{grid-template-columns:34% 66%;grid-template-rows:auto auto auto}
+ #closet89 header{grid-column:1/-1;padding:5px 10px}
+ .mirror89{grid-row:2/4;padding:0 4px;align-content:center}
+ .mirror89::before{display:none}
+ .mirror89 canvas{width:150%;max-width:180px}
+ #closet89 .pick89{padding-top:2px}
+ #closet89 .suit button{min-height:39px;padding:3px 6px}
+ #closet89 nav{margin-bottom:5px}
+ #closet89 footer{grid-column:2;padding:6px 12px}
+}
+@media(max-height:660px) and (orientation:portrait){
+ #closet89 header{padding:4px 12px}
+ .mirror89 canvas{width:min(100%,21dvh)}
+ .mirror89{padding-bottom:5px}
+ .pick89{padding-top:6px}
+ #closet89 nav{margin-bottom:5px}
+ #closet89 .suit button{min-height:42px;padding:3px 6px}
+ #closet89 footer{padding:6px 12px}
+}
+@media(orientation:landscape) and (max-height:400px){
+ #closet89 header{padding:2px 10px}
+ #closet89 footer{gap:4px;padding-block:4px}
+}

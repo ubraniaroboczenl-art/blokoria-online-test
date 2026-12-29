@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import monitor from './service-monitor.js';
+
+let time=1000000,timer,available=true,count=0,waiting;
+const store={delayed:false,probe:async()=>{
+ count++;
+ if(waiting)await waiting;
+ if(!available)throw Error('dummy-private-detail');
+ return true;
+}};
+const log=[];
+const m=monitor.createMonitor(store,{now:()=>time,log:line=>log.push(line),
+ schedule:(work,ms)=>timer={work,ms},cancel:t=>{if(timer===t)timer=null}});
+async function tick(ms){
+ assert.equal(timer.ms,ms);
+ time+=ms;
+ await timer.work();
+}
+assert.equal(m.snapshot().status,'checking');
+await m.start();
+for(let i=0;i<500;i++)assert.equal(m.snapshot().ok,true);
+assert.equal(count,1);
+time+=330001;
+assert.equal(m.snapshot().status,'stale');
+available=false;
+await tick(300000);
+assert.equal(m.snapshot().status,'warning');
+assert.equal(log.length,0);
+available=true;
+await tick(15000);
+assert.equal(log.length,0);
+store.delayed=true;
+m.saveChange(true);
+assert.equal(m.snapshot().ok,false);
+await tick(1000);
+await tick(15000);
+assert.equal(m.snapshot().status,'incident');
+available=false;
+await tick(15000);
+assert.deepEqual(log,['[monitor] ALERT save-delay']);
+store.delayed=false;
+m.saveChange(false);
+await tick(1000);
+assert(!m.snapshot().ok);
+available=true;
+await tick(15000);
+assert.equal(m.snapshot().incident.end,time);
+for(let i=0;i<30;i++)await tick(300000);
+assert.equal(m.snapshot().history.length,24);
+assert.deepEqual(log,['[monitor] ALERT save-delay','[monitor] RECOVERED']);
+available=false;
+await tick(300000);await tick(15000);
+assert.equal(log.at(-1),'[monitor] ALERT database');
+assert(!JSON.stringify(m.snapshot()).includes('dummy-private'));
+let release;
+waiting=new Promise(resolve=>release=resolve);
+const n=count,started=tick(15000);
+await m.start();
+assert.equal(count,n+1);
+m.stop();release();await started;
+assert.equal(timer,null);
+assert.equal(m.snapshot().status,'stopping');
+assert.equal(monitor.createMonitor({}).snapshot().status,'unconfigured');
+console.log('PASS read-only status, bounded history, stale and delayed saves, transient failure, single alert, recovery and shutdown');
