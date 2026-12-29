@@ -478,7 +478,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
 .hud .menuBtn,#toolToggle{position:absolute;right:0;top:0;width:42px;height:42px;border-radius:13px;border:1px solid #c9efef5e;background:#0e2239e8}
 #toolToggle{top:calc(env(safe-area-inset-top) + 10px);right:calc(var(--right) + 48px);font-weight:bold;letter-spacing:1px;font-size:15px}
 #toolToggle[aria-expanded=true]{background:#174d57;color:#bcfff2;border-color:#76dfca}
-.hud .top{padding-right:96px}
+.hud .top{padding-right:143px}
 .hud #toolList[hidden]{display:none}
 .hud .tool{top:var(--row);right:var(--right);max-height:calc(100dvh - var(--row) - 180px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 .hud #toolList button{min-height:36px;flex-shrink:0;touch-action:pan-y}
@@ -630,7 +630,7 @@ body:has(#saveWarning:not([hidden])) .panel{max-height:min(700px,100%)}
  .hud .stats .pill{padding:5px 6px;line-height:16px}
  .hud .menuBtn,#toolToggle{width:37px;height:38px}
  #toolToggle{right:calc(var(--right) + 42px)}
- .hud .top{padding-right:84px}
+ .hud .top{padding-right:132px}
  .hud .actions{gap:6px;right:9px}
  .hud .actionButton{width:clamp(54px,17vw,72px);height:62px;font-size:min(var(--font),11px)}
  .hud .actionButton.jump{width:49px;height:51px;margin-top:-22px}
@@ -1278,11 +1278,13 @@ body:has(#overlay:not([hidden])) #battleResult{visibility:hidden}
 
 /* Accessible fullscreen control on game menu and small-screen HUD. */
 #quickFullscreenMenu{display:block;min-height:44px;margin:7px auto 10px;border-color:#76dfd1;background:#164b58;color:#e5fff7}
-#quickFullscreenHud{display:none;position:absolute;right:48px;top:0;align-items:center;justify-content:center;flex:none;width:40px;height:42px;font-size:26px;touch-action:manipulation}
+#quickFullscreenHud{display:none;position:absolute;right:96px;top:0;align-items:center;justify-content:center;flex:none;width:40px;height:42px;font-size:26px;touch-action:manipulation}
 #quickFullscreenHint{margin:4px 10px 12px;padding:10px 12px;border:1px solid #78d7ca;border-radius:12px;background:#102e3a;color:#eafff8;font-size:13px;line-height:1.45}
 #quickFullscreenTip{position:fixed;z-index:10000;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));background:#0d2b3b;color:#effffb;border:1px solid #85dfd6;border-radius:16px;box-shadow:0 12px 40px #000b;padding:15px;max-width:520px;margin:auto;font:14px/1.5 system-ui,sans-serif;pointer-events:auto}
 #quickFullscreenTip p{margin:0 0 12px}#quickFullscreenTip button{min-height:44px;border-radius:10px;border:1px solid #81d8cb;background:#285e65;padding:8px 18px;font-weight:700}
 @media (pointer:coarse),(max-width:800px){#quickFullscreenHud{display:inline-flex}}
+@media (max-width:570px){#quickFullscreenHud{right:85px}}
+@media (orientation:landscape) and (max-height:550px){#quickFullscreenHud{right:90px}}
 @media(max-width:370px){#quickFullscreenHud{width:36px;height:40px;font-size:23px}}
 </style>
 </head>
