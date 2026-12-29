@@ -3539,8 +3539,10 @@ function playable85(){
  return running&&overlay.hidden&&!document.hidden&&!checking&&!reconnect.locked&&!journeyPaused;
 }
 function insideKey85(key,e){
- const b=key.getBoundingClientRect();
- return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;
+ const b=key.getBoundingClientRect(),slop=12;
+ // A finger can drift just outside the button edge without cancelling a tap.
+ // Large drags and pointer cancellation still cannot activate an action.
+ return e.clientX>=b.left-slop&&e.clientX<=b.right+slop&&e.clientY>=b.top-slop&&e.clientY<=b.bottom+slop;
 }
 function sameBlock85(a,b){
  return a&&b&&a.x===b.x&&a.y===b.y&&a.z===b.z;
@@ -3947,7 +3949,7 @@ function tapChest90(c){
    if(at(a,b,d))return toast(chestReason90('reach'));
   }
  }
- if(online.active&&!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))return toast(chestReason90('reach'));
+ if(!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))return toast(chestReason90('reach'));
  openTreasureBlock(x,y,z);
 }
 
@@ -7988,7 +7990,20 @@ function raycast(distance=6){
  }
  return null;
 }
-function nearbyTreasure(){let best=null,dMin=2.9,fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw);for(const [x,z] of treasures61()){let y=surface(x,z)-1;if(at(x,y,z)!==10)continue;if(online.active&&!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))continue;let dx=x+.5-player.x,dz=z+.5-player.z,d=Math.hypot(dx,dz);if(d>=dMin||d<.01)continue;if((dx*fX+dz*fZ)/d>.25){best={x,y,z};dMin=d}}return best}
+function nearbyTreasure(){
+ let best=null,dMin=2.9,fX=Math.sin(player.yaw),fZ=-Math.cos(player.yaw);
+ for(const [x,z] of treasures61()){
+  const y=surface(x,z)-1;
+  if(at(x,y,z)!==10)continue;
+  // Never offer 🎁 OTWÓRZ for a chest behind a wall or beyond its actual
+  // interaction range. Use the same geometry gate as the online server.
+  if(!window.BlokoriaCombat?.canOpen(blocks,player,x,y,z))continue;
+  const dx=x+.5-player.x,dz=z+.5-player.z,d=Math.hypot(dx,dz);
+  if(d>=dMin||d<.01)continue;
+  if((dx*fX+dz*fZ)/d>.25){best={x,y,z};dMin=d}
+ }
+ return best;
+}
 function openTreasureBlock(x,y,z){if(at(x,y,z)!==10)return;if(online.active)return requestChest90(x,y,z);let index=treasureIdAt(x,z);if(index>=0&&!openedChests.includes(index))openedChests.push(index);put(x,y,z,0);sendBlockOnline(x,y,z,0);coins+=35;xp+=18;hp=Math.min(maxHp,hp+1);inv[6]=(inv[6]||0)+2;stats.treasures++;blockFx.add(x,y,z,10,false,true,0);effects.play('gain');checkQuest();if(!persist())return toast(soloProblem);toast('🎁 SKARB! +35 monet, +2 kryształy i serce!')}
 // The depth limit comes from the same world ray as mining. Test the triangles
 // that were actually drawn, including animated shards, armour and pets.
@@ -8051,8 +8066,8 @@ function inspectWorld(scene){
  if(mob)return {mode:'info',label:(creatureNames[mob.kind]||'Strażnik')+' · '+Math.round(model.t)+' m',detail:mob.crowned?'Kryształogrzyw · obrońca Doliny':inSafeCamp()?'Wyjdź z obozu, żeby zaatakować.':'Podejdź bliżej i wyceluj w potwora.'};
  if(lostTarget())return {mode:'aim',label:block?ICON[block.id]+' '+NAME[block.id]+' · poczekaj po walce':'🎯 Namierz cel lub obróć się, by kopać'};
  if(block?.id===10){
-  const canOpen=online.active?window.BlokoriaCombat?.canOpen(blocks,player,block.x,block.y,block.z):!!h;
-  return {mode:canOpen?'chest':'info',label:'🎁 Skrzynia skarbów · '+Math.round(block.t)+' m',chest:canOpen?block:null,detail:'Podejdź bliżej skrzyni.'};
+  const canOpen=!!h&&window.BlokoriaCombat?.canOpen(blocks,player,block.x,block.y,block.z)===true;
+  return {mode:canOpen?'chest':'info',label:'🎁 Skrzynia skarbów · '+Math.round(block.t)+' m',chest:canOpen?block:null,detail:chestReason90('reach')};
  }
  // Keep the proximity assist when the crosshair points into empty space.
  const chest=block?null:nearbyTreasure();
