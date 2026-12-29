@@ -5356,6 +5356,11 @@ window.addEventListener('storage',e=>{
   if(online.active&&$('#pinRoom'))pinControls();
  }
 });
+let inviteRequested=false;
+function beginInvite(){
+ inviteRequested=!online.active;
+ onlineMenu();
+}
 function invitedRoomCode(){
  try{
   const code=String(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();
@@ -5458,7 +5463,7 @@ function onlineMenu(){
  if($('#eraseStart'))$('#eraseStart').onclick=eraseForm;
  if($('#setupRescue'))$('#setupRescue').onclick=()=>emitOnline({type:'recovery_prepare'});
  if($('#rescueStart'))$('#rescueStart').onclick=rescueForm;
- const goBack=$('#onlineSolo');goBack.onclick=()=>menu(false);$('#onlinePlots').onclick=openPlotsMenu;
+ const goBack=$('#onlineSolo');goBack.onclick=()=>{inviteRequested=false;menu(false)};$('#onlinePlots').onclick=openPlotsMenu;
  if(online.active){$('#onlineBack').onclick=close;$('#deviceLinkIssue').onclick=()=>emitOnline({type:'link_issue'});$('#onlineLeave').onclick=exitRoom}
  else{
   if(invitedRoomCode())$('#onlineCode').value=invitedRoomCode();
@@ -6176,7 +6181,15 @@ function startRoomSocket(mode,nick,code,resuming){
     reconnect.locked=true;online.pending=true;reconnect.mission={fresh:true};
     open('<div class="tag">BLOKORIA ONLINE</div><h2 role="status">Wczytujemy misję…</h2>');
     online.joinTimeout=setTimeout(()=>failed(),15000);
-   }else if(!resuming){close();toast(renamed?'Twój pseudonim w grze to '+online.nick:'🌐 Pokój '+online.code+' – podaj kod znajomemu!')}
+   }else if(!resuming){
+    if(mode==='create'&&inviteRequested){
+     inviteRequested=false;
+     onlineMenu(); // User explicitly chose "Invite" before creating their room.
+    }else{
+     inviteRequested=false;
+     close();toast(renamed?'Twój pseudonim w grze to '+online.nick:'🌐 Pokój '+online.code+' – podaj kod znajomemu!');
+    }
+   }
    break}
   case 'erase_ready':eraseReady(m);break;
   case 'erase_failed':eraseRejected(m.busy);break;
@@ -7437,7 +7450,7 @@ function menu(isNew){
  if($('#openTrip'))$('#openTrip').onclick=tripPanel;
  if($('#openJourney'))$('#openJourney').onclick=()=>journeyPanel(()=>menu(false));
  $('#controls67').onclick=controls67;
- $('#startGame').onclick=close;$('#inviteFriendsFromMenu').onclick=onlineMenu;if($('#joinInvited'))$('#joinInvited').onclick=onlineMenu;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
+ $('#startGame').onclick=close;$('#inviteFriendsFromMenu').onclick=beginInvite;if($('#joinInvited'))$('#joinInvited').onclick=onlineMenu;$('#goOnline').onclick=onlineMenu;$('#goCraft').onclick=craftMenu;$('#goShop').onclick=shopMenu;$('#goMap').onclick=mapMenu;$('#goAdventure').onclick=adventureMenu;
  if(!localOnly())return;
  $('#familyOptions').onclick=familyPanel;
  $('#sparkStart').onclick=sparkPlay;
