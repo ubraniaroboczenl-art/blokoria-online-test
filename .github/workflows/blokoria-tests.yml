@@ -72,6 +72,8 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           python -m pip install playwright==1.56.0
+      - name: Verify phone fullscreen buttons and iPhone instructions
+        run: CHROMIUM="$(command -v google-chrome)" python -u fullscreen-browser-test.py
       - name: Capture local solo gameplay for listing review
         run: CHROMIUM="$(command -v google-chrome)" python -u play-lab/screenshots.py
       - name: Validate store artwork, screenshots and listing lengths
