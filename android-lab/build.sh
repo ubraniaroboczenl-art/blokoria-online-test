@@ -19,11 +19,11 @@ import os,re,sys,xml.etree.ElementTree as ET
 app_id=os.environ['BLOKORIA_STORE_PACKAGE']
 version=os.environ.get('BLOKORIA_STORE_VERSION_CODE','')
 version_name=os.environ.get('BLOKORIA_STORE_VERSION_NAME','')
-if not re.fullmatch(r'[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*){2,}',app_id):
+if not re.fullmatch(r'[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,}',app_id):
     raise SystemExit('Invalid or missing store package ID')
 if not version.isdigit() or not (95<=int(version)<2100000000):
     raise SystemExit('Store versionCode must be an integer >=95')
-if not re.fullmatch(r'[0-9]+(?:\\.[0-9]+){1,3}(?:[-.][A-Za-z0-9]+)*',version_name):
+if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,3}(?:[-.][A-Za-z0-9]+)*',version_name):
     raise SystemExit('Invalid store versionName')
 A='{http://schemas.android.com/apk/res/android}'
 ET.register_namespace('android','http://schemas.android.com/apk/res/android')
