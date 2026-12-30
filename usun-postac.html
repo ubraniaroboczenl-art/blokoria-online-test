@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Usuwanie postaci online · BLOKORIA LAB</title>
+<title>Usuwanie danych i postaci online · BLOKORIA LAB</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(150deg,#123b46,#0b192c 60%);color:#eaf7fa;font:16px/1.53 system-ui,sans-serif;min-height:100vh}
@@ -15,6 +15,13 @@ h2{font-size:19px;margin:0 0 8px;color:#a6f4dd}
 p{margin:8px 0 15px;color:#c6dce7}strong,label{color:#fff3ca}
 section{padding:20px;margin-top:22px;background:#193847;border:1px solid #396371;border-radius:20px}
 a{color:#96eed9;text-underline-offset:3px}
+a:focus-visible{outline:3px solid #ffdc7f;outline-offset:4px}
+#wybrane-dane{overflow-wrap:anywhere;margin-bottom:32px}
+#wybrane-dane p:last-child{margin-bottom:0}
+#wybrane-dane .mail{display:inline-block;padding:11px 16px;background:#86e7cf;color:#142f3a;border-radius:12px;text-decoration:none;font-weight:750}
+#wybrane-dane .mail:hover{background:#c1ffe4}
+#cala-postac{border-top:1px solid #396371;padding-top:24px;color:#ffdf92;font-size:23px}
+:target{scroll-margin-top:16px}
 input,button{display:block;width:100%;margin-top:12px;border:1px solid #6f9fa9;border-radius:12px;padding:13px;font:inherit}
 input{background:#0e2232;color:white}
 button{background:#86e7cf;border:1px solid transparent;color:#142f3a;cursor:pointer;font-weight:750}
@@ -31,11 +38,22 @@ footer{margin-top:25px}small{color:#b6cfd9;font-size:14px}
 </head>
 <body><main>
 <header><svg viewBox="0 0 34 40" aria-hidden="true"><path fill="#f3ce78" d="M17 1 34 10 17 20 0 10Z"/><path fill="#27958e" d="M0 10 17 20V39L0 29Z"/><path fill="#197083" d="M34 10 17 20V39L34 29Z"/><path fill="#93fae1" d="M17 13 23 20 17 29 11 20Z"/></svg>BLOKORIA LAB</header>
-<h1>Usuń postać online</h1>
+<h1>Usuwanie danych i postaci</h1>
+<p>Chcesz zachować postać? Napisz do studia. Jeśli chcesz usunąć całe konto gracza, <a href="#cala-postac">przejdź do usuwania postaci online</a>.</p>
+<section id="wybrane-dane" aria-labelledby="wybrane-tytul">
+<h2 id="wybrane-tytul">Usuń wybrane dane bez utraty postaci</h2>
+<p>Wyślij prośbę do DragonTide Games na adres <strong>blokoriagames@gmail.com</strong>. Możesz też napisać jako rodzic lub opiekun.</p>
+<p>Wskaż dane do usunięcia, np. opis błędu wysłany do studia, i podaj przybliżoną datę. <strong>Nie wysyłaj klucza ratunkowego, kodów, danych płatniczych, tokenów zakupu ani zdjęć dokumentów.</strong></p>
+<a class="mail" href="mailto:blokoriagames@gmail.com?subject=BLOKORIA%20LAB%20%E2%80%93%20usuni%C4%99cie%20wybranych%20danych&amp;body=Prosz%C4%99%20o%20usuni%C4%99cie%20wybranych%20danych%20bez%20usuwania%20postaci.%0D%0ADane%20do%20usuni%C4%99cia%3A%20%0D%0APrzybli%C5%BCona%20data%3A%20">Przygotuj e-mail</a>
+<p><small>W aplikacji pocztowej uzupełnij i wyślij wiadomość. Możesz też skopiować adres do swojej poczty.</small></p>
+<p>Studio rozpatruje prośby ręcznie. Sprawdzimy, czy masz prawo do tych danych, i odpowiemy e-mailem. Wyjaśnimy, co usunęliśmy i które dane musimy zachować, np. do działania postaci. Wysłanie prośby nie usuwa postaci.</p>
+</section>
+<h2 id="cala-postac">Usuń postać online ze wszystkich pokojów</h2>
 <p>Masz dostęp do gry? W swoim pokoju otwórz menu, wybierz przycisk z kodem pokoju, a potem <strong>Usuń postać online</strong>. Możesz też zrobić to tutaj bez instalowania aplikacji.</p>
 <details open><summary>Co zostanie usunięte?</summary>
 <p>Wszystkie pokoje stracą powiązanie z Twoją postacią. Z aktywnej bazy usuniemy profil, monety, ekwipunek, postępy, pseudonim przy działkach, prawa do działek i powiązania urządzeń. Wylogujemy postać i unieważnimy klucze oraz kody przeniesienia.</p>
 <p>Wspólne światy, bloki i wkład w misję pozostaną bez przypisania do Ciebie. Twoje działki staną się wspólne. Zapisy solo i pobrane pliki zostaną na urządzeniach. Kopie zapasowe i logi hostingu mogą jeszcze zawierać dane. Terminy ich usuwania wymagają potwierdzenia.</p>
+<p>Usunięcie postaci nie kasuje korespondencji ze studiem, historii w Google Play ani osobnego rejestru testów sklepu. W sprawie danych przechowywanych przez studio <a href="#wybrane-dane">wyślij osobną prośbę</a>.</p>
 </details>
 <section id="verify">
 <h2>Potwierdź dostęp do postaci</h2>
