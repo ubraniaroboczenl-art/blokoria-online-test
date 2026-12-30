@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     click('#pointer74')
     assert snap()[1]<100 and page.is_disabled('#do73-visit-2'),snap()
     assert js('test74.trainLevel2()')==2
-    js('homePanel61("lights")')
+    tab('lights')  # Refresh the visible panel through the real UI, not a private closure.
     assert page.is_enabled('#do73-visit-2'),snap()
     click('#do73-visit-2')
     walk(20.5,9.5,39)
