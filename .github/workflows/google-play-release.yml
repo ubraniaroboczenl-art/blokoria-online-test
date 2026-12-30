@@ -1,0 +1,74 @@
+name: BLOKORIA Google Play signed candidate
+on:
+  workflow_dispatch:
+    inputs:
+      package_id:
+        description: Exact package ID already registered in Google Play Console
+        required: true
+        type: string
+      version_code:
+        description: Next unused Play versionCode, at least 95
+        required: true
+        default: '95'
+        type: string
+      version_name:
+        description: Public version name, e.g. 2.0.0
+        required: true
+        default: '2.0.0'
+        type: string
+      confirm:
+        description: Enter CONFIRMED_PLAY_ID_AND_CERTIFICATE after matching the console
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  signed-aab:
+    if: github.event.inputs.confirm == 'CONFIRMED_PLAY_ID_AND_CERTIFICATE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > "$RUNNER_TEMP/android-sdk-install.txt"
+      - name: Load stable upload key from protected repository secrets
+        env:
+          KEY_B64: ${{ secrets.BLOKORIA_ANDROID_UPLOAD_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.BLOKORIA_ANDROID_UPLOAD_PASSWORD }}
+          EXPECTED_SHA256: ${{ secrets.BLOKORIA_ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEY_B64" || -z "$KEY_PASS" || -z "$EXPECTED_SHA256" ]]; then
+            echo "Missing protected signing secrets. Do not generate a temporary key here." >&2
+            exit 1
+          fi
+          mkdir -m 700 "$RUNNER_TEMP/stable-upload"
+          printf '%s' "$KEY_B64" | base64 --decode > "$RUNNER_TEMP/stable-upload/upload.p12"
+          printf '%s' "$KEY_PASS" > "$RUNNER_TEMP/stable-upload/upload.pass"
+          keytool -exportcert -alias upload -keystore "$RUNNER_TEMP/stable-upload/upload.p12"             -storepass:file "$RUNNER_TEMP/stable-upload/upload.pass"             -rfc > "$RUNNER_TEMP/stable-upload/upload.pem"
+      - name: Create signed AAB with confirmed identity
+        env:
+          BLOKORIA_STORE_PACKAGE: ${{ inputs.package_id }}
+          BLOKORIA_STORE_VERSION_CODE: ${{ inputs.version_code }}
+          BLOKORIA_STORE_VERSION_NAME: ${{ inputs.version_name }}
+          BLOKORIA_UPLOAD_KEYS: ${{ runner.temp }}/stable-upload
+          BLOKORIA_UPLOAD_CERT_SHA256: ${{ secrets.BLOKORIA_ANDROID_UPLOAD_CERT_SHA256 }}
+        run: bash release/android/build-play-candidate.sh
+      - name: Upload AAB only — never upload keys
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLOKORIA-Play-signed-candidate
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            release/out/BLOKORIA-Play-upload.aab
+            release/out/BLOKORIA-Play-upload.aab.sha256
+            release/out/BLOKORIA-upload-public.pem
+      - name: Delete signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/stable-upload"
