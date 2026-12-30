@@ -1,0 +1,43 @@
+name: BLOKORIA iOS unsigned build verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/blokoria-2.0-lab]
+    paths:
+      - 'ios-store/**'
+      - '.github/workflows/ios-store-prep.yml'
+permissions:
+  contents: read
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Xcode project generator
+        run: brew install xcodegen
+      - name: Prepare app icon and Xcode project
+        run: bash ios-store/prepare.sh
+      - name: Compile iOS candidate (unsigned simulator app only)
+        run: |
+          xcodebuild \
+            -project ios-store/BLOKORIA.xcodeproj \
+            -scheme BLOKORIA \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/ios-output" \
+            build
+      - name: Create QA archive
+        run: |
+          test -d "$RUNNER_TEMP/ios-output/BLOKORIA.app"
+          cd "$RUNNER_TEMP/ios-output"
+          ditto -c -k --sequesterRsrc --keepParent BLOKORIA.app "$RUNNER_TEMP/BLOKORIA-iOS-simulator-UNSIGNED.zip"
+      - name: Upload iOS simulator candidate only
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLOKORIA-iOS-simulator-unsigned-NOT-IPA
+          path: ${{ runner.temp }}/BLOKORIA-iOS-simulator-UNSIGNED.zip
+          retention-days: 7
+          if-no-files-found: error
