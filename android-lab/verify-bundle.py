@@ -1,5 +1,6 @@
 """Check the bundle and generated installation packages against the LAB build."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -16,9 +17,15 @@ def check(ok, what):
         raise SystemExit('FAIL ' + what)
 
 
-check(manifest.get('package') == 'pl.blokoria.lab', 'application ID')
-for name in ['versionCode', 'versionName']:
-    check(manifest.get(android + name) == source.get(android + name), name)
+store_id=os.getenv('BLOKORIA_STORE_PACKAGE','')
+expected_id=store_id or 'pl.blokoria.lab'
+check(manifest.get('package') == expected_id, 'application ID')
+for name,env in [('versionCode','BLOKORIA_STORE_VERSION_CODE'),('versionName','BLOKORIA_STORE_VERSION_NAME')]:
+    expected=os.getenv(env) if store_id else source.get(android+name)
+    check(manifest.get(android + name) == expected, name)
+if store_id:
+    check(manifest.find('application').get(android+'label')=='BLOKORIA','store label')
+    check(manifest.find('application').find('activity').get(android+'name')=='pl.blokoria.lab.GameActivity','store entry point')
 sdk = manifest.find('uses-sdk')
 check(sdk.get(android + 'minSdkVersion') == '26', 'minimum SDK')
 check(sdk.get(android + 'targetSdkVersion') == '36', 'target SDK')
