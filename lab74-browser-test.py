@@ -26,6 +26,9 @@ with sync_playwright() as pw:
       repeat:()=>finish80(snake80),
       light:i=>ignite74(i),end:seq=>feast74(seq),
       snapshot:()=>[coins,xp,inv,life73()],
+      // The quest test fast-forwards XP using the real reward mechanism.
+      // The level gate itself stays unchanged and is verified below.
+      trainLevel2:()=>{earn(Math.max(0,xpForLevel(2)-xp));return level61()},
       night:()=>{gameTime=262;player.yaw=Math.PI;player.pitch=.52;render()},
       render:()=>{render();return gl.getError()},
       invalid:()=>{const d=JSON.parse(soloData());d.journal61.life.route.order=[2,2];return readSolo(JSON.stringify(d))===null},
@@ -107,6 +110,10 @@ with sync_playwright() as pw:
     click('#mine')
     assert route()['order']==[0,1] and snap()[1]>=45,snap()
     click('#pointer74')
+    assert snap()[1]<100 and page.is_disabled('#do73-visit-2'),snap()
+    assert js('test74.trainLevel2()')==2
+    js('homePanel61("lights")')
+    assert page.is_enabled('#do73-visit-2'),snap()
     click('#do73-visit-2')
     walk(20.5,9.5,39)
     capture('snow')
