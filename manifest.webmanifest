@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "BLOKORIA – Kryształowa Przygoda",
+  "name": "BLOKORIA – Odkrywcy Krain",
   "short_name": "BLOKORIA",
-  "description": "Odkrywaj krainę 3D, buduj własną osadę, zbieraj kryształy i walcz ze strażnikami.",
+  "description": "Buduj własny świat, odkrywaj krainy, zbieraj skarby i graj online ze znajomymi.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
@@ -29,5 +29,9 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "categories": [
+    "games",
+    "entertainment"
   ]
 }
