@@ -48,7 +48,7 @@ const {N,Y,index,createWorld}=require('./world-generator.js');
 const LIMIT = 4;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.png':'image/png', '.webmanifest':'application/manifest+json', '.md':'text/plain; charset=utf-8' };
 const staticRoot = path.resolve(__dirname);
-const allowed = new Set(['/statystyki.html','/statystyki.js','/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/sound-bank.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png']);
+const allowed = new Set(['/statystyki.html','/statystyki.js','/','/status.html','/status.js','/index.html','/prywatnosc.html','/usun-postac.html','/usun-postac.js','/combat-geometry.js','/sound-bank.js','/manifest.webmanifest','/service-worker.js','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png','/icons/apple-touch-icon.png','/play-lab/feature-1024x500.png']);
 const audience=require('./audience').createAudience(roomStore.audience,()=>{
  const profiles=new Set();
  for(const room of ROOMS.values())for(const ws of room.members)if(ws.readyState===WebSocket.OPEN)profiles.add(ws.guestKey||ws);
