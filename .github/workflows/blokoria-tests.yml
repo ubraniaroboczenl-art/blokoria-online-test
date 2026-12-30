@@ -31,6 +31,8 @@ jobs:
           node --check sound-bank.js
       - name: Validate slower progression and consistent saved XP across clients
         run: node progression-level-test.mjs
+      - name: Verify ad rules, privacy gates and no monetization SDK in LAB
+        run: node rewarded-ad-policy-test.cjs
       - name: Protected building unit test
         run: node block-protection-test.mjs
       - name: Plots and collaborators unit test
