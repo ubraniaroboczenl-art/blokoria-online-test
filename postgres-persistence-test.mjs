@@ -110,12 +110,14 @@ async function testSharedProgress(){
   assert.equal(merged.inv[2],24);
   assert.equal(merged.inv[4],1);
   assert.equal(merged.inv[9],1);
-  assert.equal(merged.level,2);
+  // Progressive XP: 84 XP is still level 1; saved XP remains untouched.
+  assert.equal(merged.level,1);
   console.log('PASS two legacy rooms imported once, starter pack and mission reward counted once');
   for(const {peer} of both)peer.send({type:'block',x:21,y:4,z:20,id:9});
   const outcomes=await Promise.all(both.map(async({peer})=>{
    const progress=await peer.until('adv_progress',p=>p.inv[9]===0);
    assert.equal(progress.xp,107);
+   assert.equal(progress.level,2,'100 total XP unlocks level 2 without rewriting shared XP');
    assert.equal(progress.coins,102);
    assert.equal(progress.questStep,2);
    assert.equal(progress.stats.placed,6);
