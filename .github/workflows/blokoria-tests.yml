@@ -33,6 +33,8 @@ jobs:
         run: node progression-level-test.mjs
       - name: Verify ad rules, privacy gates and no monetization SDK in LAB
         run: node rewarded-ad-policy-test.cjs
+      - name: Verify Windows Microsoft Store PWA source
+        run: node release/windows/check-pwa.cjs
       - name: Protected building unit test
         run: node block-protection-test.mjs
       - name: Plots and collaborators unit test
