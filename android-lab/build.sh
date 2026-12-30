@@ -10,9 +10,40 @@ mkdir -p "$out"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 python3 prepare.py "$work"
+manifest=AndroidManifest.xml
+# An optional store build changes only the compiled manifest. The checked-in
+# LAB manifest stays untouched and remains usable for existing testers.
+if [[ -n "${BLOKORIA_STORE_PACKAGE:-}" ]]; then
+    python3 - "$manifest" "$work/store-manifest.xml" <<'PY'
+import os,re,sys,xml.etree.ElementTree as ET
+app_id=os.environ['BLOKORIA_STORE_PACKAGE']
+version=os.environ.get('BLOKORIA_STORE_VERSION_CODE','')
+version_name=os.environ.get('BLOKORIA_STORE_VERSION_NAME','')
+if not re.fullmatch(r'[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*){2,}',app_id):
+    raise SystemExit('Invalid or missing store package ID')
+if not version.isdigit() or not (95<=int(version)<2100000000):
+    raise SystemExit('Store versionCode must be an integer >=95')
+if not re.fullmatch(r'[0-9]+(?:\\.[0-9]+){1,3}(?:[-.][A-Za-z0-9]+)*',version_name):
+    raise SystemExit('Invalid store versionName')
+A='{http://schemas.android.com/apk/res/android}'
+ET.register_namespace('android','http://schemas.android.com/apk/res/android')
+root=ET.parse(sys.argv[1]).getroot()
+root.set('package',app_id)
+root.set(A+'versionCode',version)
+root.set(A+'versionName',version_name)
+application=root.find('application')
+application.set(A+'label','BLOKORIA')
+activity=application.find('activity')
+if activity.get(A+'name')!='.GameActivity':
+    raise SystemExit('Unexpected Android activity')
+activity.set(A+'name','pl.blokoria.lab.GameActivity')
+ET.ElementTree(root).write(sys.argv[2],encoding='utf-8',xml_declaration=True)
+PY
+    manifest="$work/store-manifest.xml"
+fi
 mkdir "$work/classes" "$work/dex"
 "$bt/aapt2" compile --dir "$work/res" -o "$work/res.zip"
-"$bt/aapt2" link -I "$api" --manifest AndroidManifest.xml -A "$work/assets" -o "$work/app.apk" "$work/res.zip"
+"$bt/aapt2" link -I "$api" --manifest "$manifest" -A "$work/assets" -o "$work/app.apk" "$work/res.zip"
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
     -bootclasspath "$bt/core-lambda-stubs.jar:$api" -d "$work/classes" src/*.java
 "$bt/d8" --min-api 26 --lib "$api" --output "$work/dex" "$work"/classes/pl/blokoria/lab/*.class
