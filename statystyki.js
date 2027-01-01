@@ -2,8 +2,20 @@
 (()=>{
  const el=id=>document.getElementById(id);
  const set=(id,v)=>{el(id).textContent=v??'—'};
- const url='https://blokoria-2-0-lab.onrender.com/?lang=pl&utm_source=facebook';
- let secret=location.hash.slice(1),latest,all=false,request;
+ const links={
+  facebook:'https://blokoria-2-0-lab.onrender.com/?lang=pl&utm_source=facebook',
+  youtube:'https://blokoriagames.com/youtube',tiktok:'https://blokoriagames.com/tiktok',
+  instagram:'https://blokoria-2-0-lab.onrender.com/?lang=pl&utm_source=instagram'
+ };
+ const sources=[
+  ['facebook','Facebook','#659fff'],['youtube','YouTube','#ff626b'],
+  ['tiktok','TikTok','#58edee'],['instagram','Instagram','#f197dc'],
+  ['other','Pozostałe','#c7d7e3'],['legacy','Bez podziału','#8597af'],['total','Razem']
+ ];
+ const labels={today:'dzisiaj',last7:'7 dni',last30:'30 dni',total:'od początku'};
+ const pretty=d=>d.split('-').reverse().join('.');
+ const ratio=({opens,plays})=>opens&&plays<=opens?Math.round(plays/opens*100)+'%':'—';
+ let secret=location.hash.slice(1),latest,selected='today',request;
  if(secret)history.replaceState(null,'',location.pathname);
  const name='lab-owner';
  try{secret=secret||sessionStorage.getItem(name)}catch{}
@@ -15,12 +27,33 @@
   set('msg','');
  }
  function period(){
-  const row=all?latest.all:latest.week.at(-1);
-  el('today').setAttribute('aria-pressed',!all);
-  el('total').setAttribute('aria-pressed',all);
-  for(const k of ['opens','plays','facebook','fbplays'])set(k,row[k]);
-  set('ratio',row.opens&&row.plays<=row.opens?Math.round(row.plays/row.opens*100)+'%':'—');
-  set('fbtitle','Facebook · '+(all?'łącznie':'dzisiaj'));
+  const data=latest.periods[selected],today=latest.week.at(-1).day;
+  for(const key of Object.keys(labels))el(key).setAttribute('aria-pressed',selected===key);
+  set('opens',data.total.opens);
+  set('plays',data.total.plays);
+  set('ratio',ratio(data.total));
+  const span={today:1,last7:7,last30:30}[selected];
+  const from=span?new Date(Date.parse(today+'T12:00Z')-(span-1)*86400000).toISOString().slice(0,10):latest.since;
+  const start=latest.since&&from<latest.since?latest.since:from;
+  set('sourcesTitle','Źródła wejść · '+labels[selected]);
+  set('dateRange',(start&&start!==today?pretty(start)+' – ':'')+pretty(today)+' · Amsterdam');
+  el('sourceRows').replaceChildren();
+  el('sourceTotal').replaceChildren();
+  const legacy=data.legacy.opens||data.legacy.plays;
+  for(const [key,label,color] of sources){
+   if(key==='legacy'&&!legacy)continue;
+   const tr=el(key==='total'?'sourceTotal':'sourceRows').insertRow();
+   tr.dataset.source=key;
+   const th=document.createElement('th');
+   th.scope='row';th.textContent=label;
+   if(color)th.style.setProperty('--source',color);
+   tr.append(th);
+   const item=data[key];
+   const missing=key!=='facebook'&&key!=='legacy'&&key!=='total'&&!latest.sourcesSince;
+   for(const v of [item.opens,item.plays,ratio(item)])tr.insertCell().textContent=missing?'—':v;
+  }
+  set('sourceNote',(latest.sourcesSince?'YouTube, TikTok, Instagram i pozostałe od '+pretty(latest.sourcesSince)+'.':'Czekamy na pierwszy pomiar nowych źródeł.')+
+   (legacy?' „Bez podziału” to starsze wejścia bez rozpoznanego źródła.':''));
  }
  function show(data){
   latest=data;
@@ -72,14 +105,18 @@
  };
  el('refresh').onclick=refresh;
  el('logout').onclick=logout;
- el('today').onclick=()=>{all=false;period()};
- el('total').onclick=()=>{all=true;period()};
+ for(const key of Object.keys(labels))el(key).onclick=()=>{selected=key;period()};
+ el('platform').onchange=()=>{el('share').hidden=true;set('copied','')};
  el('copy').onclick=async()=>{
+  const platform=el('platform').value,url=links[platform];
   try{
    await navigator.clipboard.writeText(url);
-   set('copy','Skopiowano link do gry');
-   setTimeout(()=>set('copy','Kopiuj link do reklamy'),2500);
-  }catch{el('share').hidden=false;el('share').value=url;el('share').select()}
+   if(platform===el('platform').value)set('copied','Skopiowano link · '+el('platform').selectedOptions[0].textContent);
+  }catch{
+   if(platform!==el('platform').value)return;
+   set('copied','Skopiuj zaznaczony adres.');
+   el('share').hidden=false;el('share').value=url;el('share').select();
+  }
  };
  document.addEventListener('visibilitychange',refresh);
  setInterval(refresh,15000);

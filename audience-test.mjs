@@ -42,3 +42,45 @@ assert.equal(writes.length,1);
 assert.equal(d.profiles,5);
 await retry.stop();
 console.log('PASS session deduplication, expiry, Amsterdam day, private aggregates and write retries');
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const source=runInNewContext(html.slice(html.indexOf('function audienceSource('),html.indexOf('function startAudience('))+';audienceSource',{URLSearchParams,URL});
+for(const [query,ref,expect] of [
+ ['?utm_source=YouTube','https://m.facebook.com/','youtube'],
+ ['?utm_source=tiktok','','tiktok'],['?utm_source=instagram','','instagram'],
+ ['?utm_source=facebook','','facebook'],['','https://youtu.be/','youtube'],
+ ['','https://music.youtube.com/','youtube'],['','https://l.instagram.com/','instagram'],
+ ['','https://vm.tiktok.com/','tiktok'],['','https://lm.facebook.com/','facebook'],
+ ['','https://notfacebook.com','other'],['','https://youtube.com.unknown.example','other'],
+ ['?utm_source=constructor','','other'],['','bad url','other'],['','','other']
+])assert.equal(source(query,ref),expect);
+
+const sources=createAudience(null,()=>({}),()=>now);
+assert.equal(sources.accept({...first,source:'youtube'}),400);
+assert.equal(sources.accept({...first,source:'__proto__',fb:false}),400);
+for(const [i,name] of ['facebook','youtube','tiktok','instagram','other'].entries()){
+ const open={...first,id:i.toString().repeat(32),fb:i===0,source:name};
+ assert.equal(sources.accept(open),204);
+ for(const seq of [2,3])sources.accept({...open,fb:false,source:'other',seq,mode:'solo',start:true,open:false});
+}
+let stats=(await sources.snapshot()).periods.today;
+for(const name of ['facebook','youtube','tiktok','instagram','other'])assert.deepEqual(stats[name],{opens:1,plays:1});
+assert.deepEqual(stats.total,{opens:5,plays:5});
+assert.deepEqual(stats.legacy,{opens:0,plays:0});
+await sources.stop();
+
+const oldRows=['2026-03-01','2026-03-02','2026-03-24','2026-03-25','2026-03-31'].map(day=>
+ ({day,opens:'40',plays:'7',facebook:'10',fbplays:'3'}));
+const ranges=createAudience({read:async()=>({rows:oldRows,profiles:0})},()=>({}),()=>Date.parse('2026-03-30T22:04:00Z'));
+const before=await ranges.snapshot();
+assert.equal(before.sourcesSince,null);
+for(const [key,n] of Object.entries({today:1,last7:2,last30:4,total:5})){
+ const period=before.periods[key];
+ assert.deepEqual(period.total,{opens:40*n,plays:7*n});
+ assert.deepEqual(period.legacy,{opens:30*n,plays:4*n});
+ assert.equal(period.youtube.opens,0);
+}
+await ranges.stop();
+console.log('PASS source precedence, legacy totals, attribution, Amsterdam 7/30-day boundaries across DST');

@@ -9010,12 +9010,29 @@ if(!overlay.hidden&&$('#sparkCard')){
 if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){quickCamp();return}pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyB'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(running)bag91();else if($('#pack91'))close()}if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
 // Web LAB only. One random value per loaded page, never stored on the device.
+function audienceSource(search,referrer){
+ const tag=(new URLSearchParams(search).get('utm_source')||'').trim().toLowerCase();
+ const domains={
+  facebook:['facebook.com','fb.com','fb.me'],
+  youtube:['youtube.com','youtu.be','youtube-nocookie.com'],
+  tiktok:['tiktok.com'],
+  instagram:['instagram.com','instagr.am']
+ };
+ if(Object.hasOwn(domains,tag))return tag;
+ // Resolve locally. Neither raw query parameters nor the referrer leave this function.
+ let host;
+ try{host=new URL(referrer).hostname.toLowerCase()}catch{return 'other'}
+ for(const [name,sites] of Object.entries(domains)){
+  if(sites.some(site=>host===site||host.endsWith('.'+site)))return name;
+ }
+ return 'other';
+}
 function startAudience(){
  if(!['blokoria-2-0-lab.onrender.com','localhost','127.0.0.1'].includes(location.hostname)||
     navigator.webdriver||familyOnly()||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;
  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
- const fb=new URLSearchParams(location.search).get('utm_source')==='facebook'||
-  /(^|\.)facebook\.com$/i.test(document.referrer?new URL(document.referrer).hostname:'');
+ const source=audienceSource(location.search,document.referrer);
+ const fb=source==='facebook';
  let seq=0,opened=false,started=false,previous='',lastInput=-Infinity,hidden=false;
  function pulse(force=false){
   if(hidden&&previous==='away'||familyOnly())return;
@@ -9025,7 +9042,7 @@ function startAudience(){
   const mode=away?'away':active?(online.active?'online':'solo'):'menu';
   if(mode===previous&&(!force||!active&&opened))return;
   previous=mode;
-  const data={id,seq:++seq,mode,open:!opened,start:active&&!started,fb};
+  const data={id,seq:++seq,mode,open:!opened,start:active&&!started,fb,source};
   fetch('/pulse',{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'origin',keepalive:true,
    headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>{
     if(r.ok){opened=true;if(data.start)started=true}
