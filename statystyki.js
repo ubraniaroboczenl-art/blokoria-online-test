@@ -31,6 +31,17 @@
   for(const key of Object.keys(labels))el(key).setAttribute('aria-pressed',selected===key);
   set('opens',data.total.opens);
   set('plays',data.total.plays);
+  const players=latest.players?.[selected];
+  const known=players?.total.measured||0;
+  const showPlayers=(counts,sessions)=>counts&&(counts.measured||(!sessions&&latest.playersSince));
+  const measured=showPlayers(players?.total,data.total.plays);
+  set('fresh',measured?players.total.fresh:'—');
+  set('returning',measured?players.total.returning:'—');
+  set('playerNote',latest.playersSince?
+   'Gracze od '+pretty(latest.playersSince)+'. Każdą przeglądarkę liczymy raz w każdej kolumnie graczy. Nowy gracz może też wrócić.':
+   'Liczby graczy pojawią się po pierwszej rozgrywce z pomiarem powrotów.');
+  set('playersInfo',data.total.plays>known?
+   'Podział graczy obejmuje '+known+' z '+data.total.plays+' sesji. Pozostałe sesje są wliczone do sumy.':'');
   set('ratio',ratio(data.total));
   const span={today:1,last7:7,last30:30}[selected];
   const from=span?new Date(Date.parse(today+'T12:00Z')-(span-1)*86400000).toISOString().slice(0,10):latest.since;
@@ -50,7 +61,14 @@
    tr.append(th);
    const item=data[key];
    const missing=key!=='facebook'&&key!=='legacy'&&key!=='total'&&!latest.sourcesSince;
-   for(const v of [item.opens,item.plays,ratio(item)])tr.insertCell().textContent=missing?'—':v;
+   const counts=players?.[key],tracked=showPlayers(counts,item.plays);
+   const values=[item.opens,item.plays,tracked?counts.fresh:'—',tracked?counts.returning:'—',ratio(item)];
+   const captions=['Otwarcia','Sesje','Nowi gracze','Powracający','Skuteczność'];
+   values.forEach((v,i)=>{
+    const cell=tr.insertCell();
+    cell.dataset.caption=captions[i];
+    cell.textContent=missing?'—':v;
+   });
   }
   set('sourceNote',(latest.sourcesSince?'YouTube, TikTok, Instagram i pozostałe od '+pretty(latest.sourcesSince)+'.':'Czekamy na pierwszy pomiar nowych źródeł.')+
    (legacy?' „Bez podziału” to starsze wejścia bez rozpoznanego źródła.':''));

@@ -84,3 +84,59 @@ for(const [key,n] of Object.entries({today:1,last7:2,last30:4,total:5})){
 }
 await ranges.stop();
 console.log('PASS source precedence, legacy totals, attribution, Amsterdam 7/30-day boundaries across DST');
+
+const classify=runInNewContext(html.slice(html.indexOf('function recordVisit('),html.indexOf('async function classifyVisit('))+';recordVisit');
+function browser(){
+ const entries=new Map();
+ return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
+}
+const device=browser(),another=browser();
+const visits=createAudience(null,()=>({}),()=>now);
+assert.equal(before.playersSince,null);
+assert.deepEqual(before.players.total.total,{fresh:0,returning:0,measured:0});
+for(const visit of [[31,0],[1,32],[1.5,2],[-1,0],{},null,true,'id']){
+ assert.equal(visits.accept({...play,visit,source:'facebook'}),400);
+}
+assert.equal(visits.accept({...first,visit:'new',source:'facebook'}),400);
+let session=0;
+function start(date,source,store=device){
+ now=Date.parse(date+'T12:00Z');
+ const visit=classify(source,date,store);
+ const event={...play,id:(++session).toString(16).padStart(32,'0'),open:true,source,fb:source==='facebook',visit};
+ assert.equal(visits.accept(event),204);
+ assert.equal(visits.accept({...event,seq:3}),204);
+}
+for(let i=0;i<5;i++)start('2027-01-01','facebook');
+let v=await visits.snapshot();
+assert.deepEqual(v.players.today.facebook,{fresh:1,returning:1,measured:5});
+assert.equal(v.periods.today.total.plays,5);
+start('2027-01-01','tiktok');
+start('2027-01-01','tiktok',another);
+v=await visits.snapshot();
+assert.deepEqual(v.players.total.total,{fresh:2,returning:1,measured:7});
+assert.deepEqual(v.players.total.tiktok,{fresh:1,returning:1,measured:2});
+assert.equal(v.playersSince,'2027-01-01');
+start('2027-01-02','facebook');
+start('2027-01-08','youtube');
+start('2027-01-08','instagram',another);
+start('2027-01-08','facebook');
+v=await visits.snapshot();
+assert.deepEqual(v.players.last7.total,{fresh:0,returning:2,measured:4});
+assert.deepEqual(v.players.last7.facebook,{fresh:0,returning:1,measured:2});
+assert.equal(v.players.today.total.returning,2);
+assert.equal(v.players.last30.total.returning,2);
+start('2027-02-07','other');
+start('2027-02-08','other');
+v=await visits.snapshot();
+assert.deepEqual(v.players.last30.total,{fresh:0,returning:1,measured:2});
+assert.deepEqual(v.players.total.total,{fresh:2,returning:2,measured:13});
+assert.deepEqual(v.players.total.other,{fresh:0,returning:1,measured:2});
+assert.equal(JSON.stringify(v).includes('total.31'),false);
+device.setItem('blokoria_returns_v1','off');
+start('2027-02-08','other');
+v=await visits.snapshot();
+assert.equal(v.periods.today.total.plays,2);
+assert.equal(v.players.today.total.measured,1);
+assert.equal(device.getItem('blokoria_returns_v1'),'off');
+await visits.stop();
+console.log('PASS new and returning browsers across sources and rolling ranges, repeated starts, opt-out');

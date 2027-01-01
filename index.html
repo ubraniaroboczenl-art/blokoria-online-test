@@ -5193,6 +5193,7 @@ function dataGuide(){
  <section class="protect"><h3>Zanim wyczyścisz dane</h3>
  <p>W pokoju zapisz klucz ratunkowy i kod pokoju. Klucz zachowaj dla siebie. Po wyczyszczeniu danych możesz stracić dostęp do postaci.</p>
  <p>Wyczyszczenie urządzenia nie usuwa profilu z serwera. Aby usunąć profil, wejdź do swojego pokoju i wybierz w jego menu „Usuń postać online”.</p></section>
+ ${visitControl()}
  <section class="data-links">
  <a id="privacyPage" href="/prywatnosc.html" target="_blank" rel="noopener noreferrer">Jak korzystamy z danych?</a>
  <a id="erasePage" href="/usun-postac.html" target="_blank" rel="noopener noreferrer">Formularz usuwania postaci ↗</a>
@@ -9009,7 +9010,56 @@ if(!overlay.hidden&&$('#sparkCard')){
 }
 if(entry){if(e.code==='Escape')leaveEntry(entry);return}if(reconnect.locked||e.target instanceof HTMLInputElement||(!overlay.hidden&&($('#activateRescue')||$('#recoverNow')||$('#erasePanel'))))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){quickCamp();return}pressed[e.code]=true;if(e.code==='Space')jump();if(e.code==='Escape'){if(overlay.hidden)menu(false);else close()}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5));if(hotKeys[n-1]){selected=hotKeys[n-1];updateUI()}}if(e.code==='KeyE')place();if(e.code==='KeyF')mine();if(e.code==='KeyB'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(running)bag91();else if($('#pack91'))close()}if(e.code==='KeyM')mapMenu();if(e.code==='KeyP')adventureMenu()});window.addEventListener('keyup',e=>pressed[e.code]=false);window.addEventListener('blur',resetControls);window.addEventListener('pagehide',persist);window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 let hadSave=recover();if(!hadSave)generate();shieldUntil=gameTime+25;updateUI();updateSafetyUI();menu(!hadSave);resumeRoomSwitch();requestAnimationFrame(frame);
-// Web LAB only. One random value per loaded page, never stored on the device.
+// No persistent identifier. The browser remembers only a played flag and
+// the last return day for the whole game and each of the five sources.
+function measureWeb(){
+ return ['blokoria-2-0-lab.onrender.com','localhost','127.0.0.1'].includes(location.hostname)&&
+  !navigator.webdriver&&!familyOnly()&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1';
+}
+function visitPreference(){
+ try{return localStorage.getItem('blokoria_returns_v1')!=='off'}catch{return false}
+}
+function visitControl(){
+ if(!measureWeb())return '';
+ return `<section translate="no"><label class="blockChoice"><input type="checkbox" id="measureVisits" ${visitPreference()?'checked':''}>
+ <span><strong>${choose('Statystyki powrotów','Return statistics','Terugkeerstatistieken')}</strong>
+ <small>${choose('Pamiętaj w tej przeglądarce, czy grano i kiedy ostatnio wracano. Wyłączenie usuwa te informacje.','Remember on this browser whether you played and the last days you returned. Switching off clears this information.','Onthoud in deze browser of je speelde en wanneer je voor het laatst terugkwam. Uitschakelen wist deze gegevens.')}</small></span></label></section>`;
+}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='measureVisits')return;
+ try{
+  if(e.target.checked)localStorage.removeItem('blokoria_returns_v1');
+  else localStorage.setItem('blokoria_returns_v1','off');
+ }catch{e.target.checked=visitPreference();toast(choose('Nie udało się zmienić ustawienia.','Could not save setting.','Instelling niet opgeslagen.'))}
+});
+function recordVisit(source,date,store){
+ const key='blokoria_returns_v1',raw=store.getItem(key);
+ if(raw==='off')return;
+ const today=Date.parse(date+'T00:00:00Z')/86400000;
+ if(!Number.isInteger(today))return;
+ if(raw===null){
+  store.setItem(key,'{}');
+  return 'new';
+ }
+ const last=JSON.parse(raw);
+ if(!last||typeof last!=='object'||Array.isArray(last))return;
+ const gap=name=>{
+  const previous=last[name];
+  if(previous!==undefined&&(!Number.isInteger(previous)||previous>today))throw Error();
+  last[name]=today;
+  return previous===undefined?31:Math.min(30,today-previous);
+ };
+ const visit=[gap('total'),gap(source)];
+ if(visit[0]||visit[1])store.setItem(key,JSON.stringify(last));
+ return visit;
+}
+async function classifyVisit(source,day){
+ try{
+  const read=()=>measureWeb()?recordVisit(source,day,localStorage):undefined;
+  if(navigator.locks)return await navigator.locks.request('blokoria-returns',read);
+  return read();
+ }catch{} // Missing or blocked storage must never manufacture new players.
+}
 function audienceSource(search,referrer){
  const tag=(new URLSearchParams(search).get('utm_source')||'').trim().toLowerCase();
  const domains={
@@ -9028,12 +9078,12 @@ function audienceSource(search,referrer){
  return 'other';
 }
 function startAudience(){
- if(!['blokoria-2-0-lab.onrender.com','localhost','127.0.0.1'].includes(location.hostname)||
-    navigator.webdriver||familyOnly()||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;
+ if(!measureWeb())return;
  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  const source=audienceSource(location.search,document.referrer);
  const fb=source==='facebook';
- let seq=0,opened=false,started=false,previous='',lastInput=-Infinity,hidden=false;
+ let seq=0,opened=false,started=false,previous='',lastInput=-Infinity,hidden=false,visit;
+ let playDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Amsterdam'}).format(Date.now());
  function pulse(force=false){
   if(hidden&&previous==='away'||familyOnly())return;
   const away=hidden||document.hidden;
@@ -9043,9 +9093,22 @@ function startAudience(){
   if(mode===previous&&(!force||!active&&opened))return;
   previous=mode;
   const data={id,seq:++seq,mode,open:!opened,start:active&&!started,fb,source};
+  if(data.start){
+   // Share the classification across retries, even when play starts during the open request.
+   visit??=classifyVisit(source,playDay);
+   visit.then(value=>{
+    if(measureWeb())sendPulse({...data,visit:visitPreference()?value:undefined});
+   });
+  }else sendPulse(data);
+ }
+ function sendPulse(data){
   fetch('/pulse',{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'origin',keepalive:true,
    headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>{
-    if(r.ok){opened=true;if(data.start)started=true}
+    if(r.ok){
+     opened=true;
+     if(data.start)started=true;
+     if(!visit&&data.open)playDay=r.headers.get('X-Lab-Day')||playDay;
+    }
     else if(data.seq===seq)previous='';
    }).catch(()=>{if(data.seq===seq)previous=''});
  }

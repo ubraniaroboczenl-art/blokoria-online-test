@@ -57,6 +57,11 @@ tbody th{font-weight:550}
 td{font-weight:750}
 td:nth-child(2){color:var(--gold)}
 td:nth-child(3){color:var(--mint)}
+td:nth-child(4),.blue{color:#8fceff}
+td:nth-child(5),.lilac{color:#d8b8ff}
+#playerNote{margin:8px 0 12px;color:#c5dbe9}
+#playersInfo{display:block;margin:10px 0 0}
+#playersInfo:empty{display:none}
 td:last-child,th:last-child{padding-right:0}
 tfoot th,tfoot td{border-bottom:0;font-size:1.04em}
 tbody th:before{content:'';display:inline-block;width:10px;height:10px;margin-right:10px;border-radius:50%;background:var(--source,#aac3d4)}
@@ -90,6 +95,18 @@ summary{cursor:pointer;font-weight:bold}
 footer{flex-wrap:wrap}
 [hidden]{display:none!important}
 @media(max-width:650px){.grid{grid-template-columns:1fr}#trend{gap:1px}.day span,.day small{font-size:11px}.row b{font-size:18px}main{margin-top:14px}.brand{font-size:14px}nav{gap:6px}header button{font-size:14px;padding:10px}.hero .twin{margin-top:8px}}
+@media(max-width:710px){
+ .sources table,.sources tbody,.sources tfoot{display:block}
+ .sources thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sources tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start;gap:7px 4px;padding:12px 0;border-bottom:1px solid var(--line)}
+ .sources th,.sources td{border:0;padding:0;text-align:center;line-height:1.3;font-size:16px;grid-column:span 2;overflow-wrap:anywhere}
+ .sources th{grid-column:1/-1;text-align:left;font-size:15px;margin-bottom:1px}
+ .sources td:nth-child(4),.sources td:nth-child(5){grid-column:span 3;background:#0b1e2f;border-radius:9px;padding:6px 0}
+ .sources td:last-child{grid-row:2;grid-column:5/7}
+ .sources td:before{content:attr(data-caption);display:block;font-weight:450;color:var(--muted);font-size:12px;margin-bottom:2px}
+ .sources tfoot tr{border:0}
+ .sources tfoot th{font-weight:850;font-size:17px}
+}
 </style>
 <main>
 <header><div class="brand"><img src="/icons/icon-192.png" width="40" height="40" alt=""> BLOKORIA LAB</div><button hidden id="logout">Wyloguj</button></header>
@@ -115,17 +132,21 @@ footer{flex-wrap:wrap}
 <button aria-pressed="false" id="total">Całość</button>
 </div>
 <div class="row"><span>Otwarcia gry</span><b id="opens" class="gold"></b></div>
-<div class="row"><span>Rozpoczęte sesje</span><b id="plays" class="mint"></b></div>
+<div class="row"><span>Wszystkie sesje</span><b id="plays" class="mint"></b></div>
+<div class="row"><span>Nowi gracze</span><b id="fresh" class="blue"></b></div>
+<div class="row"><span>Powracający gracze</span><b id="returning" class="lilac"></b></div>
 <div class="row"><span>Skuteczność</span><b id="ratio"></b></div>
 </section>
 </div>
 <section class="sources">
 <h2 id="sourcesTitle">Źródła wejść</h2>
 <small id="dateRange" aria-live="polite"></small>
-<table aria-labelledby="sourcesTitle">
-<thead><tr><th scope="col">Źródło</th><th scope="col">Otwarcia</th><th scope="col">Sesje</th><th scope="col">Skuteczność</th></tr></thead>
+<p id="playerNote"></p>
+<table aria-labelledby="sourcesTitle" aria-describedby="playerNote">
+<thead><tr><th scope="col">Źródło</th><th scope="col">Otwarcia</th><th scope="col">Wszystkie<br>sesje</th><th scope="col">Nowi<br>gracze</th><th scope="col">Powracający<br>gracze</th><th scope="col">Skuteczność</th></tr></thead>
 <tbody id="sourceRows"></tbody><tfoot id="sourceTotal"></tfoot>
 </table>
+<small id="playersInfo"></small>
 <p id="sourceNote"></p>
 <small>Skuteczność to procent otwarć, po których rozpoczęto grę. Kreska oznacza brak podstaw do obliczenia.</small>
 </section>
@@ -150,6 +171,9 @@ footer{flex-wrap:wrap}
 <input id="share" readonly hidden aria-label="Publiczny link do gry">
 </section></div>
 <details><summary>Jak odczytywać liczby?</summary>
+<p>Nowy gracz to pierwsza zarejestrowana rozgrywka w danej przeglądarce od włączenia pomiaru. Powracający gracz zagrał ponownie po kolejnym otwarciu gry. Jeśli w wybranym okresie ktoś zagrał pierwszy raz i wrócił, wystąpi w obu kolumnach. Pięć sesji jednej nowej przeglądarki to jeden nowy gracz i jeden powracający.</p>
+<p>Nowego gracza przypisujemy do pierwszego źródła gry. Powrót liczymy raz na źródło w wybranym okresie. W wierszu „Razem” tę samą przeglądarkę liczymy raz w każdej kolumnie graczy, również po powrotach z różnych platform. Nie dodawaj tych kolumn do siebie.</p>
+<p>To szacunek. Zmiana urządzenia, przeglądarki lub wyczyszczenie jej pamięci może spowodować ponowne policzenie gracza jako nowego. Kilka osób na wspólnej przeglądarce może wyglądać jak jedna. Wcześniejsze sesje oraz sesje bez pomiaru powrotów pozostają w sumie sesji.</p>
 <p>Otwarcie liczymy po załadowaniu gry w widocznej karcie. Rozpoczęcie sesji to pierwsze wejście do świata z aktywnością gracza. Wznowienie z menu w tej samej karcie nie dodaje sesji. Odświeżenie strony to nowe otwarcie. Sesję przypisujemy do dnia otwarcia.</p>
 <p>Gra teraz obejmuje aktywne karty na pierwszym planie. Ukrycie karty lub menu zatrzymuje licznik. Po utracie połączenia sesja znika po maksymalnie 45 sekundach od ostatniego sygnału. Panel odświeża się co 15 sekund.</p>
 <p>Statystyki sesji dotyczą strony LAB z dostępem do internetu. Pomijają m.in. tryb rodzinny, przeglądarki z GPC lub Do Not Track i aplikację Android. Liczymy sesje, a jedna osoba może mieć kilka sesji lub profili. Liczba profili obejmuje zachowane zapisy online, również sprzed uruchomienia liczników i z testów.</p>
